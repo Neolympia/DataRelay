@@ -1,0 +1,160 @@
+# Accounts, access and the audit trail
+
+Who may sign in and do what, and the record of everything they did.
+
+## Accounts
+
+Signing in needs an account. At the first installation there is none: the page
+asks to create the first, an owner. From the PC DataRelay runs on that is
+enough; from another computer it also takes the one-time code DataRelay writes
+in the log at startup, so nobody on the network can get there first. Accounts
+are kept encrypted with the data key in the data folder (`DATARELAY_DATA`),
+apart from the stations, and only a PBKDF2 hash of each password is kept. The
+sign-in locks, the closed sessions and the audit log copy's target and progress
+are encrypted the same way. Every API needs a session, or a service account's
+key, and refuses what the account's role and permissions do not allow. Signing
+out ends the session on the server too: a copy of its cookie no longer works.
+
+## Roles and permissions
+
+An account has one role. Six of them are a ladder, each with every power of
+those below it:
+
+| Role | What it adds |
+| --- | --- |
+| Observer | Sees the state and the stations' configuration |
+| Operator | Has a station that waits for its PLC try again now |
+| Maintenance technician (`Maintainer`) | Trusts, distrusts and discards the PLCs' certificates; takes snapshots |
+| Integrator | Creates, edits, applies, takes offline and deletes stations; searches for devices; sets the databases' credentials |
+| Administrator | Manages the accounts below their own; restores snapshots; makes the key copy; turns the key passwords on or off; reads the audit log; resolves log aliases |
+| Owner | Manages administrators, auditors and the other owners; decides where the audit log is copied |
+
+The **Auditor** stands apart from the ladder: they read the audit log, see
+where it is copied and resolve log aliases, and see nothing of the plant.
+
+A **permission** gives one account a single power more than its role holds:
+
+| Permission | `--grant` | Given from |
+| --- | --- | --- |
+| Take snapshots | `TakeSnapshots` | Operator |
+| Manage PLC certificates | `ManageCertificates` | Operator |
+| Translate logs | `TranslateLogs` | Observer |
+
+An auditor takes none.
+
+Powers go only downwards, whichever way the change is asked for (the page, the
+terminal, the API or an AI):
+
+- whoever manages accounts reaches only those whose role is below their own,
+  never a peer's nor their own, and gives only roles below their own;
+- owners are the exception: they name one another, set one another's password
+  and remove one another, but never themselves, so there is always an owner;
+- only owners manage auditors, so the people the audit log checks do not
+  choose who reads it, and only owners decide where it is copied;
+- a snapshot an administrator restores leaves every account not below their own
+  [as it is now](windows-service.md#restoring-it-on-this-computer).
+
+A **service account** is for a system: it has API keys instead of a password,
+and a role like anybody's, at most Administrator, or Auditor. Only an owner can
+make one with either of those two.
+
+Changing an account's role, permissions or password ends its sessions at once.
+
+## A forgotten password
+
+Whoever manages an account sets a new password for it, on the **Users** page
+or with `DataRelay accounts password <name>`: an administrator, or an owner.
+An owner's is set by another owner.
+
+When no owner can sign in, an administrator of the computer DataRelay runs on
+sets the owner's password from a terminal there, opened as administrator, with
+`DATARELAY_DATA` set to DataRelay's data folder:
+
+```bash
+DataRelay accounts recover <name>
+```
+
+The new password is asked twice, without echo. The command works only on the
+[local channel](command-line.md), never from the page or the network, and only
+for an owner that exists: a wrong name is refused with the owners' names. The
+owner's sessions are closed and the wrong passwords typed for that name on this
+computer are forgotten; a computer on the network that was locked waits out its
+15 minutes. With the [key passwords](windows-service.md#key-passwords) on, the
+new password unlocks the data key too. If the data key is still locked, unlock
+it or put it back from a key copy first.
+
+This gives an administrator of the computer nothing they could not already
+take, since they control the data folder, but it leaves a trace: the audit
+trail records it as an action of its own, with the system's account that did
+it, and the process logs hold a warning (event 6203). If the owner has left,
+recover their account, name another owner with it, and let that one remove the
+old account.
+
+## Sign-in locks and proxies
+
+After 3 wrong passwords from the same address, that address is locked for 15
+minutes (with a higher threshold per name too, against someone trying from
+many machines); the locks survive restarts, and passwords sent all at once
+are held to the same number as one after the other. On the computer DataRelay
+runs on, where every account arrives from the same loopback address, the count
+is by address and name, so one local user's mistakes do not lock the others
+out.
+When DataRelay sits behind a reverse proxy (nginx, IIS…), the browser's real
+address arrives in the `X-Forwarded-For` header, which anyone can write:
+DataRelay believes it only when the request comes from a proxy listed in
+`DATARELAY_TRUSTED_PROXIES` (addresses or networks, for example
+`127.0.0.1, 10.0.5.0/24`). Without a list the header is ignored, and if it
+arrives anyway DataRelay writes so in the log; a value written wrong stops
+the startup.
+
+## The audit trail
+
+Every change to stations and accounts, every sign-in, every wrong password and
+every time the Log aliases page or `DataRelay aliases` tells an alias back goes
+into the **audit trail**, in `audit/` in the data folder: who, when, from where,
+what changed field by field and, to apply a station or take it offline, why. The
+entry is written before the change, and if the audit trail cannot be written the
+change is refused. Only what brings the data key itself back (unlocking it,
+putting it back from a copy, starting over, a restore at the first start) is
+written right after it is done, since the log is sealed under that key.
+
+Each line is encrypted with the data key, so without it a
+line can be neither read nor altered. Every entry also carries the SHA-256 hash
+of the one before, so a line damaged, edited or removed from the middle shows up
+in `GET /api/audit/verify` or `DataRelay audit verify`, and every entry read
+with `GET /api/audit` says whether it is still the one written. It does not
+protect against someone who can use the data key (the service's account, or an
+administrator of the computer) and recompute the hashes: only a copy kept on
+another machine, described below, catches that. DataRelay never deletes
+anything: there is one file per month, and archiving the old ones is up to
+whoever manages the machine. The auditor, the administrators and the owners read
+the audit trail: on the studio's Audit log page, which checks the whole chain as
+it opens and marks in red every entry changed after it was written, with
+`DataRelay audit list`, or with `GET /api/audit`.
+
+## A copy on another machine
+
+An owner can have every entry **copied to a syslog server** on another machine,
+on the studio's Audit log copy page or with `DataRelay audit-copy set`. The copy
+goes over TLS only (RFC 5425, port 6514 by default), checking the server's
+certificate and its name against the machine's authorities or a certificate
+given on the page: the authority that signed the server's, or the server's own
+if it is self-signed. Each entry is one RFC 5424 message, facility `log audit`
+(code 13), whose text is the line exactly as it stands in the file and whose
+message id is its sequence number, so the copy can be compared with the
+original. Set the server's maximum message size to at least 64 KB: rsyslog's
+default of 8 KB would cut a long entry. When a copy is first set up, the whole
+log goes, at up to about 2000 lines a second. If the server cannot be reached
+nothing stops: changes go on being recorded, the entries are sent when it
+returns, the page warns the auditor, the administrators and the owners, and
+after a minute the log itself notes the interruption. Until they arrive, those
+entries are as exposed as the local file. Syslog over TLS has no
+acknowledgement, so after a lost connection the last 500 entries are sent again;
+a repeated entry is told apart by its sequence number. An entry written just
+before the server fails can still be lost if the connection never reports the
+failure or this machine loses power at that moment. If the log turns out shorter
+than what was already copied, because its newest lines or files are gone or an
+old backup was restored, the log notes it and goes to the server again as it now
+stands; the server then holds the same sequence numbers twice, perhaps with
+different text. DataRelay does not authenticate itself to the server (no client
+certificate).

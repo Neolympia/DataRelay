@@ -1,0 +1,39 @@
+name: Scorecard
+
+on:
+  push:
+    branches: [main]
+  # The checks also read the repository's settings, which change without a
+  # push: branch protection triggers a run, the rest is read weekly.
+  branch_protection_rule:
+  schedule:
+    - cron: "41 3 * * 1"
+
+jobs:
+  analysis:
+    # The results are published to the OpenSSF and shown in code scanning,
+    # both only for a public repository.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+      # Signs the results it publishes.
+      id-token: write
+    # The actions are pinned by commit, since a tag can be moved to other
+    # code; the tag beside each says which release the commit is.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true
+
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: results.sarif

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- What the test projects share: the pieces named Test, a logger that
+       records, a key kept in plain sight, the repository's root, the
+       fuzzers of bytes and JSON, a network link and a disk that fail on
+       purpose. -->
+  <PropertyGroup>
+    <RootNamespace>DataRelay.Testing</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- A library the tests share, with no tests of its own to run. -->
+    <IsTestProject>false</IsTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CsCheck" />
+    <PackageReference Include="xunit.v3.assert" />
+    <PackageReference Include="xunit.v3.extensibility.core" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/DataRelay.Engine/DataRelay.Engine.csproj" />
+  </ItemGroup>
+
+</Project>

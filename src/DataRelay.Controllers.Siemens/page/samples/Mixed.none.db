@@ -1,0 +1,16 @@
+﻿DATA_BLOCK "Mixed"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR RETAIN
+      Kept : Int;
+   END_VAR
+   VAR 
+      Own : Int;
+      Free : Int;
+   END_VAR
+
+
+BEGIN
+
+END_DATA_BLOCK
+

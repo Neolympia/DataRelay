@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The bridge: the Siemens controller's tags carried by OPC UA. -->
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Controllers.Siemens/DataRelay.Controllers.Siemens.csproj" />
+    <ProjectReference Include="../DataRelay.Protocols.OpcUa/DataRelay.Protocols.OpcUa.csproj" />
+  </ItemGroup>
+
+  <!-- The bridge's tests check its parts one by one, most of them internal,
+       and the bench's hold the real server to them. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataRelay.Protocols.OpcUa.Siemens.Tests" />
+    <InternalsVisibleTo Include="DataRelay.Engine.SmokeTests" />
+  </ItemGroup>
+
+</Project>

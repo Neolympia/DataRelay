@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Engine/DataRelay.Engine.csproj" />
+  </ItemGroup>
+
+  <!-- The protocol's tests check its parts one by one, most of them
+       internal; the certificate tests open a session record on the client by
+       hand, as a connection would, since no PLC is there to connect to. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataRelay.Protocols.OpcUa.Tests" />
+  </ItemGroup>
+
+  <!-- The bridges' tests and the bench's pick their dialect as a session
+       does. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataRelay.Protocols.OpcUa.Siemens.Tests" />
+    <InternalsVisibleTo Include="DataRelay.Engine.SmokeTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OPCFoundation.NetStandard.Opc.Ua.Client" />
+  </ItemGroup>
+
+</Project>

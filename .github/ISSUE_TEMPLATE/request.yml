@@ -1,0 +1,26 @@
+name: Request
+description: Something DataRelay should do and does not.
+labels: [request]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: The need
+      description: What you are trying to do on the plant, and what stops you today. The need first; a solution, if you have one, below.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: A possible solution
+  - type: dropdown
+    id: failure
+    attributes:
+      label: Does it change what a run does when something fails?
+      description: Behaviour on failure is a product decision and is discussed before any code.
+      options:
+        - "No"
+        - "Yes"
+        - I do not know
+    validations:
+      required: true

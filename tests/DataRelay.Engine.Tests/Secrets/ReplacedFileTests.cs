@@ -1,0 +1,97 @@
+using System.Diagnostics;
+using DataRelay.Engine.Secrets;
+using Xunit;
+
+namespace DataRelay.Engine.Tests.Secrets;
+
+public sealed class ReplacedFileTests : IDisposable
+{
+    private readonly string _root = Directory.CreateTempSubdirectory("datarelay-replaced-").FullName;
+
+    private string File => Path.Combine(_root, "a.sealed");
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // A save that finds the file open by a reader, as File.ReadAllBytes opens
+    // it, succeeds once the reader closes it, with the new content and nothing
+    // left beside it. Tried with a reader that lets go after 100 ms, from a
+    // thread of its own so a busy thread pool cannot delay it. Risk: on
+    // Windows a station, an account or a lockout saved while another request
+    // reads it fails, and the change is lost with an error nobody can explain.
+    [Fact]
+    public async Task Write_WhileAReaderHoldsTheFile_SucceedsOnceItLetsGo()
+    {
+        System.IO.File.WriteAllBytes(File, [1]);
+        using var reader = new FileStream(File, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var letGo = new Thread(() =>
+        {
+            Thread.Sleep(100);
+            reader.Dispose();
+        });
+        letGo.Start();
+
+        ReplacedFile.Write(File, [2]);
+        letGo.Join();
+
+        Assert.Equal([2], await System.IO.File.ReadAllBytesAsync(File, Ct));
+        Assert.Equal([File], Directory.GetFiles(_root));
+    }
+
+    // A reader that never lets go makes the save fail with the move's own
+    // error once the wait allowed has gone by; the file keeps its old content
+    // and nothing is left beside it. Windows only: elsewhere a replace does
+    // not wait for readers. Risk: a save that waits forever on a file somebody
+    // keeps open, holding its caller's lock, or that leaves a copy behind at
+    // every failure.
+    [Fact]
+    public void Write_WhileAReaderNeverLetsGo_FailsAfterTheWait()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Only Windows refuses to replace a file that is open.");
+        System.IO.File.WriteAllBytes(File, [1]);
+        using var reader = new FileStream(File, FileMode.Open, FileAccess.Read, FileShare.Read);
+        long started = Stopwatch.GetTimestamp();
+
+        Assert.Throws<UnauthorizedAccessException>(() => ReplacedFile.Write(File, [2]));
+
+        Assert.InRange(Stopwatch.GetElapsedTime(started), ReplacedFile.BusyFor, ReplacedFile.BusyFor * 5);
+        reader.Dispose();
+        Assert.Equal([1], System.IO.File.ReadAllBytes(File));
+        Assert.Equal([File], Directory.GetFiles(_root));
+    }
+
+    // Writing a new file succeeds only where nothing is there yet, and says
+    // so; a file already there keeps its content, with nothing left beside
+    // it. Risk: two processes making the first data key at once, the loser
+    // overwriting the winner's key, so what the winner sealed never opens
+    // again, or leaving its pending copy in the data folder.
+    [Fact]
+    public void WriteNew_WritesOnlyWhereNothingIs()
+    {
+        Assert.True(ReplacedFile.WriteNew(File, [1]));
+        Assert.False(ReplacedFile.WriteNew(File, [2]));
+
+        Assert.Equal([1], System.IO.File.ReadAllBytes(File));
+        Assert.Equal([File], Directory.GetFiles(_root));
+    }
+
+    // On Unix a file that is replaced keeps the permissions it had. Tried with
+    // one its owner alone may read. Risk: a private key made for DataRelay's
+    // account alone becoming readable by every account of the computer the
+    // first time it is saved again.
+    [Fact]
+    public void Write_KeepsThePermissionsOfTheFileItReplaces()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows files take their folder's permissions.");
+        if (!OperatingSystem.IsWindows())
+        {
+            System.IO.File.WriteAllBytes(File, [1]);
+            System.IO.File.SetUnixFileMode(File, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+
+            ReplacedFile.Write(File, [2]);
+
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, System.IO.File.GetUnixFileMode(File));
+        }
+    }
+
+    public void Dispose() => Directory.Delete(_root, recursive: true);
+}

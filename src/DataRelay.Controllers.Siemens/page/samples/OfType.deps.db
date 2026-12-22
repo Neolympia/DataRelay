@@ -1,0 +1,19 @@
+﻿TYPE "Recipe"
+VERSION : 0.1
+   STRUCT
+      Speed : Real;   // the speed
+      Label : String[20];
+   END_STRUCT;
+
+END_TYPE
+
+DATA_BLOCK "OfType"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+NON_RETAIN
+"Recipe"
+
+BEGIN
+
+END_DATA_BLOCK
+

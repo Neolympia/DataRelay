@@ -1,0 +1,32 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DataRelay.Contracts/DataRelay.Contracts.csproj" />
+    <Project Path="src/DataRelay.Controllers.Siemens/DataRelay.Controllers.Siemens.csproj" />
+    <Project Path="src/DataRelay.Databases.SqlServer/DataRelay.Databases.SqlServer.csproj" />
+    <Project Path="src/DataRelay.Engine.Hosting/DataRelay.Engine.Hosting.csproj" />
+    <Project Path="src/DataRelay.Engine/DataRelay.Engine.csproj" />
+    <Project Path="src/DataRelay.Probes.Profinet.Siemens/DataRelay.Probes.Profinet.Siemens.csproj" />
+    <Project Path="src/DataRelay.Probes.Profinet/DataRelay.Probes.Profinet.csproj" />
+    <Project Path="src/DataRelay.Probes.Snmp.Siemens/DataRelay.Probes.Snmp.Siemens.csproj" />
+    <Project Path="src/DataRelay.Probes.Snmp/DataRelay.Probes.Snmp.csproj" />
+    <Project Path="src/DataRelay.Protocols.OpcUa.Siemens/DataRelay.Protocols.OpcUa.Siemens.csproj" />
+    <Project Path="src/DataRelay.Protocols.OpcUa/DataRelay.Protocols.OpcUa.csproj" />
+    <Project Path="src/DataRelay.WebStudio/DataRelay.WebStudio.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DataRelay.Architecture.Tests/DataRelay.Architecture.Tests.csproj" />
+    <Project Path="tests/DataRelay.Controllers.Siemens.Tests/DataRelay.Controllers.Siemens.Tests.csproj" />
+    <Project Path="tests/DataRelay.Databases.SqlServer.Tests/DataRelay.Databases.SqlServer.Tests.csproj" />
+    <Project Path="tests/DataRelay.Engine.Hosting.Tests/DataRelay.Engine.Hosting.Tests.csproj" />
+    <Project Path="tests/DataRelay.Engine.SmokeTests/DataRelay.Engine.SmokeTests.csproj" />
+    <Project Path="tests/DataRelay.Engine.Tests/DataRelay.Engine.Tests.csproj" />
+    <Project Path="tests/DataRelay.Probes.Profinet.Siemens.Tests/DataRelay.Probes.Profinet.Siemens.Tests.csproj" />
+    <Project Path="tests/DataRelay.Probes.Profinet.Tests/DataRelay.Probes.Profinet.Tests.csproj" />
+    <Project Path="tests/DataRelay.Probes.Snmp.Siemens.Tests/DataRelay.Probes.Snmp.Siemens.Tests.csproj" />
+    <Project Path="tests/DataRelay.Probes.Snmp.Tests/DataRelay.Probes.Snmp.Tests.csproj" />
+    <Project Path="tests/DataRelay.Protocols.OpcUa.Siemens.Tests/DataRelay.Protocols.OpcUa.Siemens.Tests.csproj" />
+    <Project Path="tests/DataRelay.Protocols.OpcUa.Tests/DataRelay.Protocols.OpcUa.Tests.csproj" />
+    <Project Path="tests/DataRelay.Testing/DataRelay.Testing.csproj" />
+    <Project Path="tests/DataRelay.WebStudio.Tests/DataRelay.WebStudio.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,48 @@
+# Weekly proposals to update dependencies. Nothing is merged on its own: each
+# proposal is a pull request that passes CI and is merged by hand.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      # The OPC UA stack is updated by hand: CI has no PLC to try it
+      # against, so a new version is tried on a real S7-1500 first.
+      - dependency-name: "OPCFoundation.NetStandard.*"
+      # The packages that come out with .NET stay at the major version of the
+      # .NET the program runs on, and move to the next one with it. Lift this
+      # when the target framework changes.
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.AspNetCore.*"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "System.Security.Cryptography.*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      dotnet-tests:
+        patterns: ["xunit*", "NetArchTest*"]
+
+  - package-ecosystem: npm
+    directory: /src/DataRelay.WebStudio/web
+    schedule:
+      interval: weekly
+    ignore:
+      # TypeScript 7, under the name @typescript/native, builds the page.
+      # typescript-eslint takes "typescript" only below 6.1, so that name is
+      # TypeScript 6, from the package made to stand beside 7. Once
+      # typescript-eslint accepts 7 there, "typescript" alone is enough.
+      - dependency-name: "typescript"
+        versions: [">=6.1.0"]
+      # The live channel's client stays at the major version of the server's,
+      # which is the .NET the program runs on.
+      - dependency-name: "@microsoft/signalr"
+        update-types: ["version-update:semver-major"]
+    groups:
+      web-tooling:
+        dependency-type: development
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

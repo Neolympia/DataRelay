@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The bridge: the Siemens controller's devices told apart in what SNMP
+       reads. -->
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Controllers.Siemens/DataRelay.Controllers.Siemens.csproj" />
+    <ProjectReference Include="../DataRelay.Probes.Snmp/DataRelay.Probes.Snmp.csproj" />
+  </ItemGroup>
+
+</Project>

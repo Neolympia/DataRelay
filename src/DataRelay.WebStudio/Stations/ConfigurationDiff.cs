@@ -1,0 +1,151 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using DataRelay.Contracts;
+using DataRelay.Engine.Configuration;
+using DataRelay.Engine.Pieces;
+
+namespace DataRelay.WebStudio.Stations;
+
+// What differs between the station the engine runs and the file on disk,
+// compared by content rather than by text: indentation, key order and the
+// case a key was typed in do not count. Transactions and tags are matched by
+// name, so a transaction inserted at the top shows up as one addition rather
+// than as every later transaction having changed.
+public static class ConfigurationDiff
+{
+    // A null side does not exist - a station not yet running, a file just
+    // deleted - and every field of the other is listed. It stands for an
+    // empty object, not an empty station, which would claim the defaults as
+    // values the station once had.
+    public static IReadOnlyList<ConfigurationDifference> Compare(string? online, string? offline, PieceCatalog catalog)
+    {
+        var differences = new List<ConfigurationDifference>();
+        Walk(online is null ? new JsonObject() : Canonical(online, catalog), offline is null ? new JsonObject() : Canonical(offline, catalog), string.Empty, differences);
+        return differences;
+    }
+
+    // A file that reads as a station is first written back out the way the
+    // studio writes it, which settles defaults and the case of its keys; the
+    // sections of its pieces are written back by each piece. One that does
+    // not read is compared as whatever JSON it is.
+    private static JsonNode? Canonical(string json, PieceCatalog catalog)
+    {
+        try
+        {
+            StationConfig? config = StationConfigJson.Deserialize(json);
+            if (config is not null)
+            {
+                config = config with
+                {
+                    Plc = config.Plc is null ? null : PlcLinkParser.Rewritten(config.Plc, catalog),
+                    Database = config.Database is null ? null : DatabaseLinkParser.Rewritten(config.Database, catalog)
+                };
+                return JsonNode.Parse(StationConfigJson.Serialize(config));
+            }
+        }
+        catch (JsonException)
+        {
+            // Not a station at all; it is still compared, as plain JSON.
+        }
+
+        try
+        {
+            return JsonNode.Parse(json, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+        }
+        catch (JsonException)
+        {
+            return JsonValue.Create(json);
+        }
+    }
+
+    private static void Walk(JsonNode? online, JsonNode? offline, string path, List<ConfigurationDifference> differences)
+    {
+        // A list one side lacks is an empty list there, so its elements are
+        // told apart as in any list: a station never applied lists each of
+        // its transactions by name, as one added to a running station is. An
+        // empty list against none stays a difference.
+        online ??= offline is JsonArray { Count: > 0 } ? new JsonArray() : null;
+        offline ??= online is JsonArray { Count: > 0 } ? new JsonArray() : null;
+
+        if (online is JsonObject left && offline is JsonObject right)
+        {
+            IEnumerable<string> keys = left.Select(pair => pair.Key)
+                .Concat(right.Select(pair => pair.Key))
+                .Distinct(StringComparer.OrdinalIgnoreCase);
+
+            foreach (string key in keys)
+            {
+                Walk(Property(left, key), Property(right, key), Join(path, Pascal(key)), differences);
+            }
+
+            return;
+        }
+
+        if (online is JsonArray first && offline is JsonArray second)
+        {
+            if (Named(first) && Named(second))
+            {
+                IEnumerable<string> names = first.Select(node => NameOf(node)!)
+                    .Concat(second.Select(node => NameOf(node)!))
+                    .Distinct(StringComparer.OrdinalIgnoreCase);
+
+                foreach (string name in names)
+                {
+                    Walk(ByName(first, name), ByName(second, name), $"{path}[{name}]", differences);
+                }
+            }
+            else
+            {
+                for (int index = 0; index < Math.Max(first.Count, second.Count); index++)
+                {
+                    Walk(index < first.Count ? first[index] : null, index < second.Count ? second[index] : null, $"{path}[{index}]", differences);
+                }
+            }
+
+            return;
+        }
+
+        if (!JsonNode.DeepEquals(online, offline))
+        {
+            differences.Add(new ConfigurationDifference(path.Length == 0 ? "$" : path, online?.ToJsonString(), offline?.ToJsonString()));
+        }
+    }
+
+    private static JsonNode? Property(JsonObject node, string key)
+    {
+        return node.FirstOrDefault(pair => pair.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).Value;
+    }
+
+    // Matching by name only works when every element has one and no name is
+    // used twice (an empty list has none to clash); otherwise position is the
+    // only honest key.
+    private static bool Named(JsonArray array)
+    {
+        List<string?> names = [.. array.Select(NameOf)];
+        return names.All(name => name is not null)
+            && names.Distinct(StringComparer.OrdinalIgnoreCase).Count() == names.Count;
+    }
+
+    private static string? NameOf(JsonNode? node)
+    {
+        return node is JsonObject item && Property(item, "name") is JsonValue value && value.TryGetValue(out string? name)
+            ? name
+            : null;
+    }
+
+    private static JsonNode? ByName(JsonArray array, string name)
+    {
+        return array.FirstOrDefault(node => string.Equals(NameOf(node), name, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // Paths read the way configuration errors are written, so a difference
+    // and a problem about the same field look alike.
+    private static string Pascal(string key) => key.Length == 0 ? key : char.ToUpperInvariant(key[0]) + key[1..];
+
+    private static string Join(string path, string key) => path.Length == 0 ? key : $"{path}.{key}";
+}
+
+// Either side is null when the field exists on one side only. Values are the
+// JSON as written, so a string keeps its quotes and a missing field is not
+// mistaken for an empty one.
+public sealed record ConfigurationDifference(string Path, string? Online, string? Offline);

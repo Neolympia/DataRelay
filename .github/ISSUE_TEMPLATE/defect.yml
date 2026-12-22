@@ -1,0 +1,62 @@
+name: Defect
+description: DataRelay does something it should not, or fails to do what it should.
+labels: [defect]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A vulnerability does not go here: report it privately (Security tab, "Report a vulnerability").
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `DataRelay --version` prints, the commit after the plus included; it is also at the foot of My account and in the first line of each start's log.
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: Where DataRelay runs
+      options:
+        - Windows service
+        - Linux under systemd
+        - Container
+        - Started by hand
+    validations:
+      required: true
+  - type: input
+    id: plc
+    attributes:
+      label: PLC
+      description: CPU and firmware; "none" if the PLC plays no part.
+  - type: input
+    id: database
+    attributes:
+      label: SQL Server
+      description: Version and edition; "none" if the database plays no part.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What you did
+      description: The steps, and the station's JSON from the studio if it matters; replace the plant's names and addresses if you prefer.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the error code the PLC received, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Process logs
+      description: The process logs name the plant only through aliases, so they can be pasted as they are.
+      render: text

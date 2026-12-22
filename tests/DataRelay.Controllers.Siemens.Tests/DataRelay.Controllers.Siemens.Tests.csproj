@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- xUnit v3 test projects are self-hosting executables, not libraries. -->
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DataRelay.Controllers.Siemens.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/DataRelay.Controllers.Siemens/DataRelay.Controllers.Siemens.csproj" />
+    <ProjectReference Include="../DataRelay.Testing/DataRelay.Testing.csproj" />
+    <Using Include="DataRelay.Testing" />
+  </ItemGroup>
+
+</Project>

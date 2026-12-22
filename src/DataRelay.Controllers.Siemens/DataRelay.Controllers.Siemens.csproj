@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Engine/DataRelay.Engine.csproj" />
+  </ItemGroup>
+
+  <!-- What the controller runs in the page, served by the studio as written;
+       its tests and the files they read stay out. -->
+  <ItemGroup>
+    <EmbeddedResource Include="page/page.js" LogicalName="DataRelay.Controllers.Siemens.page.js" />
+  </ItemGroup>
+
+  <!-- The controller's tests check its parts one by one, most of them internal. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataRelay.Controllers.Siemens.Tests" />
+  </ItemGroup>
+
+</Project>

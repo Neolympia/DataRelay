@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>DataRelay.Engine</RootNamespace>
+    <!-- Diagnostic texts live in DiagnosticText.resx, in English only: what
+         is written to a PLC is never translated. Declaring the neutral
+         language spares the loader a satellite lookup. -->
+    <NeutralLanguage>en</NeutralLanguage>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Contracts/DataRelay.Contracts.csproj" />
+  </ItemGroup>
+
+  <!-- The engine's tests check its parts one by one, most of them internal. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataRelay.Engine.Tests" />
+  </ItemGroup>
+
+  <!-- The shared test program is parsed as the station's parser does, with
+       rules no host is handed. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataRelay.Testing" />
+  </ItemGroup>
+
+  <!-- The integration tests run a transaction's runner on a real PLC, with
+       no station around it. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataRelay.Engine.SmokeTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,49 @@
+using System.Globalization;
+using DataRelay.Engine.Secrets;
+using DataRelay.WebStudio.Audit;
+
+namespace DataRelay.WebStudio.Snapshot;
+
+// Puts a waiting snapshot in place, before anything reads the data folder.
+// The entry goes in the log first, as with every change, and the snapshot is
+// discarded last: a start cut short finds it still waiting and does it all
+// again, which also means one more entry. Whoever asked for it is named in
+// the entry, since at this point nobody is signed in. Every session signed in
+// before it is closed: the accounts come back with their stamps of before,
+// which would reopen the sessions a password or role changed since had ended.
+public static class SnapshotRestore
+{
+    public static async Task<RestoreOutcome> ApplyPendingAsync(SnapshotPlace place, Func<AuditLog> openLog, TimeProvider clock, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(place);
+        ArgumentNullException.ThrowIfNull(openLog);
+        ArgumentNullException.ThrowIfNull(clock);
+
+        (SealedState state, PendingRestore.Waiting? waiting) = place.Pending.Read();
+        if (state == SealedState.Absent)
+        {
+            return RestoreOutcome.NothingWaiting;
+        }
+
+        if (waiting is null)
+        {
+            return RestoreOutcome.Unreadable;
+        }
+
+        using AuditLog log = openLog();
+        SnapshotContent content = waiting.Content;
+        string asked = string.Create(CultureInfo.InvariantCulture, $"Asked by {waiting.By ?? "an unnamed account"}, as {waiting.Restorer}, at {waiting.At:u}");
+        await log.RecordAsync(
+            new AuditRecord(AuditAction.SnapshotRestored, new AuditActor(null, AuditActor.DataRelay, null), Detail: $"{asked}: {place.Folders.Summarize(content).Detail()}"),
+            () =>
+            {
+                place.Sessions(clock).CloseAll();
+                place.Folders.ReplaceWith(content, waiting.Restorer);
+                place.Last.Save(place.Folders.Stamp(), clock.GetUtcNow());
+                place.Pending.Cancel();
+                return Task.CompletedTask;
+            },
+            ct);
+        return RestoreOutcome.Restored;
+    }
+}

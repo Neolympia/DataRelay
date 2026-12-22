@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- xUnit v3 test projects are self-hosting executables, not libraries. -->
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DataRelay.Engine.Hosting.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/DataRelay.Engine.Hosting/DataRelay.Engine.Hosting.csproj" />
+    <ProjectReference Include="../DataRelay.Testing/DataRelay.Testing.csproj" />
+    <Using Include="DataRelay.Testing" />
+  </ItemGroup>
+
+  <!-- The sample stations double as test fixtures, so they can never drift
+       from what the loader actually accepts. -->
+  <ItemGroup>
+    <Content Include="../../samples/station.example.json" Link="station.example.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../samples/demo/linea1.json" Link="linea1.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The only project that names the pieces: it lists them in the catalog
+       and starts the engine with them. -->
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Engine/DataRelay.Engine.csproj" />
+    <ProjectReference Include="../DataRelay.Controllers.Siemens/DataRelay.Controllers.Siemens.csproj" />
+    <ProjectReference Include="../DataRelay.Protocols.OpcUa/DataRelay.Protocols.OpcUa.csproj" />
+    <ProjectReference Include="../DataRelay.Protocols.OpcUa.Siemens/DataRelay.Protocols.OpcUa.Siemens.csproj" />
+    <ProjectReference Include="../DataRelay.Databases.SqlServer/DataRelay.Databases.SqlServer.csproj" />
+    <ProjectReference Include="../DataRelay.Probes.Profinet/DataRelay.Probes.Profinet.csproj" />
+    <ProjectReference Include="../DataRelay.Probes.Profinet.Siemens/DataRelay.Probes.Profinet.Siemens.csproj" />
+    <ProjectReference Include="../DataRelay.Probes.Snmp/DataRelay.Probes.Snmp.csproj" />
+    <ProjectReference Include="../DataRelay.Probes.Snmp.Siemens/DataRelay.Probes.Snmp.Siemens.csproj" />
+  </ItemGroup>
+
+  <!-- The engine itself needs only the hosting's abstractions; its start
+       sets the host's own options. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <!-- The tests find a protocol's folder where the engine's start puts it. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataRelay.Engine.Hosting.Tests" />
+    <InternalsVisibleTo Include="DataRelay.Engine.SmokeTests" />
+  </ItemGroup>
+
+</Project>

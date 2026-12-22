@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- xUnit v3 test projects are self-hosting executables, not libraries. -->
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DataRelay.Engine.SmokeTests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <!-- The real pieces, with their libraries: the OPC UA tests talk to a real
+       S7-1500's server, named by DATARELAY_TEST_OPCUA_ENDPOINT, the SQL tests
+       to a SQL Server named by DATARELAY_TEST_SQL_CONNECTION, and each is
+       skipped without its variable. -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/DataRelay.Engine.Hosting/DataRelay.Engine.Hosting.csproj" />
+    <ProjectReference Include="../DataRelay.Testing/DataRelay.Testing.csproj" />
+    <Using Include="DataRelay.Testing" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>DataRelay.WebStudio</RootNamespace>
+    <!-- The one program that ships: the engine with its web interface. -->
+    <AssemblyName>DataRelay</AssemblyName>
+    <!-- The dashboard is built by Vite into wwwroot; no Razor, no views. -->
+    <SpaRoot>web/</SpaRoot>
+    <!-- The studio compiles against the engine and its hosting alone: the
+         pieces reach it only through them, so a line that named one would
+         not build. They are still copied beside it, to run. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+  </PropertyGroup>
+
+  <!-- A publish is compiled ahead of time for the system that publishes it,
+       unless another is named with -r: the start no longer waits on the JIT
+       for the code every start runs. It stays framework-dependent: .NET's
+       security fixes then reach DataRelay from the system's own updates,
+       not only with a new DataRelay. Carrying the runtime, compiled with the
+       program, would start it some hundreds of ms sooner, which a service
+       started once and left running does not need. -->
+  <PropertyGroup Condition="'$(_IsPublishing)' == 'true'">
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''">$(NETCoreSdkRuntimeIdentifier)</RuntimeIdentifier>
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Contracts/DataRelay.Contracts.csproj" />
+    <ProjectReference Include="../DataRelay.Engine/DataRelay.Engine.csproj" />
+    <ProjectReference Include="../DataRelay.Engine.Hosting/DataRelay.Engine.Hosting.csproj" />
+  </ItemGroup>
+
+  <!-- Answers the Windows service manager when started by it; anywhere else
+       it registers nothing. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.Systemd" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+  </ItemGroup>
+
+  <!-- The MCP server at /mcp: an AI does what its key's account may do. -->
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+
+  <!-- The web SDK would publish every JSON file under the project, the
+       page's package and tool settings among them; the page ships only as
+       what Vite builds into wwwroot. The licences go with every copy, as
+       Apache 2.0 and the MIT licences of the components ask. -->
+  <ItemGroup>
+    <Content Remove="web/**" />
+    <None Include="../../LICENSE;../../NOTICE;../../THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
+  <!-- The server refuses the same common passwords the page warns about,
+       from the one file both read. -->
+  <ItemGroup>
+    <EmbeddedResource Include="web/src/keyCopy/commonPasswords.json" LogicalName="DataRelay.WebStudio.KeyCopy.commonPasswords.json" />
+  </ItemGroup>
+
+  <!-- The dashboard is built by Vite, not checked in. During development it
+       is either served by the Vite dev server or built once by hand; a
+       publish always rebuilds it so a package can never ship a stale page.
+       It runs before the build rather than before publishing, because the
+       SDK takes its list of files to ship from wwwroot during the build and
+       Vite replaces that folder's contents. -->
+  <Target Name="BuildDashboard" BeforeTargets="BeforeBuild" Condition="'$(_IsPublishing)' == 'true'">
+    <Exec Command="npm ci" WorkingDirectory="$(SpaRoot)" Condition="!Exists('$(SpaRoot)node_modules')" />
+    <Exec Command="npm run build" WorkingDirectory="$(SpaRoot)" />
+  </Target>
+
+</Project>

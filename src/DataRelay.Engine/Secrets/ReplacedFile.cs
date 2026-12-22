@@ -1,0 +1,103 @@
+using System.Diagnostics;
+
+namespace DataRelay.Engine.Secrets;
+
+public static class ReplacedFile
+{
+    // On Windows a file cannot be replaced while anybody has it open, even for
+    // the few milliseconds a read of a sealed file takes, so a save that meets
+    // a reader tries again for a while before it fails. Elsewhere a replace
+    // never waits for readers, and a failure is a real one.
+    internal static readonly TimeSpan BusyFor = TimeSpan.FromSeconds(1);
+
+    private static readonly TimeSpan BusyStep = TimeSpan.FromMilliseconds(20);
+
+    // Written beside the old one, flushed to the disk itself and moved over
+    // it, so neither a crash nor the power going off leaves half a file; the
+    // name is unique so two saves at once do not trip on each other. The
+    // folder's permissions decide who may read it, and on Unix a file already
+    // there keeps its own too.
+    public static void Write(string file, byte[] content)
+    {
+        string pending = Pending(file, content);
+        long started = Stopwatch.GetTimestamp();
+        try
+        {
+            while (true)
+            {
+                try
+                {
+                    File.Move(pending, file, overwrite: true);
+                    return;
+                }
+                catch (Exception e) when (MayBeBusy(e) && OperatingSystem.IsWindows() && Stopwatch.GetElapsedTime(started) < BusyFor)
+                {
+                    // Callers save from synchronous code, some inside a lock,
+                    // so there is no await to yield to.
+#pragma warning disable RS0030 // See the comment above
+                    Thread.Sleep(BusyStep);
+#pragma warning restore RS0030
+                }
+            }
+        }
+        catch
+        {
+            // A save that failed leaves nothing beside the file it meant to replace.
+            File.Delete(pending);
+            throw;
+        }
+    }
+
+    // A file or folder that is not there will not appear by waiting.
+    private static bool MayBeBusy(Exception e) =>
+        e is UnauthorizedAccessException or (IOException and not FileNotFoundException and not DirectoryNotFoundException);
+
+    // The same, but only if nothing is there yet; false when something was.
+    internal static bool WriteNew(string file, byte[] content)
+    {
+        string pending = Pending(file, content);
+        try
+        {
+            File.Move(pending, file, overwrite: false);
+            return true;
+        }
+        catch (IOException) when (File.Exists(file))
+        {
+            File.Delete(pending);
+            return false;
+        }
+    }
+
+    private static string Pending(string file, byte[] content)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
+        string pending = $"{file}.{Guid.NewGuid():N}.saving";
+        try
+        {
+            var options = new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                Options = FileOptions.WriteThrough
+            };
+            if (!OperatingSystem.IsWindows() && File.Exists(file))
+            {
+                options.UnixCreateMode = File.GetUnixFileMode(file);
+            }
+
+            using var stream = new FileStream(pending, options);
+            stream.Write(content);
+            stream.Flush(flushToDisk: true);
+        }
+        catch
+        {
+            // A write the disk refused halfway, full as it may be, leaves no
+            // piece of it behind.
+            File.Delete(pending);
+            throw;
+        }
+
+        return pending;
+    }
+}

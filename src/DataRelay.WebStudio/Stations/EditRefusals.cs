@@ -1,0 +1,83 @@
+using System.Globalization;
+using DataRelay.Engine.Configuration;
+using DataRelay.WebStudio.Common;
+
+namespace DataRelay.WebStudio.Stations;
+
+// What a change to a station answers when it is not made, worded once for the
+// page, the terminal and an assistant alike.
+internal static class EditRefusals
+{
+    public static EditOutcome? ForId(string id)
+    {
+        return StationId.IsValid(id)
+            ? null
+            : EditOutcome.Of(
+                EditStatus.Rejected,
+                "$",
+                StationErrorCodes.IdInvalid,
+                $"'{id}' cannot be a station file name: use letters, digits, '_', '-' and '.', at most {StationId.MaxLength} characters.",
+                new Dictionary<string, object> { ["id"] = id, ["max"] = StationId.MaxLength });
+    }
+
+    // Changing what runs on the plant, or deleting a station's file, has to
+    // say why: a year later, the reason in the log is all an auditor has to
+    // go on.
+    public static EditOutcome? Unexplained(string? reason)
+    {
+        return ChangeReason.Given(reason) is not { } given || ChangeReason.IsTooLong(given)
+            ? EditOutcome.Of(
+                EditStatus.Rejected,
+                "Reason",
+                StationErrorCodes.ReasonRequired,
+                string.Create(CultureInfo.InvariantCulture, $"Say why, in at most {ChangeReason.MaxLength:N0} characters: the audit log keeps the reason with the change."),
+                new Dictionary<string, object> { ["max"] = ChangeReason.MaxLength })
+            : null;
+    }
+
+    public static EditOutcome CannotSeal { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.CannotSeal,
+        "The data key cannot be opened here, or this computer has none: nothing can be saved.");
+
+    // The file is there and will not open.
+    public static EditOutcome Unreadable(string id) =>
+        new(EditStatus.Invalid, [StationFile.Unreadable(StationId.FileName(id))]);
+
+    public static EditOutcome NoFile(string id) => EditOutcome.Of(
+        EditStatus.NotFound,
+        "$",
+        StationErrorCodes.NoFile,
+        $"There is no {StationId.FileName(id)}.",
+        new Dictionary<string, object> { ["file"] = StationId.FileName(id) });
+
+    // What the file holds now is somebody else's work, which the save would
+    // undo without either of them knowing.
+    public static EditOutcome ChangedMeanwhile { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.ChangedMeanwhile,
+        "The station has changed since it was opened: somebody else saved it, or another window did. Note down your change, go back and open the station again.");
+
+    public static EditOutcome NameTaken(string name, string takenBy) => EditOutcome.Of(
+        EditStatus.Conflict,
+        "Name",
+        StationErrorCodes.NameTaken,
+        $"Station name '{name}' is already used by {StationId.FileName(takenBy)}.",
+        new Dictionary<string, object> { ["name"] = name, ["file"] = StationId.FileName(takenBy) });
+
+    public static EditOutcome NameRunning(string name, string runningFrom) => EditOutcome.Of(
+        EditStatus.Conflict,
+        "Name",
+        StationErrorCodes.NameRunning,
+        $"Station '{name}' is already running from {StationId.FileName(runningFrom)}.",
+        new Dictionary<string, object> { ["name"] = name, ["file"] = StationId.FileName(runningFrom) });
+
+    public static EditOutcome NotRunning(string name) => EditOutcome.Of(
+        EditStatus.NotFound,
+        "$",
+        StationErrorCodes.NotRunning,
+        $"Station '{name}' is not running.",
+        new Dictionary<string, object> { ["name"] = name });
+}

@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- xUnit v3 test projects are self-hosting executables, not libraries. -->
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DataRelay.WebStudio.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!-- SignalR's types live in the shared framework, not in a package. -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/DataRelay.WebStudio/DataRelay.WebStudio.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Testing/DataRelay.Testing.csproj" />
+    <Using Include="DataRelay.Testing" />
+  </ItemGroup>
+
+  <!-- The invalid sections each real piece gives beside its own tests, for the
+       tests that walk the real catalog. -->
+  <ItemGroup>
+    <Compile Include="../DataRelay.Protocols.OpcUa.Tests/OpcUaInvalidSections.cs" Link="OpcUaInvalidSections.cs" />
+    <Compile Include="../DataRelay.Databases.SqlServer.Tests/SqlServerInvalidSections.cs" Link="SqlServerInvalidSections.cs" />
+  </ItemGroup>
+
+</Project>

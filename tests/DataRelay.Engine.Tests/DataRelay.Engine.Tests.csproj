@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DataRelay.Engine.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <!-- The log floors are tried against the configuration a real host reads. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/DataRelay.Engine/DataRelay.Engine.csproj" />
+    <ProjectReference Include="../DataRelay.Testing/DataRelay.Testing.csproj" />
+    <Using Include="DataRelay.Testing" />
+  </ItemGroup>
+
+</Project>

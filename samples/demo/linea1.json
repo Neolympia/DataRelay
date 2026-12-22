@@ -1,0 +1,213 @@
+{
+  "name": "Linea1",
+  "controller": "Siemens",
+  "plc": {
+    "opcUa": {
+      "endpointUrl": "opc.tcp://localhost:4840",
+      "securityPolicy": "Basic256Sha256"
+    }
+  },
+  "database": {
+    "credential": "DemoDb",
+    "sqlServer": {}
+  },
+  "timeouts": {
+    "readMs": 500,
+    "executeMs": 5000,
+    "writeMs": 500
+  },
+  "transactions": [
+    {
+      "name": "Workability",
+      "start": {
+        "compare": {
+          "tag": {
+            "address": "Workability.Trigger",
+            "type": "Int"
+          },
+          "is": "Equal",
+          "value": "1"
+        }
+      },
+      "variables": [],
+      "steps": [
+        {
+          "read": {
+            "name": "Inputs",
+            "tags": [
+              {
+                "as": "OrderId",
+                "address": "Workability.OrderId",
+                "type": "DInt"
+              },
+              {
+                "as": "StationId",
+                "address": "Workability.StationId",
+                "type": "DInt"
+              }
+            ]
+          }
+        },
+        {
+          "execute": {
+            "procedureName": "dbo.Workability",
+            "inputs": [
+              {
+                "parameter": "OrderId",
+                "type": "int",
+                "from": "OrderId"
+              },
+              {
+                "parameter": "StationId",
+                "type": "int",
+                "from": "StationId"
+              }
+            ],
+            "outputs": [
+              {
+                "parameter": "Allowed",
+                "type": "bit",
+                "to": "Allowed"
+              },
+              {
+                "parameter": "Recipe",
+                "type": "nvarchar(64)",
+                "to": "Recipe"
+              }
+            ]
+          }
+        },
+        {
+          "write": {
+            "name": "Outputs",
+            "tags": [
+              {
+                "address": "Workability.Allowed",
+                "type": "Bool",
+                "from": "Allowed"
+              },
+              {
+                "address": "Workability.Recipe",
+                "type": "String",
+                "maxLength": 64,
+                "from": "Recipe"
+              }
+            ]
+          }
+        }
+      ],
+      "end": {
+        "done": {
+          "address": "Workability.Done",
+          "type": "Bool"
+        },
+        "error": {
+          "address": "Workability.Error",
+          "type": "Bool"
+        },
+        "errorCode": {
+          "address": "Workability.ErrorCode",
+          "type": "DInt"
+        },
+        "errorMessage": {
+          "address": "Workability.ErrorMessage",
+          "type": "String",
+          "maxLength": 254
+        },
+        "reset": [
+          {
+            "address": "Workability.Trigger",
+            "type": "Int",
+            "value": "0"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Store",
+      "start": {
+        "event": {
+          "tag": {
+            "address": "Store.Trigger",
+            "type": "Bool"
+          },
+          "is": "RisingEdge"
+        }
+      },
+      "variables": [],
+      "steps": [
+        {
+          "read": {
+            "name": "Inputs",
+            "tags": [
+              {
+                "as": "PieceId",
+                "address": "Store.PieceId",
+                "type": "DInt"
+              },
+              {
+                "as": "Outcome",
+                "address": "Store.Outcome",
+                "type": "Bool"
+              },
+              {
+                "as": "CycleTime",
+                "address": "Store.CycleTime",
+                "type": "Real"
+              }
+            ]
+          }
+        },
+        {
+          "execute": {
+            "procedureName": "dbo.StorePiece",
+            "inputs": [
+              {
+                "parameter": "PieceId",
+                "type": "int",
+                "from": "PieceId"
+              },
+              {
+                "parameter": "Outcome",
+                "type": "bit",
+                "from": "Outcome"
+              },
+              {
+                "parameter": "CycleTime",
+                "type": "real",
+                "from": "CycleTime"
+              }
+            ],
+            "outputs": []
+          }
+        }
+      ],
+      "end": {
+        "done": {
+          "address": "Store.Done",
+          "type": "Bool"
+        },
+        "error": {
+          "address": "Store.Error",
+          "type": "Bool"
+        },
+        "errorCode": {
+          "address": "Store.ErrorCode",
+          "type": "DInt"
+        },
+        "errorMessage": {
+          "address": "Store.ErrorMessage",
+          "type": "String",
+          "maxLength": 254
+        },
+        "reset": [
+          {
+            "address": "Store.Trigger",
+            "type": "Bool",
+            "value": "false"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+P:System.DateTime.Now;Local time jumps with daylight saving: use DateTime.UtcNow, or DateTimeOffset.UtcNow
+P:System.DateTimeOffset.Now;Local time jumps with daylight saving: use DateTimeOffset.UtcNow
+M:System.Threading.Thread.Sleep(System.Int32);Blocks a whole thread: use await Task.Delay
+M:System.Threading.Thread.Sleep(System.TimeSpan);Blocks a whole thread: use await Task.Delay
+M:System.Threading.Tasks.Task.Wait;Blocking on async code can deadlock: await it
+M:System.Threading.Tasks.Task.Wait(System.Int32);Blocking on async code can deadlock: await it
+M:System.Threading.Tasks.Task.Wait(System.TimeSpan);Blocking on async code can deadlock: await it
+M:System.Threading.Tasks.Task.Wait(System.Threading.CancellationToken);Blocking on async code can deadlock: await it
+P:System.Threading.Tasks.Task`1.Result;Blocking on async code can deadlock: await it
+M:System.Runtime.CompilerServices.TaskAwaiter.GetResult;Blocking on async code can deadlock: await it
+M:System.Runtime.CompilerServices.TaskAwaiter`1.GetResult;Blocking on async code can deadlock: await it
+M:System.Environment.Exit(System.Int32);Skips the orderly shutdown that lets runs in flight finish: return from Main instead
+M:System.GC.Collect;Forcing a collection hides a leak instead of fixing it
+M:System.GC.Collect(System.Int32);Forcing a collection hides a leak instead of fixing it
+M:DataRelay.WebStudio.Common.PasswordFile.AtCost(System.String,System.Int32);Lowers the cost of a file under a password, for the tests only: the product writes and reads at PasswordFile.Full
+M:DataRelay.WebStudio.Access.UserStore.OpenAsync(System.String,DataRelay.WebStudio.Audit.AuditLog,System.Int32,System.Threading.CancellationToken);Lowers the cost of password hashes, for the tests only: the product hashes at PasswordHasher.Iterations

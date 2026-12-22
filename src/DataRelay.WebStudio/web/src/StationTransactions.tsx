@@ -1,0 +1,208 @@
+import { useState, type ReactNode } from "react";
+import { ApplyStation } from "./ApplyStation";
+import { CompareDialog } from "./CompareDialog";
+import { DeleteStation } from "./DeleteStation";
+import { FindingList } from "./FindingList";
+import { GivenName } from "./GivenName";
+import { useI18n } from "./i18n";
+import { Ledger } from "./Ledger";
+import { NewTransactionDialog } from "./NewTransactionDialog";
+import { useOpenStation } from "./openStation";
+import { RetryStation } from "./RetryStation";
+import { settings } from "./route";
+import { Loading } from "./Loading";
+import { StationHeader } from "./StationHeader";
+import { applyState, attentionOf, type Difference, isUnreadable } from "./stations";
+import { TakeOffline } from "./TakeOffline";
+import { withTransaction } from "./transactions";
+import { TransactionRow } from "./TransactionRow";
+import { hint, notice, primary, secondary } from "./ui";
+
+// The open station: its head, with one primary action at a time, and its transactions
+// in a ledger across the page's width.
+export function StationTransactions() {
+  const { t, tn } = useI18n();
+  const {
+    tile,
+    readsFiles,
+    ready,
+    detail,
+    file,
+    differences,
+    cards,
+    changes,
+    editable,
+    applies,
+    operates,
+    stationWarnings,
+    changeWarnings,
+    setChangeWarnings,
+    save,
+    changed,
+    listChanged,
+    go,
+  } = useOpenStation();
+  const [adding, setAdding] = useState(false);
+  const [comparing, setComparing] = useState<{ title: ReactNode; differences: Difference[] } | null>(null);
+  // A file that will not open shows nothing else about itself, and deleting it
+  // is the only thing left to do with it: its settings cannot be shown.
+  const unreadable = (detail?.errors ?? []).filter(isUnreadable);
+
+  // A file that is what runs has nothing to apply: that is a state, said in the head,
+  // not a button held off. Applying comes first where there is something to apply;
+  // trying the PLC again is the primary action only when it is not.
+  const state = applies ? applyState(tile) : null;
+  const offersApply = state === "ready" || state === "problems";
+  const waiting = operates && tile.live !== null && tile.live.status !== "Connected" ? tile.live.name : null;
+  const lit = attentionOf(tile) !== null;
+  const running = applies ? (tile.live?.name ?? null) : null;
+  const afterChange = (warnings: typeof changeWarnings) => {
+    setChangeWarnings(warnings);
+    changed();
+  };
+
+  const note =
+    state === "applied" ? (
+      <p className={`text-small ${lit ? "" : "text-text-muted"}`}>{t("apply.applied")}</p>
+    ) : state === "problems" ? (
+      <p className={`text-small font-semibold ${lit ? "" : "text-hot"}`}>{t("apply.problems")}</p>
+    ) : null;
+
+  const actions = (
+    <>
+      {readsFiles && file !== null && (
+        <button type="button" className={secondary} onClick={() => go(tile.key, settings)}>
+          {t("settings.open")}
+        </button>
+      )}
+      {differences.length > 0 && (
+        <button
+          type="button"
+          className={secondary}
+          onClick={() => setComparing({ title: tn("compare.title", { name: <GivenName name={tile.name} named={tile.named} /> }), differences })}
+        >
+          {t("compare.compare")}
+        </button>
+      )}
+      {waiting !== null && <RetryStation name={waiting} look={offersApply ? secondary : primary} />}
+      {offersApply && <ApplyStation tile={tile} ready={state === "ready"} onChanged={afterChange} />}
+      {editable && unreadable.length > 0 && (
+        <DeleteStation
+          tile={tile}
+          onDeleted={() => {
+            listChanged();
+            go(null);
+          }}
+        />
+      )}
+      {/* A stop stands apart from the actions that build, behind a rule. */}
+      {running !== null && (
+        <span className={`flex sm:ml-2 sm:border-l sm:pl-4 max-sm:flex-col max-sm:border-t max-sm:pt-3 ${lit ? "border-on-bright" : "border-line"}`}>
+          <TakeOffline running={running} onChanged={afterChange} />
+        </span>
+      )}
+    </>
+  );
+
+  return (
+    <StationHeader
+      tile={tile}
+      note={note}
+      actions={actions}
+      intro={tile.state === "NotApplied" && ready ? t("stations.notApplied") : undefined}
+      onBack={() => go(null)}
+    >
+      {unreadable.length > 0 && <FindingList className={notice} heading={t("stations.unreadable")} items={unreadable} />}
+      {changeWarnings.length > 0 && (
+        <div className="relative">
+          <FindingList
+            className={notice}
+            heading={t("change.warnings", { count: changeWarnings.length })}
+            items={changeWarnings}
+            base={{ path: "", node: file }}
+          />
+          <button
+            type="button"
+            aria-label={t("change.dismiss")}
+            className="absolute right-0 top-0 grid size-11 place-items-center text-warn hover:text-text"
+            onClick={() => setChangeWarnings([])}
+          >
+            ×
+          </button>
+        </div>
+      )}
+      {stationWarnings.length > 0 && (
+        <FindingList
+          className={notice}
+          heading={t("stations.warnings", { count: stationWarnings.length })}
+          items={stationWarnings}
+          base={{ path: "", node: file }}
+        />
+      )}
+      {!ready ? (
+        <Loading>{t("dashboard.loading")}</Loading>
+      ) : (
+        <div className="space-y-2">
+          {cards.length > 0 ? (
+            <Ledger
+              title={t("tx.title")}
+              count={cards.length}
+              heads={[
+                { label: t("tx.head.name") },
+                { label: t("tx.head.flow"), wide: true },
+                { label: t("tx.head.outcome") },
+                { label: t("tx.head.last"), numeric: true },
+                { label: t("tx.head.duration"), numeric: true },
+                { label: t("tx.head.runs"), numeric: true },
+                { label: t("tx.head.failed"), numeric: true },
+              ]}
+            >
+              {cards.map((card) => (
+                <TransactionRow
+                  key={card.key}
+                  card={card}
+                  onOpen={() => go(tile.key, card.key)}
+                  onCompare={() =>
+                    setComparing({ title: tn("compare.title", { name: <GivenName name={card.name} named={card.named} /> }), differences: card.differences })
+                  }
+                />
+              ))}
+            </Ledger>
+          ) : (
+            tile.state !== "NotApplied" && <p className={hint}>{t("tx.none")}</p>
+          )}
+          {changes && <AddTransactionRow onAdd={() => setAdding(true)} />}
+        </div>
+      )}
+      {comparing && <CompareDialog title={comparing.title} differences={comparing.differences} station={file} onClose={() => setComparing(null)} />}
+      {adding && changes && (
+        <NewTransactionDialog
+          file={changes}
+          onCreate={(name) => save(withTransaction(changes, name))}
+          onCreated={(name) => {
+            setAdding(false);
+            go(tile.key, name);
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
+    </StationHeader>
+  );
+}
+
+// Last under the transactions, a row of the ledger drawn fainter than one, like the
+// tile that adds a station.
+function AddTransactionRow({ onAdd }: { onAdd: () => void }) {
+  const { t } = useI18n();
+
+  return (
+    <button
+      type="button"
+      onClick={onAdd}
+      className="flex min-h-11 w-full items-center gap-3 border border-dashed border-line px-3 text-text-muted transition-colors hover:border-acid hover:text-acid"
+    >
+      <span className="text-block-title font-extralight">+</span>
+      <span className="text-small font-medium">{t("tx.add")}</span>
+    </button>
+  );
+}

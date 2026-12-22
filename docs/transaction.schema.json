@@ -1,0 +1,806 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DataRelay transaction",
+  "description": "One transaction of a DataRelay station, as a stack of blocks: a start condition, steps run in order, and an optional end that answers the PLC. See docs/block-transactions.md.",
+  "type": [
+    "object",
+    "null"
+  ],
+  "properties": {
+    "name": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "start": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "all": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "all": {
+                "$ref": "#/properties/start/properties/all",
+                "default": null
+              },
+              "any": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "$ref": "#/properties/start/properties/all/items"
+                },
+                "default": null
+              },
+              "not": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "all": {
+                    "$ref": "#/properties/start/properties/all",
+                    "default": null
+                  },
+                  "any": {
+                    "$ref": "#/properties/start/properties/all/items/properties/any",
+                    "default": null
+                  },
+                  "not": {
+                    "$ref": "#/properties/start/properties/all/items/properties/not",
+                    "default": null
+                  },
+                  "compare": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "tag": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "A PLC type of the controller the station names, written as that controller writes it."
+                          },
+                          "maxLength": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "default": null
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "is": {
+                        "enum": [
+                          "Equal",
+                          "NotEqual",
+                          "Greater",
+                          "Less",
+                          "GreaterOrEqual",
+                          "LessOrEqual",
+                          null
+                        ]
+                      },
+                      "value": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "tag",
+                      "is",
+                      "value"
+                    ],
+                    "additionalProperties": false,
+                    "default": null
+                  },
+                  "event": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "tag": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "address": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "A PLC type of the controller the station names, written as that controller writes it."
+                          },
+                          "maxLength": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "default": null
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "type"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "is": {
+                        "enum": [
+                          "RisingEdge",
+                          "FallingEdge",
+                          "Changed",
+                          null
+                        ]
+                      }
+                    },
+                    "required": [
+                      "tag",
+                      "is"
+                    ],
+                    "additionalProperties": false,
+                    "default": null
+                  }
+                },
+                "additionalProperties": false,
+                "default": null
+              },
+              "compare": {
+                "$ref": "#/properties/start/properties/all/items/properties/not/properties/compare",
+                "default": null
+              },
+              "event": {
+                "$ref": "#/properties/start/properties/all/items/properties/not/properties/event",
+                "default": null
+              }
+            },
+            "additionalProperties": false
+          },
+          "default": null
+        },
+        "any": {
+          "$ref": "#/properties/start/properties/all/items/properties/any",
+          "default": null
+        },
+        "not": {
+          "$ref": "#/properties/start/properties/all/items/properties/not",
+          "default": null
+        },
+        "compare": {
+          "$ref": "#/properties/start/properties/all/items/properties/not/properties/compare",
+          "default": null
+        },
+        "event": {
+          "$ref": "#/properties/start/properties/all/items/properties/not/properties/event",
+          "default": null
+        }
+      },
+      "additionalProperties": false
+    },
+    "variables": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "description": "A PLC type of the controller the station names, written as that controller writes it."
+          },
+          "maxLength": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "default": null
+          },
+          "initial": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        },
+        "required": [
+          "name",
+          "type"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "steps": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "read": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "as": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "address": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": "A PLC type of the controller the station names, written as that controller writes it."
+                    },
+                    "maxLength": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "elements": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "start": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "as",
+                    "address",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "timeoutMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "name",
+              "tags"
+            ],
+            "additionalProperties": false,
+            "default": null
+          },
+          "execute": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "procedureName": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "inputs": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "parameter": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "from": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "fromPacket": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "parameter",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "outputs": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "parameter": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "to": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "toPacket": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "parameter",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "timeoutMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "procedureName",
+              "inputs",
+              "outputs"
+            ],
+            "additionalProperties": false,
+            "default": null
+          },
+          "set": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "variable": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "from": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "variable"
+            ],
+            "additionalProperties": false,
+            "default": null
+          },
+          "write": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tags": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": [
+                    "object",
+                    "null"
+                  ],
+                  "properties": {
+                    "address": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "description": "A PLC type of the controller the station names, written as that controller writes it."
+                    },
+                    "maxLength": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "from": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "value": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "elements": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
+                    },
+                    "start": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "default": null
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "type"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "timeoutMs": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "default": null
+              },
+              "fromPacket": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "name",
+              "tags"
+            ],
+            "additionalProperties": false,
+            "default": null
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "end": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "done": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "type": "string",
+              "description": "A PLC type of the controller the station names, written as that controller writes it."
+            },
+            "maxLength": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "address",
+            "type"
+          ],
+          "additionalProperties": false,
+          "default": null
+        },
+        "error": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "type": "string",
+              "description": "A PLC type of the controller the station names, written as that controller writes it."
+            },
+            "maxLength": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "address",
+            "type"
+          ],
+          "additionalProperties": false,
+          "default": null
+        },
+        "errorCode": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "type": "string",
+              "description": "A PLC type of the controller the station names, written as that controller writes it."
+            },
+            "maxLength": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "address",
+            "type"
+          ],
+          "additionalProperties": false,
+          "default": null
+        },
+        "errorMessage": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "properties": {
+            "address": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": {
+              "type": "string",
+              "description": "A PLC type of the controller the station names, written as that controller writes it."
+            },
+            "maxLength": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "default": null
+            }
+          },
+          "required": [
+            "address",
+            "type"
+          ],
+          "additionalProperties": false,
+          "default": null
+        },
+        "reset": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "address": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "type": "string",
+                "description": "A PLC type of the controller the station names, written as that controller writes it."
+              },
+              "maxLength": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "default": null
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "default": null
+              }
+            },
+            "required": [
+              "address",
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "default": null
+    },
+    "overclock": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "name",
+    "start",
+    "variables",
+    "steps"
+  ],
+  "additionalProperties": false
+}

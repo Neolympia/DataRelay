@@ -1,0 +1,37 @@
+using Xunit;
+
+namespace DataRelay.Databases.SqlServer.Tests;
+
+public sealed class ProcedureSignatureSpellingTests
+{
+    // A parameter's type is spelled from the catalog's columns as a procedure
+    // writes it: byte lengths of char, varchar, binary and varbinary as they
+    // are, those of nchar and nvarchar halved to characters, -1 as max,
+    // decimal and numeric with precision and scale, time, datetime2 and
+    // datetimeoffset with their scale unless it is 7, sysname as
+    // nvarchar(128), any other name as it is. Risk: a signature that
+    // disagrees with the block's type by a doubled length, or a station
+    // refused over a type spelled the way no one wrote it.
+    [Theory]
+    [InlineData("nvarchar", 100, 0, 0, "nvarchar(50)")]
+    [InlineData("nchar", 20, 0, 0, "nchar(10)")]
+    [InlineData("varchar", -1, 0, 0, "varchar(max)")]
+    [InlineData("nvarchar", -1, 0, 0, "nvarchar(max)")]
+    [InlineData("varchar", 100, 0, 0, "varchar(100)")]
+    [InlineData("char", 8, 0, 0, "char(8)")]
+    [InlineData("binary", 16, 0, 0, "binary(16)")]
+    [InlineData("varbinary", -1, 0, 0, "varbinary(max)")]
+    [InlineData("decimal", 9, 18, 2, "decimal(18,2)")]
+    [InlineData("numeric", 9, 10, 0, "numeric(10,0)")]
+    [InlineData("datetime2", 8, 23, 3, "datetime2(3)")]
+    [InlineData("datetimeoffset", 10, 34, 0, "datetimeoffset(0)")]
+    [InlineData("time", 5, 16, 7, "time")]
+    [InlineData("time", 5, 12, 3, "time(3)")]
+    [InlineData("datetime2", 8, 27, 7, "datetime2")]
+    [InlineData("sysname", 256, 0, 0, "nvarchar(128)")]
+    [InlineData("int", 4, 10, 0, "int")]
+    public void ACatalogTypeIsSpelledAsAProcedureWritesIt(string name, short maxLength, byte precision, byte scale, string spelled)
+    {
+        Assert.Equal(spelled, ProcedureSignatureReader.Spell(name, maxLength, precision, scale));
+    }
+}

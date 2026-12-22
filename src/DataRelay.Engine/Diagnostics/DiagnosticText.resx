@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Unknown" xml:space="preserve">
+    <value>Unspecified engine error. {0}</value>
+    <comment>Fallback for a code that reached a PLC before its text was written.</comment>
+  </data>
+  <data name="PlcReadFailed" xml:space="preserve">
+    <value>The input tags could not be read from the PLC. {0}</value>
+  </data>
+  <data name="PlcWriteFailed" xml:space="preserve">
+    <value>The PLC refused a write. {0}</value>
+  </data>
+  <data name="PlcConnectFailed" xml:space="preserve">
+    <value>The PLC could not be reached. {0}</value>
+  </data>
+  <data name="PlcTagNotFound" xml:space="preserve">
+    <value>A configured tag does not exist on the PLC. {0}</value>
+  </data>
+  <data name="PlcWatchFailed" xml:space="preserve">
+    <value>A tag of the start condition could not be watched on the PLC. {0}</value>
+  </data>
+  <data name="ProcedureFailed" xml:space="preserve">
+    <value>The stored procedure reported an error. {0}</value>
+  </data>
+  <data name="DatabaseUnreachable" xml:space="preserve">
+    <value>The database is unreachable. {0}</value>
+  </data>
+  <data name="HandshakeWriteFailed" xml:space="preserve">
+    <value>The answer could not be written back to the PLC. {0}</value>
+  </data>
+  <data name="ValueNotConvertible" xml:space="preserve">
+    <value>A value does not fit the data type it was configured with. {0}</value>
+  </data>
+  <data name="TriggerValueIncomparable" xml:space="preserve">
+    <value>The trigger value cannot be compared with its condition. {0}</value>
+  </data>
+  <data name="PacketKeyMissing" xml:space="preserve">
+    <value>A packet from the stored procedure lacks a value a tag needs. {0}</value>
+  </data>
+  <data name="PacketNotJson" xml:space="preserve">
+    <value>The stored procedure returned a packet that is not a JSON object. {0}</value>
+  </data>
+  <data name="ReadTimeout" xml:space="preserve">
+    <value>Reading the input tags took too long. {0}</value>
+  </data>
+  <data name="ExecuteTimeout" xml:space="preserve">
+    <value>The stored procedure took too long. {0}</value>
+  </data>
+  <data name="WriteTimeout" xml:space="preserve">
+    <value>Writing to the PLC took too long. {0}</value>
+  </data>
+  <data name="UnexpectedFailure" xml:space="preserve">
+    <value>The engine hit an unexpected failure. {0}</value>
+  </data>
+</root>

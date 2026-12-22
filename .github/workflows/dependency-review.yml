@@ -1,0 +1,24 @@
+name: Dependency review
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  review:
+    # The dependency graph it reads is free only on a public repository.
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    # The actions are pinned by commit, since a tag can be moved to other
+    # code; the tag beside each says which release the commit is.
+    steps:
+      # A pull request that brings in a package with a known vulnerability
+      # of any severity fails, as scripts/check.sh fails on one already
+      # there. Licences are checked by the build, in one place.
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: low
+          comment-summary-in-pr: on-failure

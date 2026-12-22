@@ -1,0 +1,69 @@
+<Project>
+
+  <!-- The latest .NET, not the long-term one: every dependency follows its
+       latest release, and the newest lines of the packages (the MCP SDK's,
+       OPC UA's) carry their fixes only for the latest framework. -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <!-- DataRelay's version, written here alone: the program, its log and its
+       page read it from the build, and a release is refused when its tag
+       says another. -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <!-- Analyzer findings fail the build instead of piling up as warnings nobody
+       reads. Safety-related code earns the strictness. -->
+  <PropertyGroup>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <!-- Security and reliability get every rule, not only the recommended
+         ones: they guard what an industrial service must not get wrong. -->
+    <AnalysisLevelSecurity>latest-all</AnalysisLevelSecurity>
+    <AnalysisLevelReliability>latest-all</AnalysisLevelReliability>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <!-- IDE0005 (unused usings) only reports during build when the compiler is
+         also producing documentation, but we don't want XML docs mandated on
+         every public member, so CS1591 stays off. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+  <!-- Packages' translations stay out of every build: .NET would pick the one
+       of the machine's language, and SqlClient's messages end up in what is
+       written to the PLC, which is English only. -->
+  <PropertyGroup>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- SqlClient talks to SQL Server through its own .NET network layer on
+       Windows too, as it already does on Linux, instead of the native SNI
+       library, which is not open source and puts Windows' own text, in the
+       language of Windows, into the detail written to the PLC. That layer
+       has no shared memory: a SQL Server on the same machine is reached over
+       TCP or named pipes. Every program gets it, the tests included, so they
+       run on the network layer that ships. -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="Switch.Microsoft.Data.SqlClient.UseManagedNetworkingOnWindows" Value="true" />
+  </ItemGroup>
+
+  <!-- The native library, which no program loads, is then left out of every
+       program, so no copy carries it. It comes through SqlClient's own
+       dependencies, and only a reference in the program itself keeps it
+       out. -->
+  <ItemGroup Condition="'$(OutputType)' == 'Exe'">
+    <PackageReference Include="Microsoft.Data.SqlClient.SNI.runtime" ExcludeAssets="all" />
+  </ItemGroup>
+
+  <!-- A build in CI records source paths relative to the repository instead
+       of the runner's folders, so the same commit gives the same binary. -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+</Project>

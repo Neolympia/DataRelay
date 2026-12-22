@@ -1,0 +1,105 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.{cs,csx}]
+indent_size = 4
+
+[*.{csproj,props,targets,slnx,xml}]
+indent_size = 2
+
+[*.{json,yml,yaml}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# Namespaces, usings, modifiers
+csharp_style_namespace_declarations = file_scoped:error
+dotnet_sort_system_directives_first = true
+dotnet_separate_import_directive_groups = false
+dotnet_style_require_accessibility_modifiers = for_non_interface_members:error
+csharp_preferred_modifier_order = public,private,protected,internal,file,static,extern,new,virtual,abstract,sealed,override,readonly,unsafe,required,volatile,async:error
+
+# Expression preferences
+csharp_style_var_for_built_in_types = false:suggestion
+csharp_style_var_when_type_is_apparent = true:suggestion
+csharp_style_var_elsewhere = false:suggestion
+csharp_prefer_braces = true:error
+csharp_style_prefer_pattern_matching = true:suggestion
+csharp_style_throw_expression = true:suggestion
+dotnet_style_prefer_conditional_expression_over_assignment = true:suggestion
+dotnet_style_null_propagation = true:suggestion
+dotnet_style_coalesce_expression = true:suggestion
+dotnet_style_object_initializer = true:suggestion
+dotnet_style_collection_initializer = true:suggestion
+
+# Immutability
+dotnet_style_readonly_field = true:suggestion
+csharp_prefer_static_local_function = true:suggestion
+
+# Naming: private fields are m_ prefixed nowhere; plain camelCase with underscore
+dotnet_naming_rule.private_fields_camel_case_underscore.symbols = private_fields
+dotnet_naming_rule.private_fields_camel_case_underscore.style = camel_case_underscore
+dotnet_naming_rule.private_fields_camel_case_underscore.severity = error
+
+dotnet_naming_symbols.private_fields.applicable_kinds = field
+dotnet_naming_symbols.private_fields.applicable_accessibilities = private
+dotnet_naming_symbols.private_fields.required_modifiers =
+
+dotnet_naming_style.camel_case_underscore.capitalization = camel_case
+dotnet_naming_style.camel_case_underscore.required_prefix = _
+
+# Constants and static readonly fields are PascalCase, as in the .NET
+# guidelines; the more specific symbols win over private_fields above.
+dotnet_naming_rule.constants_pascal_case.symbols = constant_fields
+dotnet_naming_rule.constants_pascal_case.style = pascal_case
+dotnet_naming_rule.constants_pascal_case.severity = error
+dotnet_naming_symbols.constant_fields.applicable_kinds = field
+dotnet_naming_symbols.constant_fields.applicable_accessibilities = *
+dotnet_naming_symbols.constant_fields.required_modifiers = const
+
+dotnet_naming_rule.static_readonly_pascal_case.symbols = static_readonly_fields
+dotnet_naming_rule.static_readonly_pascal_case.style = pascal_case
+dotnet_naming_rule.static_readonly_pascal_case.severity = error
+dotnet_naming_symbols.static_readonly_fields.applicable_kinds = field
+dotnet_naming_symbols.static_readonly_fields.applicable_accessibilities = *
+dotnet_naming_symbols.static_readonly_fields.required_modifiers = static, readonly
+
+dotnet_naming_style.pascal_case.capitalization = pascal_case
+
+# Unused usings are noise in a codebase meant to stay readable at a glance.
+dotnet_diagnostic.IDE0005.severity = error
+
+# Code nothing uses is removed, not kept "just in case": a private member never
+# used, a field never read, a parameter never used, a value never read, code
+# that cannot run. A parameter a delegate's signature requires is named `_`.
+dotnet_diagnostic.IDE0035.severity = error
+dotnet_diagnostic.IDE0051.severity = error
+dotnet_diagnostic.IDE0052.severity = error
+dotnet_diagnostic.IDE0059.severity = error
+dotnet_diagnostic.IDE0060.severity = error
+# An internal class nothing instantiates. The analyzer stays silent in a
+# project whose internals its tests can see (InternalsVisibleTo).
+dotnet_diagnostic.CA1812.severity = error
+
+# ConfigureAwait(false) matters in libraries, not in a console host or tests
+# where there is no synchronization context to deadlock against.
+dotnet_diagnostic.CA2007.severity = none
+
+# Test names read as Method_Scenario by convention, which the naming rule for
+# production identifiers would otherwise reject. Note the pattern: "**/*.cs"
+# only matches inside a subdirectory, so a file sitting at a test project's
+# root would slip through it.
+[tests/**.cs]
+dotnet_diagnostic.CA1707.severity = none
+# A test reads answers and fixtures into small private records the serializer
+# alone creates, which CA1812 takes for classes nothing instantiates.
+dotnet_diagnostic.CA1812.severity = none

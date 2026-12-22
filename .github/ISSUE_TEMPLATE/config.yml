@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Ask a question
+    url: https://github.com/Neolympia/DataRelay/discussions
+    about: Questions go to Discussions, where the answer helps the next person too.
+  - name: Report a vulnerability
+    url: https://github.com/Neolympia/DataRelay/security/advisories/new
+    about: Never in a public issue. Only the maintainers see a report made here.

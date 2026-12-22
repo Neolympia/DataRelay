@@ -1,0 +1,29 @@
+# .NET
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+artifacts/
+*.user
+
+# Node
+node_modules/
+dist/
+.env
+
+# Editors
+.vs/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+
+# The dashboard's dependencies and its build output, both generated.
+node_modules/
+src/DataRelay.WebStudio/wwwroot/
+# What the browser tests leave behind when one fails: traces and screenshots.
+src/DataRelay.WebStudio/web/test-results/
+*.tsbuildinfo
+
+# The key made for compose.yaml: a secret, never a file to commit.
+/datarelay-key-protector

@@ -1,0 +1,13 @@
+﻿DATA_BLOCK "Standard"
+{ S7_Optimized_Access := 'FALSE' }
+VERSION : 0.1
+   STRUCT 
+      First : Int;
+      Second : Bool;
+   END_STRUCT;
+
+
+BEGIN
+
+END_DATA_BLOCK
+

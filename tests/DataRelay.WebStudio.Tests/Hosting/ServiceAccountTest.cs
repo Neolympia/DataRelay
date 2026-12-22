@@ -1,0 +1,118 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Json;
+using DataRelay.Contracts;
+using DataRelay.Engine.Hosting;
+using DataRelay.WebStudio.Access;
+using DataRelay.WebStudio.Audit;
+using Xunit;
+
+namespace DataRelay.WebStudio.Tests.Hosting;
+
+// A system calling the API with a key, against the product as it runs.
+public sealed class ServiceAccountTest : AdminSessionTest
+{
+    private const string Integrator = "Integrator";
+
+    // A valid service key opens the state of the plant. A key that opened
+    // nothing would be useless to the systems it is made for.
+    [Fact]
+    public async Task Key_ReadsTheState()
+    {
+        HttpClient system = Host.WithKey(await StudioHost.NewServiceKeyAsync(Admin, "Mes"));
+
+        Assert.Equal(HttpStatusCode.OK, (await system.GetAsync("/api/state", Ct)).StatusCode);
+    }
+
+    // A service account made with no role is an observer: it reads the state
+    // and the configuration and changes nothing. A service given more than
+    // was asked would hold a key that changes the plant.
+    [Fact]
+    public async Task Key_OfAServiceMadeWithNoRole_ReadsButChangesNothing()
+    {
+        HttpClient system = Host.WithKey(await StudioHost.NewServiceKeyAsync(Admin, "Mes"));
+        using var save = new HttpRequestMessage(HttpMethod.Put, "/api/stations/line1")
+        {
+            Content = new StringContent(StationConfigJson.Serialize(TestStation.Config()), System.Text.Encoding.UTF8, "application/json")
+        };
+
+        Assert.Equal(HttpStatusCode.OK, (await system.GetAsync("/api/stations", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await system.SendAsync(save, Ct)).StatusCode);
+    }
+
+    // A key is looked up on every call, so a revoked one stops working on the
+    // very next request, with no session to wait out.
+    [Fact]
+    public async Task RevokedKey_StopsWorkingAtOnce()
+    {
+        JsonElement created = await StudioHost.NewServiceKeyAsync(Admin, "Mes");
+        HttpClient system = Host.WithKey(created);
+
+        using var revoke = new HttpRequestMessage(HttpMethod.Delete, $"/api/users/Mes/keys/{created.GetProperty("id").GetString()}");
+        await Admin.SendAsync(revoke, Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await system.GetAsync("/api/state", Ct)).StatusCode);
+    }
+
+    // A key that was never issued is refused as unauthorized. Otherwise a
+    // guessed or invented key would open the API.
+    [Fact]
+    public async Task MadeUpKey_IsRefused()
+    {
+        using var system = Host.NewClient();
+        system.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", "drk_000000000000_nothing");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await system.GetAsync("/api/state", Ct)).StatusCode);
+    }
+
+    // A system has keys, not a password, so it can never sign in; and a
+    // person signs in, so has no keys.
+    [Fact]
+    public async Task ServicesHaveKeys_PeopleHavePasswords()
+    {
+        await StudioHost.PostAsync(Admin, "/api/users/services", new { name = "Mes" });
+        await StudioHost.PostAsync(Admin, "/api/users", new { name = "Mario", password = "a long enough secret", role = "Observer" });
+
+        HttpResponseMessage signIn = await StudioHost.PostAsync(Host.NewClient(), "/api/access/sign-in", new { name = "Mes", password = "anything at all" });
+        HttpResponseMessage personKey = await StudioHost.PostAsync(Admin, "/api/users/Mario/keys", new { label = "x" });
+        HttpResponseMessage servicePassword = await StudioHost.PostAsync(Admin, "/api/users/Mes/password", new { password = "a long enough secret" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, signIn.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, personKey.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, servicePassword.StatusCode);
+    }
+
+    // The key is seen once, in the answer that creates it; the list shows
+    // only its id, label and date.
+    [Fact]
+    public async Task Key_IsShownOnlyOnce()
+    {
+        JsonElement created = await StudioHost.NewServiceKeyAsync(Admin, "Mes");
+        string list = await Admin.GetStringAsync("/api/users", Ct);
+        string file = Encoding.UTF8.GetString(AccessSetup.FolderIn(Host.Data, Host.Service<EngineStartup>().Seal).Open(UserStore.FileName).Value!);
+        string key = created.GetProperty("key").GetString()!;
+
+        Assert.Contains(created.GetProperty("id").GetString()!, list, StringComparison.Ordinal);
+        Assert.DoesNotContain(key, list, StringComparison.Ordinal);
+        Assert.DoesNotContain(key, file, StringComparison.Ordinal);
+    }
+
+    // A leaked key is told apart from the others by what it did.
+    [Fact]
+    public async Task AChangeMadeWithAKey_NamesTheKey()
+    {
+        JsonElement created = await StudioHost.NewServiceKeyAsync(Admin, "Tool", Integrator);
+        HttpClient system = Host.WithKey(created);
+        using var save = new HttpRequestMessage(HttpMethod.Put, "/api/stations/line1")
+        {
+            Content = new StringContent(StationConfigJson.Serialize(TestStation.Config()), System.Text.Encoding.UTF8, "application/json")
+        };
+
+        HttpResponseMessage saved = await system.SendAsync(save, Ct);
+        AuditEntry entry = Assert.Single(await Host.Audit.FindAsync(new AuditQuery(Action: AuditAction.StationSaved), Ct));
+
+        Assert.Equal(HttpStatusCode.OK, saved.StatusCode);
+        Assert.Equal(("Tool", AuditActor.Key(created.GetProperty("id").GetString()!)), (entry.Actor.Name, entry.Actor.Via));
+    }
+}

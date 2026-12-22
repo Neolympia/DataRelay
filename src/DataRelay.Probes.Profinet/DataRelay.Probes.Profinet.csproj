@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Engine/DataRelay.Engine.csproj" />
+  </ItemGroup>
+
+  <!-- The probe's tests check its parts one by one, most of them internal,
+       and its bridges' tests read an answer as the probe does. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="DataRelay.Probes.Profinet.Tests" />
+    <InternalsVisibleTo Include="DataRelay.Probes.Profinet.Siemens.Tests" />
+  </ItemGroup>
+
+</Project>

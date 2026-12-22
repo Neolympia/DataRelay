@@ -1,0 +1,24 @@
+# Only what the image is built from goes to the builder, so that nothing
+# else in the working copy (private notes, test results, a key file made
+# for compose) can end up in a layer.
+*
+!src/
+!.editorconfig
+!Directory.Build.props
+!Directory.Packages.props
+!global.json
+!nuget.config
+!LICENSE
+!NOTICE
+!THIRD-PARTY-NOTICES.md
+# The page's type check reaches these from its tests.
+!docs/transaction.schema.json
+!samples/demo/linea1.json
+
+# What a build on this machine left inside src/, rebuilt in the image.
+**/bin/
+**/obj/
+**/node_modules/
+**/test-results/
+**/*.tsbuildinfo
+src/DataRelay.WebStudio/wwwroot/

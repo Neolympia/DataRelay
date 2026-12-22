@@ -1,0 +1,51 @@
+# DataRelay in a container, as an example to adapt. The key that protects
+# DataRelay's own data key is a secret: 32 random bytes made once when
+# installing, for example with
+#   head -c 32 /dev/urandom > datarelay-key-protector
+# and kept apart from the data volume: neither opens anything without the
+# other.
+services:
+  datarelay:
+    build: .
+    image: datarelay
+    # DataRelay's own HTTPS certificate names the host it runs on, and a new one
+    # is made when that name changes: without this line, every new container
+    # (an update of the image, say) would bring another browser warning.
+    hostname: datarelay
+    ports:
+      - "5443:5443"
+    # The pages that unlock the data key, put a key copy back or start over
+    # answer only on the computer DataRelay runs on. Here that is the
+    # container itself, which nobody reaches, so they also answer on 5443.
+    environment:
+      DATARELAY_KEY_PAGES_ON_NETWORK: "true"
+    volumes:
+      - datarelay-data:/var/lib/datarelay
+    secrets:
+      - datarelay-key-protector
+    # Exit code 3 is the start that puts a restored snapshot in place, and a
+    # plant with nobody watching needs a crash to be tried again. Unlike
+    # systemd, Docker cannot spare exit code 2, a mistake in the settings: it
+    # is tried again too, at longer and longer intervals.
+    restart: unless-stopped
+    # The engine waits up to 75 seconds for the runs in flight before exiting;
+    # the 10 seconds Docker gives by default would cut them short.
+    stop_grace_period: 90s
+    # Nothing outside the data volume is written to, as under systemd.
+    read_only: true
+    # Where the secret is mounted. Docker makes that place on a read-only
+    # image by itself; rootless Podman cannot, and the container would not
+    # start.
+    tmpfs:
+      - /run/secrets
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  datarelay-data:
+
+secrets:
+  datarelay-key-protector:
+    file: ./datarelay-key-protector

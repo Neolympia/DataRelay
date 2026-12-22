@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- xUnit v3 test projects are self-hosting executables, not libraries. -->
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DataRelay.Probes.Snmp.Siemens.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/DataRelay.Probes.Snmp.Siemens/DataRelay.Probes.Snmp.Siemens.csproj" />
+    <ProjectReference Include="../DataRelay.Testing/DataRelay.Testing.csproj" />
+    <Using Include="DataRelay.Testing" />
+  </ItemGroup>
+
+  <!-- The probe's test agent and the recordings of a real CPU, which the
+       bridge is read through as the probe reads it. -->
+  <ItemGroup>
+    <Compile Include="../DataRelay.Probes.Snmp.Tests/TestAgent.cs" Link="TestAgent.cs" />
+    <Compile Include="../DataRelay.Probes.Snmp.Tests/TestRequest.cs" Link="TestRequest.cs" />
+    <Content Include="../DataRelay.Probes.Snmp.Tests/Recordings/*" LinkBase="Recordings" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

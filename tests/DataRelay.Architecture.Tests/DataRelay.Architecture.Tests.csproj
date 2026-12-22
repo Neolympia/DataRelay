@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>DataRelay.Architecture.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="NetArchTest.Rules" />
+    <!-- Read directly by the rules that walk compiled code. -->
+    <PackageReference Include="Mono.Cecil" />
+  </ItemGroup>
+
+  <!-- The studio brings every project of the product with it: the rules
+       read each compiled assembly copied beside them. -->
+  <ItemGroup>
+    <ProjectReference Include="../../src/DataRelay.WebStudio/DataRelay.WebStudio.csproj" />
+  </ItemGroup>
+
+  <!-- Where the repository sits, for the rules that read its sources. -->
+  <ItemGroup>
+    <ProjectReference Include="../DataRelay.Testing/DataRelay.Testing.csproj" />
+    <Using Include="DataRelay.Testing" />
+  </ItemGroup>
+
+</Project>

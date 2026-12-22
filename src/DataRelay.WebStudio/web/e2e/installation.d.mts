@@ -1,0 +1,10 @@
+export const root: string;
+export const incoming: string;
+export function stationFiles(): string[];
+export function command(account: { name: string; password: string }, answers: string[], ...args: string[]): { status: number | null; output: string };
+export const plcThumbprint: string;
+export function parkPlcCertificate(): void;
+export function damageStation(id: string): void;
+export function alterNewestAuditEntry(find: string, replace: string): () => void;
+export const benchEndpoint: string | null;
+export function fileOf(name: string, text: string): Extract<Parameters<import("@playwright/test").Locator["setInputFiles"]>[0], { buffer: unknown }>;

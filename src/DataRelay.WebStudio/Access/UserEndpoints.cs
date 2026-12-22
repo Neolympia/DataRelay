@@ -1,0 +1,97 @@
+using DataRelay.Engine.Secrets;
+using DataRelay.WebStudio.Audit;
+using DataRelay.WebStudio.Common;
+using Microsoft.AspNetCore.Mvc;
+
+namespace DataRelay.WebStudio.Access;
+
+// Accounts, for whoever may manage them, and each person's own password.
+// Nothing here ever returns a password hash: an account is shown as
+// AccountViews describes it.
+public static class UserEndpoints
+{
+    public static void Map(WebApplication app)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+
+        app.MapGet("/api/users", (HttpContext context, UserStore users, IAdministratorSlots slots) => Results.Ok(AccountViews.List(users, slots, context.User.Identity!.Name!)))
+            .Requires(Capability.ManageUsers);
+
+        RouteGroupBuilder manage = app.MapGroup("/api/users")
+            .WithMetadata(new RequestSizeLimitAttribute(AccessEndpoints.MaxBodyBytes))
+            .Requires(Capability.ManageUsers);
+
+        manage.MapPost("/", async (NewAccount body, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
+            (await accounts.AddPersonAsync(body.Name, body.Password, body.Role, body.Grants, AuditActor.Of(context), ct)).ToResult());
+
+        manage.MapPost("/services", async (NewService body, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
+            (await accounts.AddServiceAsync(body.Name, body.Role, body.Grants, AuditActor.Of(context), ct)).ToResult());
+
+        manage.MapPost("/{name}/keys", async (string name, KeyRequest body, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
+            (await accounts.CreateKeyAsync(name, body.Label, AuditActor.Of(context), ct)).ToResult());
+
+        manage.MapDelete("/{name}/keys/{id}", async (string name, string id, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
+            (await accounts.RevokeKeyAsync(name, id, AuditActor.Of(context), ct)).ToResult());
+
+        manage.MapPut("/{name}/access", async (string name, AccessChoice body, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
+            (await accounts.SetAccessAsync(name, body.Role, body.Grants, AuditActor.Of(context), ct)).ToResult());
+
+        manage.MapPost("/{name}/password", async (string name, PasswordChoice body, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
+            (await accounts.SetPasswordAsync(name, body.Password, AuditActor.Of(context), ct)).ToResult());
+
+        manage.MapDelete("/{name}", async (string name, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
+            (await accounts.RemoveAsync(name, AuditActor.Of(context), ct)).ToResult());
+
+        // Anyone signed in may change their own password, given the current
+        // one: a session left open on a shared panel must not be enough.
+        // An administrator's slot of the data key follows: the next start takes
+        // the new password, not the old one.
+        app.MapPost("/api/access/password", async (OwnPassword body, HttpContext context, UserStore users, SignInThrottle throttle, AuditLog audit, IAdministratorSlots slots, CancellationToken ct) =>
+            {
+                string name = context.User.Identity!.Name!;
+                (UserAccount? _, IResult? refusal) = await PasswordCheck.VerifyAsync(
+                    users, throttle, audit, context, name, body.Current ?? string.Empty, StatusCodes.Status403Forbidden);
+                if (refusal is not null)
+                {
+                    return refusal;
+                }
+
+                UserAccount? changed = null;
+                Reply answer = await AccountRefusedException.ReplyAsync(async () =>
+                {
+                    // The password's rules before the slot, so the slot never
+                    // takes one the account would refuse.
+                    UserStore.PasswordOrRefuse(body.Password);
+                    return await slots.RewriteAroundAsync(name, new Secret(body.Password), async () =>
+                    {
+                        changed = await users.SetOwnPasswordAsync(name, body.Password, AuditActor.Of(context), ct);
+                        return Reply.Done;
+                    }, ct);
+                });
+
+                // The new stamp ends every session of this account, this one
+                // included, so it is opened again here, once the password is
+                // kept: a failure now must not put the slot back under the old.
+                if (changed is not null)
+                {
+                    await AccessSetup.SignInAsync(context, changed);
+                }
+
+                return answer.ToResult();
+            })
+            .WithMetadata(new RequestSizeLimitAttribute(AccessEndpoints.MaxBodyBytes))
+            .RequireAuthorization();
+    }
+
+    public sealed record NewAccount(string? Name, string? Password, Role? Role, IReadOnlyList<Grant>? Grants);
+
+    public sealed record NewService(string? Name, Role? Role, IReadOnlyList<Grant>? Grants);
+
+    public sealed record KeyRequest(string? Label);
+
+    public sealed record AccessChoice(Role? Role, IReadOnlyList<Grant>? Grants);
+
+    public sealed record PasswordChoice(string? Password);
+
+    public sealed record OwnPassword(string? Current, string? Password);
+}

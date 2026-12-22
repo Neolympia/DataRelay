@@ -1,0 +1,165 @@
+import type { Grant, OfferedRole, Role } from "./roles";
+import type { Problem } from "./transactions";
+
+// Who is signed in, and the calls to the API. Every call carries the
+// studio's own header: the server refuses any without it, which is what keeps
+// another page open in the same browser from reading or changing anything.
+export type Access = {
+  setupRequired: boolean;
+  // A restore at the first start is in place and DataRelay starts again.
+  restarting?: boolean;
+  // The first account may put the data key under its password: offered only
+  // on the computer DataRelay runs on, and only where the key can be.
+  keyPasswordsOffered?: boolean;
+  // The version is DataRelay's own, told only to who is signed in; offer, the roles and
+  // grants they may give, empty for whoever manages no account.
+  user: {
+    name: string;
+    language: string | null;
+    still: boolean;
+    role: Role;
+    grants: Grant[];
+    offer: OfferedRole[];
+    capabilities: Capability[];
+    version: string;
+  } | null;
+  lostKey?: LostKey;
+  locked?: Locked;
+};
+
+// What the server lets the user do (Capability): the page shows a tab or a
+// control by these, so a name spelt wrong here would hide it without a word.
+export type Capability =
+  | "ViewState"
+  | "ViewConfiguration"
+  | "EditConfiguration"
+  | "ApplyConfiguration"
+  | "OperateStations"
+  | "ManageCertificates"
+  | "ManageUsers"
+  | "ManageKeyCopy"
+  | "ManageKeyPasswords"
+  | "TakeSnapshots"
+  | "RestoreSnapshots"
+  | "ManageCredentials"
+  | "ReadAudit"
+  | "ViewAuditCopy"
+  | "ManageAuditCopy"
+  | "TranslateLogs";
+
+// LostKeyView on the server: there only while DataRelay runs with a data key
+// that will not open, and nothing but the screen that says so answers.
+export type LostKey = {
+  lost: boolean;
+  outOfReach: boolean;
+  keeperUnreachable: string | null;
+  keyFile: string;
+  account: string;
+  codeFile: string;
+  setAsideIn: string;
+  keptForDays: number;
+};
+
+// LockedView on the server: there only while the data key is kept under the
+// administrators' passwords and none has unlocked it since the start; nothing
+// but the screen that says so answers.
+export type Locked = {
+  shutForSeconds: number | null;
+  codeLocation: string;
+};
+
+export async function readAccess(): Promise<Access> {
+  const response = await studioFetch("/api/access");
+  return (await response.json()) as Access;
+}
+
+// What a page reads, or null when it cannot have it: refused, or no answer
+// at all. Like send(), it never throws, so nothing waiting on it is left
+// hanging; the caller reads again when the studio is back.
+export async function read<T>(path: string): Promise<T | null> {
+  try {
+    const response = await studioFetch(path);
+    return response.ok ? ((await response.json()) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+// A refusal carries a code the page translates, the same thing in English,
+// and whatever values the translation needs. A change to a station is
+// refused with the station's errors instead, each with the field it is about.
+export type Refused = {
+  ok: false;
+  status: number;
+  code: string | null;
+  message: string;
+  values: Record<string, string | number>;
+  errors: Problem[];
+};
+
+export type Outcome<T = unknown> = { ok: true; data: T } | Refused;
+
+// The header every call to the API carries; without it the server refuses,
+// so a page of another site, or of another port of this host, can neither
+// read nor change anything with the person's session.
+export const studioHeader = { "X-DataRelay": "1" } as const;
+
+// fetch() with the studio's header: the one way the page calls the API, but
+// for a controller's script, which import() loads.
+export function studioFetch(path: string, init: Omit<RequestInit, "headers"> & { headers?: Record<string, string> } = {}): Promise<Response> {
+  return fetch(path, { ...init, headers: { ...studioHeader, ...init.headers } });
+}
+
+export function unreachable(error: unknown): Refused {
+  return { ok: false, status: 0, code: "network.unreachable", message: String(error), values: {}, errors: [] };
+}
+
+// Never throws. A server that does not answer at all - the service
+// restarting, the network down - comes back as a refusal like any other,
+// so whoever waits on it can say so and let the person try again.
+export async function send<T = unknown>(path: string, body?: unknown, method = "POST"): Promise<Outcome<T>> {
+  let response: Response;
+  let text: string;
+  try {
+    response = await studioFetch(path, {
+      method,
+      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    text = await response.text();
+  } catch (error) {
+    return unreachable(error);
+  }
+
+  if (response.ok) {
+    return { ok: true, data: (text === "" ? undefined : JSON.parse(text)) as T };
+  }
+  return refusalOf(response.status, text);
+}
+
+// What the server said when it refused, for any request that went through
+// send()'s header but expects something other than JSON back.
+export function refusalOf(status: number, text: string): Refused {
+  try {
+    const refusal = JSON.parse(text) as {
+      code?: string;
+      message?: string;
+      values?: Record<string, string | number>;
+      errors?: Problem[];
+    };
+    const values = refusal.values ?? {};
+
+    // A refusal that says how long to wait also gets the moment the wait
+    // ends, so the page can count down to it however long it stays open.
+    if (typeof values.seconds === "number") {
+      values.until = Date.now() + values.seconds * 1000;
+    }
+    return { ok: false, status, code: refusal.code ?? null, message: refusal.message ?? text, values, errors: refusal.errors ?? [] };
+  } catch {
+    // Not JSON: the text is the message.
+    return { ok: false, status, code: null, message: text, values: {}, errors: [] };
+  }
+}
+
+// The shortest password the server takes for an account (UserStore.MinPasswordLength).
+export const MinPasswordLength = 12;

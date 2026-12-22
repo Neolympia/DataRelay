@@ -1,0 +1,187 @@
+{
+  "name": "Line1",
+  "controller": "Siemens",
+  "plc": {
+    "opcUa": {
+      "endpointUrl": "opc.tcp://plc.local:4840/DataRelay",
+      "securityPolicy": "Basic256Sha256"
+    }
+  },
+  "database": {
+    "credential": "PlantDb",
+    "sqlServer": {}
+  },
+  "timeouts": {
+    "readMs": 500,
+    "executeMs": 5000,
+    "writeMs": 500
+  },
+  "transactions": [
+    {
+      "name": "StartBatch",
+      "start": {
+        "compare": {
+          "tag": {
+            "address": "Plc.StartBatch.Trigger",
+            "type": "Int"
+          },
+          "is": "Equal",
+          "value": "1"
+        }
+      },
+      "variables": [],
+      "steps": [
+        {
+          "read": {
+            "name": "Inputs",
+            "tags": [
+              {
+                "as": "BatchId",
+                "address": "Plc.StartBatch.BatchId",
+                "type": "DInt"
+              },
+              {
+                "as": "Recipe",
+                "address": "Plc.StartBatch.Recipe",
+                "type": "String",
+                "maxLength": 32
+              }
+            ]
+          }
+        },
+        {
+          "execute": {
+            "procedureName": "dbo.StartBatch",
+            "inputs": [
+              {
+                "parameter": "BatchId",
+                "type": "int",
+                "from": "BatchId"
+              },
+              {
+                "parameter": "Recipe",
+                "type": "nvarchar(32)",
+                "from": "Recipe"
+              }
+            ],
+            "outputs": [
+              {
+                "parameter": "TargetQuantity",
+                "type": "int",
+                "to": "TargetQuantity"
+              }
+            ]
+          }
+        },
+        {
+          "write": {
+            "name": "Outputs",
+            "tags": [
+              {
+                "address": "Plc.StartBatch.TargetQuantity",
+                "type": "DInt",
+                "from": "TargetQuantity"
+              }
+            ]
+          }
+        }
+      ],
+      "end": {
+        "done": {
+          "address": "Plc.StartBatch.Done",
+          "type": "Bool"
+        },
+        "error": {
+          "address": "Plc.StartBatch.Error",
+          "type": "Bool"
+        },
+        "errorCode": {
+          "address": "Plc.StartBatch.ErrorCode",
+          "type": "DInt"
+        },
+        "errorMessage": {
+          "address": "Plc.StartBatch.ErrorMessage",
+          "type": "String",
+          "maxLength": 254
+        }
+      }
+    },
+    {
+      "name": "EndBatch",
+      "start": {
+        "event": {
+          "tag": {
+            "address": "Plc.EndBatch.Trigger",
+            "type": "Bool"
+          },
+          "is": "RisingEdge"
+        }
+      },
+      "variables": [],
+      "steps": [
+        {
+          "read": {
+            "name": "Inputs",
+            "tags": [
+              {
+                "as": "BatchId",
+                "address": "Plc.EndBatch.BatchId",
+                "type": "DInt"
+              },
+              {
+                "as": "ProducedQuantity",
+                "address": "Plc.EndBatch.ProducedQuantity",
+                "type": "DInt"
+              }
+            ]
+          }
+        },
+        {
+          "execute": {
+            "procedureName": "dbo.EndBatch",
+            "inputs": [
+              {
+                "parameter": "BatchId",
+                "type": "int",
+                "from": "BatchId"
+              },
+              {
+                "parameter": "ProducedQuantity",
+                "type": "int",
+                "from": "ProducedQuantity"
+              }
+            ],
+            "outputs": [],
+            "timeoutMs": 30000
+          }
+        }
+      ],
+      "end": {
+        "done": {
+          "address": "Plc.EndBatch.Done",
+          "type": "Bool"
+        },
+        "error": {
+          "address": "Plc.EndBatch.Error",
+          "type": "Bool"
+        },
+        "errorCode": {
+          "address": "Plc.EndBatch.ErrorCode",
+          "type": "DInt"
+        },
+        "errorMessage": {
+          "address": "Plc.EndBatch.ErrorMessage",
+          "type": "String",
+          "maxLength": 254
+        },
+        "reset": [
+          {
+            "address": "Plc.EndBatch.Trigger",
+            "type": "Bool",
+            "value": "false"
+          }
+        ]
+      }
+    }
+  ]
+}

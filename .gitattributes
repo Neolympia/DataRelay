@@ -1,0 +1,6 @@
+# The same bytes on every system, whatever git is told on it: bash does not run
+# a script with CR LF, and the format check wants LF.
+* text=auto eol=lf
+
+# TIA's own output, kept byte for byte: the reader is tested on its BOM and CR LF.
+src/DataRelay.Controllers.Siemens/page/samples/* -text

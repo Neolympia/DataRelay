@@ -1,0 +1,511 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using DataRelay.Contracts;
+using DataRelay.WebStudio.Access;
+using DataRelay.WebStudio.Audit;
+using DataRelay.WebStudio.Common;
+using Xunit;
+
+namespace DataRelay.WebStudio.Tests.Hosting;
+
+// Signing in and what a session allows, against the product as it runs.
+public sealed class AccessFlowTest : IAsyncLifetime
+{
+    private StudioHost? _host;
+
+    private StudioHost Host => _host ?? throw new InvalidOperationException("Not started.");
+
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync() => _host = await StudioHost.StartAsync();
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_host is not null)
+        {
+            await _host.DisposeAsync();
+        }
+    }
+
+    // The page has to load to ask for a name; nothing behind it does
+    // without a session.
+    [Theory]
+    [InlineData("/api/state")]
+    [InlineData("/api/stations")]
+    [InlineData("/api/configuration")]
+    public async Task WithoutASession_TheApiAnswers401(string path)
+    {
+        HttpResponseMessage response = await Host.NewClient().GetAsync(path, Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // A body past AccessEndpoints.MaxBodyBytes is refused before it is read,
+    // on every route that takes a password: the first account, signing in,
+    // one's own password, an account made or its password set. Signing in is
+    // open to anyone who reaches the studio, and a password of any length
+    // would be read whole and hashed.
+    [Theory]
+    [InlineData("/api/access/setup")]
+    [InlineData("/api/access/sign-in")]
+    [InlineData("/api/access/password")]
+    [InlineData("/api/users")]
+    [InlineData("/api/users/Admin/password")]
+    public async Task APasswordBodyPastTheLimit_IsRefusedBeforeItIsRead(string path)
+    {
+        HttpClient admin = await Host.AdminAsync();
+
+        HttpResponseMessage response = await StudioHost.PostAsync(admin, path, new { name = "Admin", password = new string('A', AccessEndpoints.MaxBodyBytes) });
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
+    // The live channel needs a session like the rest of the API; without one
+    // it is refused at the start of the connection. Otherwise anyone who can
+    // reach the studio could watch the plant.
+    [Fact]
+    public async Task WithoutASession_TheLiveChannelIsClosed()
+    {
+        HttpResponseMessage response = await Host.NewClient().PostAsync("/hub/live/negotiate?negotiateVersion=1", null, Ct);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // A new installation says that setup is required; creating the first
+    // account signs it in at once with the capabilities of its roles, and
+    // setup is no longer required. If it did not, the first person would be
+    // stuck at the sign-in page.
+    [Fact]
+    public async Task FreshInstallation_AsksForTheFirstAccount_ThenSignsItIn()
+    {
+        HttpClient client = Host.NewClient();
+        Assert.True((await AccessAsync(client)).GetProperty("setupRequired").GetBoolean());
+
+        HttpResponseMessage response = await StudioHost.PostAsync(client, "/api/access/setup", new { name = "Admin", password = StudioHost.AdminPassword });
+        JsonElement access = await AccessAsync(client);
+
+        Assert.True(response.IsSuccessStatusCode);
+        Assert.False(access.GetProperty("setupRequired").GetBoolean());
+        Assert.Equal("Admin", access.GetProperty("user").GetProperty("name").GetString());
+        string[] capabilities = [.. access.GetProperty("user").GetProperty("capabilities").EnumerateArray().Select(c => c.GetString()!)];
+        Assert.Contains(nameof(Capability.ManageUsers), capabilities);
+        Assert.Contains(nameof(Capability.ApplyConfiguration), capabilities);
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/state", Ct)).StatusCode);
+    }
+
+    // On a new installation, a request that reaches this computer under
+    // another name, with the studio's own header, makes no account and is
+    // refused, although it comes over loopback. It is what a page of another
+    // site can send from a browser here once it points its own name at
+    // 127.0.0.1: accepted, that site would be the owner of DataRelay, inside
+    // the plant's network.
+    [Fact]
+    public async Task FirstAccount_AskedUnderAnotherName_IsRefused()
+    {
+        HttpClient client = Host.NewClient();
+        client.DefaultRequestHeaders.Host = "plant.example";
+
+        HttpResponseMessage response = await StudioHost.PostAsync(client, "/api/access/setup", new { name = "Intruder", password = StudioHost.AdminPassword });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Null(Host.Users.Find("Intruder"));
+    }
+
+    // DataRelay's version is told to who is signed in and to nobody else:
+    // whoever only reaches the studio would learn from it which known
+    // vulnerabilities to try.
+    [Fact]
+    public async Task TheVersion_IsToldOnlyToWhoIsSignedIn()
+    {
+        HttpClient admin = await Host.AdminAsync();
+
+        string outside = await Host.NewClient().GetStringAsync("/api/access", Ct);
+        JsonElement inside = await AccessAsync(admin);
+
+        Assert.DoesNotContain(DataRelayVersion.Text, outside, StringComparison.Ordinal);
+        Assert.Equal(DataRelayVersion.Text, inside.GetProperty("user").GetProperty("version").GetString());
+    }
+
+    // Once an account exists the setup route is closed to everybody: it
+    // answers a conflict and creates nothing. Otherwise anyone could add an
+    // account of their own to a running studio.
+    [Fact]
+    public async Task SecondSetup_IsRefused()
+    {
+        await Host.AdminAsync();
+
+        HttpResponseMessage response = await StudioHost.PostAsync(Host.NewClient(), "/api/access/setup", new { name = "Intruder", password = "another long secret" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        Assert.Null(Host.Users.Find("Intruder"));
+    }
+
+    // While another request holds the setup gate (a first account or a restore
+    // under way), the setup route answers 409 access.setupBusy and creates
+    // nothing; once the gate is given back it goes through. Risk: a second
+    // first account made while the key it is sealed under may be replaced, or
+    // a busy gate told to the person as if the account already existed.
+    [Fact]
+    public async Task Setup_WhileTheGateIsTaken_AnswersBusyThenGoesThroughWhenFree()
+    {
+        HttpResponseMessage busy;
+        using (Host.Service<SetupGate>().TryTake())
+        {
+            busy = await StudioHost.PostAsync(Host.NewClient(), "/api/access/setup", new { name = "Admin", password = StudioHost.AdminPassword });
+        }
+
+        Assert.Equal(HttpStatusCode.Conflict, busy.StatusCode);
+        Assert.Equal("access.setupBusy", (await busy.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString());
+        Assert.True(Host.Users.IsEmpty);
+        Assert.Equal(HttpStatusCode.OK, (await StudioHost.PostAsync(Host.NewClient(), "/api/access/setup", new { name = "Admin", password = StudioHost.AdminPassword })).StatusCode);
+    }
+
+    // Two first accounts asked for at once create one account: the other is
+    // refused, by the setup gate while the first is under way. Only one may
+    // ever be the most powerful account created without signing in.
+    [Fact]
+    public async Task TwoSetupsAtOnce_CreateOneAccountOnly()
+    {
+        Task<HttpResponseMessage>[] setups =
+        [
+            StudioHost.PostAsync(Host.NewClient(), "/api/access/setup", new { name = "Admin", password = StudioHost.AdminPassword }),
+            StudioHost.PostAsync(Host.NewClient(), "/api/access/setup", new { name = "Other", password = StudioHost.AdminPassword }),
+        ];
+
+        HttpResponseMessage[] responses = await Task.WhenAll(setups);
+
+        Assert.Single(Host.Users.All);
+        Assert.Single(responses, response => response.IsSuccessStatusCode);
+        Assert.Single(responses, response => response.StatusCode == HttpStatusCode.Conflict);
+    }
+
+    // The first account is held to the password minimum too: a short password
+    // is a bad request and no account exists afterwards. Otherwise the most
+    // powerful account could be the easiest to guess.
+    [Fact]
+    public async Task Setup_WithAShortPassword_IsRefused()
+    {
+        HttpResponseMessage response = await StudioHost.PostAsync(Host.NewClient(), "/api/access/setup", new { name = "Admin", password = "short" });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True(Host.Users.IsEmpty);
+    }
+
+    // The same answer whichever of the two was wrong, so nobody learns which
+    // names exist.
+    [Fact]
+    public async Task SignIn_WrongNameOrPassword_SaySoTheSameWay()
+    {
+        await Host.AdminAsync();
+
+        HttpResponseMessage wrongPassword = await StudioHost.PostAsync(Host.NewClient(), "/api/access/sign-in", new { name = "Admin", password = "not the password" });
+        HttpResponseMessage wrongName = await StudioHost.PostAsync(Host.NewClient(), "/api/access/sign-in", new { name = "Nobody", password = "not the password" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, wrongPassword.StatusCode);
+        Assert.Equal(await wrongPassword.Content.ReadAsStringAsync(Ct), await wrongName.Content.ReadAsStringAsync(Ct));
+        Assert.Contains("access.wrongCredentials", await wrongName.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+    }
+
+    // The page translates refusals by their code; the English message is for
+    // logs and for whoever calls the API directly.
+    [Fact]
+    public async Task Refusal_CarriesACodeTheValuesAndTheEnglishMessage()
+    {
+        HttpResponseMessage response = await StudioHost.PostAsync(Host.NewClient(), "/api/access/setup", new { name = "Admin", password = "short" });
+        JsonElement refusal = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+
+        Assert.Equal("access.passwordTooShort", refusal.GetProperty("code").GetString());
+        Assert.Equal(12, refusal.GetProperty("values").GetProperty("min").GetInt32());
+        Assert.Contains("12 characters", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
+    // The language the page showed while the first account was created
+    // becomes that account's own, and follows it to any browser.
+    [Fact]
+    public async Task Setup_KeepsThePagesLanguageForTheAccount()
+    {
+        HttpClient client = Host.NewClient();
+
+        await StudioHost.PostAsync(client, "/api/access/setup", new { name = "Admin", password = StudioHost.AdminPassword, language = "ja" });
+
+        Assert.Equal("ja", (await AccessAsync(client)).GetProperty("user").GetProperty("language").GetString());
+    }
+
+    // A signed-in person can change their language to one the page supports
+    // and it is kept on the account; any other language is a bad request.
+    // Otherwise the choice would be lost or an unknown value stored.
+    [Fact]
+    public async Task Language_ChangedByTheUser_IsKept()
+    {
+        HttpClient admin = await Host.AdminAsync();
+
+        HttpResponseMessage changed = await StudioHost.PostAsync(admin, "/api/access/language", new { language = "de" });
+        HttpResponseMessage unknown = await StudioHost.PostAsync(admin, "/api/access/language", new { language = "fr" });
+
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        Assert.Equal("de", Host.Users.Find(StudioHost.AdminName)!.Language);
+    }
+
+    // A signed-in person chooses whether their page keeps still, and the
+    // choice is kept on the account and told back with who is signed in; a
+    // body that does not say which is a bad request. Otherwise the page would
+    // move or keep still by the computer it is opened on, or a malformed
+    // request would silently turn the motion back on.
+    [Fact]
+    public async Task Motion_ChosenByTheUser_IsKeptAndToldBack()
+    {
+        HttpClient admin = await Host.AdminAsync();
+        bool before = (await AccessAsync(admin)).GetProperty("user").GetProperty("still").GetBoolean();
+
+        HttpResponseMessage still = await StudioHost.PostAsync(admin, "/api/access/motion", new { still = true });
+        HttpResponseMessage unsaid = await StudioHost.PostAsync(admin, "/api/access/motion", new { });
+
+        Assert.False(before);
+        Assert.Equal(HttpStatusCode.OK, still.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, unsaid.StatusCode);
+        Assert.True(Host.Users.Find(StudioHost.AdminName)!.Still);
+        Assert.True((await AccessAsync(admin)).GetProperty("user").GetProperty("still").GetBoolean());
+    }
+
+    // Choosing how the page moves needs a session. Otherwise anyone could
+    // change the choice kept on any account.
+    [Fact]
+    public async Task Motion_WithoutASession_IsRefused()
+    {
+        await Host.AdminAsync();
+
+        HttpResponseMessage response = await StudioHost.PostAsync(Host.NewClient(), "/api/access/motion", new { still = true });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // Changing the language needs a session. Otherwise anyone could change
+    // the stored language of any account.
+    [Fact]
+    public async Task Language_WithoutASession_IsRefused()
+    {
+        await Host.AdminAsync();
+
+        HttpResponseMessage response = await StudioHost.PostAsync(Host.NewClient(), "/api/access/language", new { language = "de" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // The attempt that uses up the last chance already says so, and from
+    // then on even the right password waits: a guesser learns nothing from
+    // the attempts after the lock. The wait goes out in seconds in the body
+    // and in Retry-After alike, so a client other than the page also knows
+    // when to come back instead of hammering the lock.
+    [Fact]
+    public async Task SignIn_TooManyWrongPasswords_LocksEvenTheRightOne()
+    {
+        await Host.AdminAsync();
+        HttpClient client = Host.NewClient();
+        HttpResponseMessage last = null!;
+        for (int attempt = 0; attempt < SignInThrottle.AllowedFromAddress; attempt++)
+        {
+            last = await StudioHost.PostAsync(client, "/api/access/sign-in", new { name = "Admin", password = "a wrong guess" });
+        }
+
+        HttpResponseMessage response = await StudioHost.PostAsync(client, "/api/access/sign-in", new { name = "Admin", password = StudioHost.AdminPassword });
+        JsonElement refusal = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, last.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+        Assert.Equal("access.lockedOut", refusal.GetProperty("code").GetString());
+        Assert.Equal((int)SignInThrottle.LockTime.TotalSeconds, refusal.GetProperty("values").GetProperty("seconds").GetInt32());
+        Assert.Equal(TimeSpan.FromSeconds(refusal.GetProperty("values").GetProperty("seconds").GetInt32()), response.Headers.RetryAfter?.Delta);
+    }
+
+    // A name nobody has locks the same way, so the lock gives no names away.
+    [Fact]
+    public async Task SignIn_UnknownName_LocksTheSameWay()
+    {
+        HttpClient client = Host.NewClient();
+        for (int attempt = 0; attempt < SignInThrottle.AllowedFromAddress; attempt++)
+        {
+            await StudioHost.PostAsync(client, "/api/access/sign-in", new { name = "Ghost", password = "a wrong guess" });
+        }
+
+        HttpResponseMessage response = await StudioHost.PostAsync(client, "/api/access/sign-in", new { name = "Ghost", password = "a wrong guess" });
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+    }
+
+    // Whoever has no account can still type any name, and the log keeps what
+    // it is given for good: a name longer than any account can have is cut
+    // before it is recorded or counted, so nobody fills the disk with it.
+    [Fact]
+    public async Task AWrongPasswordForAnImpossiblyLongName_RecordsItCut()
+    {
+        string name = new('x', AccessEndpoints.MaxBodyBytes / 2);
+
+        await StudioHost.PostAsync(Host.NewClient(), "/api/access/sign-in", new { name, password = "a wrong guess" });
+
+        AuditEntry entry = Assert.Single(await Host.Audit.FindAsync(new AuditQuery(Action: AuditAction.WrongPassword), Ct));
+        Assert.Equal(new string('x', UserStore.MaxNameLength) + "…", entry.Target);
+    }
+
+    // Signing out answers by telling the browser to delete the session
+    // cookie: the Set-Cookie of the answer names the session cookie with no
+    // value and a date in the past. The session is also listed as closed on
+    // the server, but a cookie left in the browser would keep sending a copy
+    // of a session that is over, to whoever uses the computer next.
+    [Fact]
+    public async Task SigningOut_TellsTheBrowserToDeleteItsSessionCookie()
+    {
+        HttpClient admin = await Host.AdminAsync();
+
+        HttpResponseMessage signedOut = await StudioHost.PostAsync(admin, "/api/access/sign-out");
+
+        string deleted = Assert.Single(signedOut.Headers.GetValues("Set-Cookie"), cookie => cookie.StartsWith("DataRelay.Session", StringComparison.Ordinal));
+        Assert.StartsWith("DataRelay.Session=;", deleted, StringComparison.Ordinal);
+        Assert.Contains("expires=Thu, 01 Jan 1970", deleted, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // Who signed in and out, and every wrong password with the lock it brings
+    // on, is in the audit log with how they proved it and from where;
+    // attempts made while locked are neither checked nor recorded.
+    [Fact]
+    public async Task SigningInAndOut_AndEveryWrongPassword_AreRecorded()
+    {
+        HttpClient admin = await Host.AdminAsync();
+        await Host.SignedInAsync("Mario", "a long enough secret", Role.Observer);
+        await StudioHost.PostAsync(admin, "/api/access/sign-out");
+        HttpClient guesser = Host.NewClient();
+        for (int attempt = 0; attempt <= SignInThrottle.AllowedFromAddress; attempt++)
+        {
+            await StudioHost.PostAsync(guesser, "/api/access/sign-in", new { name = "Admin", password = "a wrong guess" });
+        }
+
+        IReadOnlyList<AuditEntry> entries = [.. (await Host.Audit.FindAsync(new AuditQuery(), Ct)).Reverse()];
+
+        Assert.Equal(
+            [
+                AuditAction.AccountCreated, AuditAction.AccountCreated, AuditAction.SignedIn, AuditAction.SignedOut,
+                AuditAction.WrongPassword, AuditAction.WrongPassword, AuditAction.WrongPassword, AuditAction.LockedOut
+            ],
+            entries.Select(entry => entry.Action));
+        Assert.Equal(new AuditActor("Admin", AuditActor.Setup, "127.0.0.1"), entries[0].Actor);
+        Assert.Equal(new AuditActor("Mario", AuditActor.Password, "127.0.0.1"), entries[2].Actor);
+        Assert.Equal(new AuditActor("Admin", AuditActor.Session, "127.0.0.1"), entries[3].Actor);
+        Assert.Equal((new AuditActor(null, AuditActor.Nobody, "127.0.0.1"), "Admin"), (entries[4].Actor, entries[4].Target));
+        Assert.Equal(((int)SignInThrottle.LockTime.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture), entries[7].Detail);
+    }
+
+    // The session cookie is out of reach of the page's scripts (HttpOnly) and
+    // never sent along by another site's pages (SameSite=Strict), so neither
+    // injected script nor a hostile page can use it.
+    [Fact]
+    public async Task SessionCookie_IsHiddenFromScriptsAndStaysOnThisSite()
+    {
+        HttpResponseMessage response = await StudioHost.PostAsync(Host.NewClient(), "/api/access/setup", new { name = "Admin", password = StudioHost.AdminPassword });
+
+        string cookie = Assert.Single(response.Headers.GetValues("Set-Cookie"));
+        Assert.Contains("httponly", cookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=strict", cookie, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // An observer sees the configuration but can neither edit nor apply it.
+    [Fact]
+    public async Task Observer_ReadsButCannotChange()
+    {
+        await Host.AdminAsync();
+        HttpClient observer = await Host.SignedInAsync("Watcher", "a long enough secret", Role.Observer);
+
+        HttpResponseMessage list = await observer.GetAsync("/api/stations", Ct);
+        using var save = new HttpRequestMessage(HttpMethod.Put, "/api/stations/line1")
+        {
+            Content = new StringContent(StationConfigJson.Serialize(TestStation.Config()), Encoding.UTF8, "application/json")
+        };
+        HttpResponseMessage saved = await observer.SendAsync(save, Ct);
+        HttpResponseMessage applied = await StudioHost.PostAsync(observer, "/api/stations/line1/apply");
+
+        Assert.Equal(HttpStatusCode.OK, list.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, saved.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, applied.StatusCode);
+        Assert.False(File.Exists(Path.Combine(Host.Stations, "line1.json")));
+    }
+
+    // The auditor reads the record of changes and nothing else.
+    [Fact]
+    public async Task Auditor_DoesNotSeeThePlant()
+    {
+        await Host.AdminAsync();
+        HttpClient auditor = await Host.SignedInAsync("Checker", "a long enough secret", Role.Auditor);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await auditor.GetAsync("/api/state", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await auditor.GetAsync("/api/stations", Ct)).StatusCode);
+    }
+
+    // After signing out, the session's cookie no longer opens the API, nor
+    // does a copy of it taken before. The cookie carries all it needs, so a
+    // sign-out that only deleted it from the browser would leave a copy on a
+    // shared machine, or one caught on the way, usable for hours.
+    [Fact]
+    public async Task SignOut_EndsTheSession_EvenForACopyOfItsCookie()
+    {
+        HttpClient admin = await Host.AdminAsync();
+        string copy = await Host.SessionCookieAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+        Assert.Equal(HttpStatusCode.OK, (await WithCookieAsync(HttpMethod.Get, "/api/state", copy)).StatusCode);
+
+        await WithCookieAsync(HttpMethod.Post, "/api/access/sign-out", copy);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await WithCookieAsync(HttpMethod.Get, "/api/state", copy)).StatusCode);
+        await StudioHost.PostAsync(admin, "/api/access/sign-out");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await admin.GetAsync("/api/state", Ct)).StatusCode);
+    }
+
+    // Signing out ends that session only: the same account signed in on
+    // another computer stays signed in. Otherwise leaving one workstation
+    // would throw the operator out of the one still running the line.
+    [Fact]
+    public async Task SignOut_LeavesTheAccountsOtherSessionsOpen()
+    {
+        HttpClient admin = await Host.AdminAsync();
+        string other = await Host.SessionCookieAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+
+        await WithCookieAsync(HttpMethod.Post, "/api/access/sign-out", other);
+
+        Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/state", Ct)).StatusCode);
+    }
+
+    // Up to ClosedSessions.MostPerAccount closed sessions listed for one
+    // account, a sign-out closes its own session alone; one more ends every
+    // session of the account and drops its entries. Without the limit
+    // somebody signing in and out in a loop would grow the file without end.
+    [Theory]
+    [InlineData(ClosedSessions.MostPerAccount - 1, HttpStatusCode.OK, true)]
+    [InlineData(ClosedSessions.MostPerAccount, HttpStatusCode.Unauthorized, false)]
+    public async Task SignOut_PastTheLimitOfClosedSessions_EndsEveryOneOfTheAccount(int alreadyClosed, HttpStatusCode otherSession, bool listed)
+    {
+        HttpClient admin = await Host.AdminAsync();
+        string leaving = await Host.SessionCookieAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+        for (int i = 0; i < alreadyClosed; i++)
+        {
+            Host.ClosedSessions.Close(StudioHost.AdminName, $"closed-{i}", DateTimeOffset.UtcNow + TimeSpan.FromHours(1));
+        }
+
+        await WithCookieAsync(HttpMethod.Post, "/api/access/sign-out", leaving);
+
+        Assert.Equal(otherSession, (await admin.GetAsync("/api/state", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await WithCookieAsync(HttpMethod.Get, "/api/state", leaving)).StatusCode);
+        for (int i = 0; i < alreadyClosed; i++)
+        {
+            Assert.Equal(listed, Host.ClosedSessions.IsClosed($"closed-{i}", DateTimeOffset.UtcNow));
+        }
+    }
+
+    // A request carrying the cookie by hand, as a copy of it would be used.
+    private async Task<HttpResponseMessage> WithCookieAsync(HttpMethod method, string path, string cookie)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Add("Cookie", cookie);
+        return await Host.NewCookielessClient().SendAsync(request, Ct);
+    }
+
+    private static async Task<JsonElement> AccessAsync(HttpClient client) =>
+        await client.GetFromJsonAsync<JsonElement>("/api/access", Ct);
+}

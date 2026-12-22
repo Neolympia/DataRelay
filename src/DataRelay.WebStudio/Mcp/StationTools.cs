@@ -1,0 +1,114 @@
+using System.ComponentModel;
+using DataRelay.Engine.Dispatch;
+using DataRelay.Engine.Hosting;
+using DataRelay.Engine.Pieces;
+using DataRelay.WebStudio.Common;
+using DataRelay.WebStudio.Stations;
+using Microsoft.AspNetCore.Authorization;
+using ModelContextProtocol.Protocol;
+using ModelContextProtocol.Server;
+
+namespace DataRelay.WebStudio.Mcp;
+
+// The stations as the editor reads them, offline and online. The tools that
+// reach a PLC or a database say so (OpenWorld): their answer depends on
+// equipment outside DataRelay.
+[McpServerToolType]
+public static class StationTools
+{
+    private const string StationId = "The station's id, as list_stations gives it.";
+
+    [McpServerTool(Name = "read_configuration", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Where the station files are read from, and the files that could not run when DataRelay started, each with the field and the reason.")]
+    [Authorize(Policy = nameof(Capability.ViewConfiguration))]
+    [Mirrors("GET", "/api/configuration")]
+    public static object ReadConfiguration(EngineStartup configuration) =>
+        StationAnswers.Configuration(configuration);
+
+    [McpServerTool(Name = "list_stations", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Every station: its name, endpoint and transactions from the saved (offline) file, what is wrong with that file, whether the station is running (online) and whether the running one differs from the saved one.")]
+    [Authorize(Policy = nameof(Capability.ViewConfiguration))]
+    [Mirrors("GET", "/api/stations")]
+    public static Task<object> ListStations(StationOverview overview, CancellationToken ct) =>
+        StationAnswers.ListAsync(overview, ct);
+
+    [McpServerTool(Name = "read_station", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("One station's saved (offline) file and the one running (online), as JSON, with the saved file's version, which save_station asks for, and its errors and warnings.")]
+    [Authorize(Policy = nameof(Capability.ViewConfiguration))]
+    [Mirrors("GET", "/api/stations/{id}")]
+    public static async Task<CallToolResult> ReadStation([Description(StationId)] string id, StationOverview overview, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(overview);
+        return ToolReply.Of(Reply.OkOrNotFound(await overview.GetAsync(id, ct)));
+    }
+
+    [McpServerTool(Name = "compare_station", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("What differs between a station's saved (offline) file and the one running (online): what applying the saved one would change.")]
+    [Authorize(Policy = nameof(Capability.ViewConfiguration))]
+    [Mirrors("GET", "/api/stations/{id}/compare")]
+    public static async Task<CallToolResult> CompareStation([Description(StationId)] string id, StationOverview overview, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(overview);
+        return ToolReply.Of(Reply.OkOrNotFound(await overview.CompareAsync(id, ct)));
+    }
+
+    [McpServerTool(Name = "read_catalog", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("The pieces DataRelay has: each controller (a station's \"controller\") with its label and PLC types, and each protocol (the section of a station's \"plc\" part) with its label, the path its section's errors carry, the controllers it speaks to, the most elements of an array it carries, the intervals an Overclock may read at, whether it finds a text's length (find_string_length) and keeps PLC certificates, and the fields of its section: the address and the others, with the values each takes and the path its errors carry; and each provider (the section of a station's \"database\" part) with its label, the path its section's errors carry and the label of its parameters' type; and each probe a search of devices goes through, with its label and what it asks for a search.")]
+    [Authorize]
+    [Mirrors("GET", "/api/catalog")]
+    public static object ReadCatalog(PieceCatalog catalog, PlcProtocols running) => StationAnswers.Catalog(catalog, running);
+
+    [McpServerTool(Name = "read_transaction_schema", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("The JSON Schema of a transaction: the blocks of its program and what each may say, with the PLC types of the controller named.")]
+    [Authorize(Policy = nameof(Capability.ViewConfiguration))]
+    [Mirrors("GET", "/api/schema/transaction")]
+    public static CallToolResult ReadTransactionSchema(
+        TransactionSchemas schemas,
+        [Description("The station's controller, as read_catalog names it; without it the schema names no PLC type.")] string? controller = null)
+    {
+        ArgumentNullException.ThrowIfNull(schemas);
+        if (controller is null)
+        {
+            return Schema(schemas.Neutral);
+        }
+
+        return schemas.Of(controller) is { } schema ? Schema(schema) : ToolReply.Of(TransactionSchemas.Unknown(controller));
+    }
+
+    private static CallToolResult Schema(string schema) => new() { Content = [new TextContentBlock { Text = schema }] };
+
+    [McpServerTool(Name = "read_procedure_signature", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+    [Description("A stored procedure's parameters as the station's database declares them, read with the station's credential, and whether DataRelay can pass each one.")]
+    [Authorize(Policy = nameof(Capability.EditConfiguration))]
+    [Mirrors("GET", "/api/stations/{id}/signature")]
+    public static async Task<CallToolResult> ReadProcedureSignature(
+        [Description(StationId)] string id,
+        ProcedureSignatures signatures,
+        [Description("The stored procedure, as schema.name or name; without it the answer is the route's refusal signature.noProcedureName.")] string? procedure = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(signatures);
+        return ToolReply.Of(StationAnswers.Signature(await signatures.ReadAsync(id, procedure, ct), procedure));
+    }
+
+    [McpServerTool(Name = "list_plcs", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+    [Description("The PLCs whose tags can be browsed, one per station with a saved file, each with its endpoint and whether it can be reached now.")]
+    [Authorize(Policy = nameof(Capability.EditConfiguration))]
+    [Mirrors("GET", "/api/plcs")]
+    public static Task<object> ListPlcs(PlcBrowsing browsing, CancellationToken ct) =>
+        StationAnswers.PlcsAsync(browsing, ct);
+
+    [McpServerTool(Name = "browse_plc", ReadOnly = true, Idempotent = true, OpenWorld = true)]
+    [Description("One level of a PLC's tree, as its protocol browses it: the children of a node, or of the root when no node is given, each with the PLC's name for its type, the type a transaction would give it (null when DataRelay cannot read or write it) and whether it has children; truncated says the level was cut short.")]
+    [Authorize(Policy = nameof(Capability.EditConfiguration))]
+    [Mirrors("GET", "/api/plcs/{id}/children")]
+    public static async Task<CallToolResult> BrowsePlc(
+        [Description("The PLC's id, as list_plcs gives it.")] string id,
+        PlcBrowsing browsing,
+        [Description("The address of the node whose children to list, as a previous answer gives it; none for the root.")] string? address = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(browsing);
+        return ToolReply.Of(StationAnswers.Children(await browsing.ChildrenAsync(id, address, ct)));
+    }
+}
