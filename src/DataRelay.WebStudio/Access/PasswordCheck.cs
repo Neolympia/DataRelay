@@ -41,7 +41,7 @@ public static class PasswordCheck
         {
             if (users.SignIn(name, password) is { } user)
             {
-                throttle.Succeeded(typed);
+                throttle.Succeeded(address, typed);
                 return (user, null);
             }
 
@@ -66,12 +66,13 @@ public static class PasswordCheck
     }
 
     // Over loopback every account of this computer comes from the same
-    // address, so there the count is by name too: one local user's wrong
-    // passwords do not shut the page for the others, as on the local channel,
-    // where each system account is an origin of its own. The name's own count
-    // still holds the guesser who moves from name to name. A request a proxy
-    // marked as forwarded is not local and keeps the shared count, since an
-    // undeclared proxy on this computer carries the whole network.
+    // address, so there the name is part of the origin: one local user's wrong
+    // passwords, for however many names, do not shut the page for the others,
+    // as on the local channel, where each system account is an origin of its
+    // own. The name's own count still holds the guesser who moves from name to
+    // name. A request a proxy marked as forwarded is not local and keeps the
+    // shared count, since an undeclared proxy on this computer carries the
+    // whole network.
     private static string? CountedOrigin(HttpContext context, string typed)
     {
         return ThisComputer.Asked(context) && !ThisComputer.OverChannel(context)

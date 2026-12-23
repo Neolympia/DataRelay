@@ -10,18 +10,14 @@ namespace DataRelay.WebStudio.Unlock;
 //
 // Wrong answers are counted in memory: the files that could keep them are
 // sealed under the very key. After AllowedFailures in a row each further one
-// shuts the door for a while, doubling up to MaxWait, so guessing is slow while
-// a mistyped password costs a minute. A restart clears the count, but whoever
-// can restart the service needs no guessing. One door for the page and the
-// local channel: the page tries a password only with the code from the data
-// folder (UnlockEndpoints), so whoever can shut it is somebody who could
-// read that folder, as on the channel.
+// shuts the door for as long as WrongPasswordWait says. A restart clears the
+// count, but whoever can restart the service needs no guessing. One door for
+// the page and the local channel: the page tries a password only with the code
+// from the data folder (UnlockEndpoints), so whoever can shut it is somebody
+// who could read that folder, as on the channel.
 public sealed class KeyUnlock(DataSeal seal, SlotKeeper keeper, KeySlots slots, TimeProvider clock) : IDisposable
 {
     public const int AllowedFailures = 5;
-
-    public static readonly TimeSpan FirstWait = TimeSpan.FromMinutes(1);
-    public static readonly TimeSpan MaxWait = TimeSpan.FromMinutes(15);
 
     private readonly OneAtATime _turn = new();
     private readonly Lock _counting = new();
@@ -138,11 +134,9 @@ public sealed class KeyUnlock(DataSeal seal, SlotKeeper keeper, KeySlots slots, 
         lock (_counting)
         {
             _failures++;
-            int beyond = _failures - AllowedFailures;
-            if (beyond >= 0)
+            if (WrongPasswordWait.After(_failures, AllowedFailures) is { } wait)
             {
-                double minutes = Math.Min(FirstWait.TotalMinutes * Math.Pow(2, beyond), MaxWait.TotalMinutes);
-                _shutUntil = clock.GetUtcNow() + TimeSpan.FromMinutes(minutes);
+                _shutUntil = clock.GetUtcNow() + wait;
             }
         }
     }

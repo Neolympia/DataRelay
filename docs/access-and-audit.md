@@ -78,10 +78,10 @@ The new password is asked twice, without echo. The command works only on the
 [local channel](command-line.md), never from the page or the network, and only
 for an owner that exists: a wrong name is refused with the owners' names. The
 owner's sessions are closed and the wrong passwords typed for that name on this
-computer are forgotten; a computer on the network that was locked waits out its
-15 minutes. With the [key passwords](windows-service.md#key-passwords) on, the
-new password unlocks the data key too. If the data key is still locked, unlock
-it or put it back from a key copy first.
+computer are forgotten; a computer on the network that was locked waits until
+its lock runs out. With the [key passwords](windows-service.md#key-passwords)
+on, the new password unlocks the data key too. If the data key is still locked,
+unlock it or put it back from a key copy first.
 
 This gives an administrator of the computer nothing they could not already
 take, since they control the data folder, but it leaves a trace: the audit
@@ -92,13 +92,24 @@ old account.
 
 ## Sign-in locks and proxies
 
-After 3 wrong passwords from the same address, that address is locked for 15
-minutes (with a higher threshold per name too, against someone trying from
-many machines); the locks survive restarts, and passwords sent all at once
-are held to the same number as one after the other. On the computer DataRelay
-runs on, where every account arrives from the same loopback address, the count
-is by address and name, so one local user's mistakes do not lock the others
-out.
+Three wrong passwords for one name from the same address lock that name at
+that address: a colleague at the same panel, and the same person at another
+computer, still sign in. Two higher limits catch whoever tries many names, or
+uses many computers: ten wrong passwords from one address, for any names, lock
+the address, and ten for one name, from any addresses, lock the name.
+
+The first lock lasts a minute, and each further wrong password brings a longer
+one: 2, 4, 8, then always 15 minutes. One wrong password is forgotten for every
+15 minutes without a lock. Signing in clears the wrong passwords counted for
+that name and for that name at that address, never those of the address. Fast
+or slow, whoever keeps guessing gets about four tries an hour from one address,
+and about four an hour for one name.
+
+The locks survive restarts, and passwords sent all at once are held to the
+same number as one after the other. On the computer DataRelay runs on, where
+every account arrives from the same loopback address, the address has no limit
+of its own, so one local user's mistakes do not lock the others out.
+
 When DataRelay sits behind a reverse proxy (nginx, IIS…), the browser's real
 address arrives in the `X-Forwarded-For` header, which anyone can write:
 DataRelay believes it only when the request comes from a proxy listed in

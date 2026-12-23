@@ -22,7 +22,7 @@ public sealed class ProxyTest
         await using StudioHost host = await StudioHost.StartAsync(https: true);
         await host.AdminAsync();
 
-        HttpResponseMessage last = await GuessAsync(host.NewHttpsClient, SignInThrottle.AllowedFromAddress, attempt => $"10.9.9.{attempt}");
+        HttpResponseMessage last = await GuessAsync(host.NewHttpsClient, SignInThrottle.AllowedForNameFromAddress, attempt => $"10.9.9.{attempt}");
 
         Assert.Equal(HttpStatusCode.TooManyRequests, last.StatusCode);
     }
@@ -36,7 +36,7 @@ public sealed class ProxyTest
         await using StudioHost host = await StudioHost.StartAsync(proxies: SomewhereElse, https: true);
         await host.AdminAsync();
 
-        HttpResponseMessage last = await GuessAsync(host.NewHttpsClient, SignInThrottle.AllowedFromAddress, attempt => $"10.9.9.{attempt}");
+        HttpResponseMessage last = await GuessAsync(host.NewHttpsClient, SignInThrottle.AllowedForNameFromAddress, attempt => $"10.9.9.{attempt}");
 
         Assert.Equal(HttpStatusCode.TooManyRequests, last.StatusCode);
     }
@@ -45,7 +45,7 @@ public sealed class ProxyTest
     // it is cleared as well, so a request that comes from ::1 and says it was
     // forwarded for other addresses is not believed when other proxies are
     // listed and ::1 is not: the guesses, each forwarded for an address of
-    // its own, still shut the one address they come from. They go over
+    // its own, still add up as coming from one address. They go over
     // HTTPS, the only way an undeclared proxy's request reaches a password.
     // Skipped where the system has no IPv6.
     [Fact]
@@ -55,7 +55,7 @@ public sealed class ProxyTest
         await using StudioHost host = await StudioHost.StartAsync(proxies: SomewhereElse, https: true, ipv6Loopback: true);
         await host.AdminAsync();
 
-        HttpResponseMessage last = await GuessAsync(host.NewHttpsClient, SignInThrottle.AllowedFromAddress, attempt => $"10.9.9.{attempt}");
+        HttpResponseMessage last = await GuessAsync(host.NewHttpsClient, SignInThrottle.AllowedForNameFromAddress, attempt => $"10.9.9.{attempt}");
 
         Assert.Equal(HttpStatusCode.TooManyRequests, last.StatusCode);
     }
@@ -68,7 +68,7 @@ public sealed class ProxyTest
         await using StudioHost host = await StudioHost.StartAsync(proxies: ThisMachine);
         await host.AdminAsync();
 
-        HttpResponseMessage guesser = await GuessAsync(host.NewClient, SignInThrottle.AllowedFromAddress, _ => "10.9.9.9");
+        HttpResponseMessage guesser = await GuessAsync(host.NewClient, SignInThrottle.AllowedForNameFromAddress, _ => "10.9.9.9");
         HttpResponseMessage colleague = await StudioHost.PostAsync(
             host.NewClient(), "/api/access/sign-in", new { name = StudioHost.AdminName, password = StudioHost.AdminPassword }, forwardedFor: "10.9.9.10", forwardedProto: "https");
 

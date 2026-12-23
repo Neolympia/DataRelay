@@ -1,52 +1,58 @@
 using System.Net;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using DataRelay.Engine.Secrets;
+using DataRelay.WebStudio.Common;
 
 namespace DataRelay.WebStudio.Access;
 
-// Slows down whoever guesses passwords, on two counts. The address a guess
-// comes from is the main one: three wrong passwords from one address, for
-// any names, shut that address for a quarter of an hour, so the guesser is
-// kept out while a colleague signing in from another computer is not. The
-// name is the safety net, with a higher threshold: many wrong passwords for
-// one name from many addresses shut the name, against guessing spread over
-// several machines, yet not so easily that one person can lock another out.
+// Slows down whoever guesses passwords, on three counts. The first is of one
+// name from one address: a few wrong passwords shut that name there, so the
+// guesser is kept out while the same person signing in from another computer,
+// and a colleague at the same one, are not. The other two are safety nets with
+// a higher threshold: many wrong passwords from one address, for any names,
+// shut the address, and many for one name, from any addresses, shut the name,
+// against guessing spread over names or over machines.
+//
+// How long a door stays shut grows with each further wrong password
+// (WrongPasswordWait), and one is forgotten for every longest wait that passes
+// with the door open. The two times are the same on purpose: whether a guesser
+// waits the locks out or keeps just below them, they end up with four tries an
+// hour.
 //
 // While shut, no password is even checked, and names that do not exist are
 // counted like real ones, so the lock gives nothing away. A success clears
-// the count of its name only - never its address's, or a guesser with an
-// account of their own could sign in to wipe the slate and carry on.
+// the counts of its name - never its address's, or a guesser with an account
+// of their own could sign in to wipe the slate and carry on.
 //
 // The counts are kept on disk, so restarting the service - or making it
 // crash - does not open the door again.
 //
 // Checking a password takes a while on purpose, and a wrong one counts only
-// at the end: no more are checked at once, for an address or a name, than it
-// may still get wrong, and the others wait for their turn. Guesses sent all
-// together are held to the same number as guesses sent one by one.
+// at the end: no more are checked at once, on any count, than may still go
+// wrong before it shuts, and one at a time past that; the others wait for
+// their turn. Guesses sent all together are held to the same number as guesses
+// sent one by one.
 public sealed class SignInThrottle
 {
-    public const int AllowedFromAddress = 3;
+    public const int AllowedForNameFromAddress = 3;
+    public const int AllowedFromAddress = 10;
     public const int AllowedForName = 10;
 
     public const string FileName = "sign-in-locks";
 
-    public static readonly TimeSpan Window = TimeSpan.FromMinutes(15);
-    public static readonly TimeSpan LockTime = TimeSpan.FromMinutes(15);
-
-    // Beyond this many addresses and names being tracked the oldest are
-    // dropped, so a flood of invented names cannot grow the table forever.
+    // Beyond this many counts the one nearest to being forgotten is dropped,
+    // so a flood of invented names neither grows the table forever nor pushes
+    // out a lock in force.
     private const int MaxTracked = 10_000;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly TimeProvider _clock;
     private readonly SealedFolder _folder;
-    private readonly Dictionary<string, Record> _records;
+    private readonly Dictionary<string, Count> _counts;
 
-    // How many passwords are being checked, by address and by name, and what
-    // completes when one of them ends. Both under the lock on _records.
+    // How many passwords are being checked, on each count, and what completes
+    // when one of them ends. Both under the lock on _counts.
     private readonly Dictionary<string, int> _checking = new(StringComparer.OrdinalIgnoreCase);
     private TaskCompletionSource _ended = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -57,12 +63,12 @@ public sealed class SignInThrottle
 
         _clock = clock;
         _folder = folder;
-        _records = Load(folder);
+        _counts = Load(folder);
     }
 
     // Waits for the turn to check a password, which Leave gives back once
     // the outcome is counted; the time still to wait, and no turn, when the
-    // address or the name is shut, also by a check waited for here.
+    // door is shut, also by a check waited for here.
     public async Task<TimeSpan?> EnterAsync(string? address, string name, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(name);
@@ -70,7 +76,7 @@ public sealed class SignInThrottle
         while (true)
         {
             Task ended;
-            lock (_records)
+            lock (_counts)
             {
                 if (LockedFor(address, name) is { } wait)
                 {
@@ -78,10 +84,14 @@ public sealed class SignInThrottle
                 }
 
                 DateTimeOffset now = _clock.GetUtcNow();
-                if (HasRoom(AddressKey(address), AllowedFromAddress, now) && HasRoom(NameKey(name), AllowedForName, now))
+                (string Key, int Allowed)[] doors = Doors(address, name);
+                if (doors.All(door => HasRoom(door.Key, door.Allowed, now)))
                 {
-                    _checking[AddressKey(address)] = _checking.GetValueOrDefault(AddressKey(address)) + 1;
-                    _checking[NameKey(name)] = _checking.GetValueOrDefault(NameKey(name)) + 1;
+                    foreach ((string key, _) in doors)
+                    {
+                        _checking[key] = _checking.GetValueOrDefault(key) + 1;
+                    }
+
                     return null;
                 }
 
@@ -97,9 +107,9 @@ public sealed class SignInThrottle
         ArgumentNullException.ThrowIfNull(name);
 
         TaskCompletionSource ended;
-        lock (_records)
+        lock (_counts)
         {
-            foreach (string key in new[] { AddressKey(address), NameKey(name) })
+            foreach ((string key, _) in Doors(address, name))
             {
                 if (--_checking[key] == 0)
                 {
@@ -114,10 +124,12 @@ public sealed class SignInThrottle
         ended.SetResult();
     }
 
+    // Once a lock has run out the next wrong password shuts the door again, so
+    // there is room for one alone.
     private bool HasRoom(string key, int allowed, DateTimeOffset now)
     {
-        int wrong = _records.TryGetValue(key, out Record? record) ? record.Failures.Count(at => now - at <= Window) : 0;
-        return wrong + _checking.GetValueOrDefault(key) < allowed;
+        int left = allowed - (_counts.GetValueOrDefault(key)?.Wrong(now) ?? 0);
+        return _checking.GetValueOrDefault(key) < Math.Max(left, 1);
     }
 
     // How long whoever this is must still wait, or null when they may try.
@@ -126,12 +138,9 @@ public sealed class SignInThrottle
         ArgumentNullException.ThrowIfNull(name);
 
         DateTimeOffset now = _clock.GetUtcNow();
-        lock (_records)
+        lock (_counts)
         {
-            DateTimeOffset until = new[] { AddressKey(address), NameKey(name) }
-                .Select(key => _records.TryGetValue(key, out Record? record) ? record.LockedUntil : DateTimeOffset.MinValue)
-                .Max();
-
+            DateTimeOffset until = Doors(address, name).Max(door => (_counts.GetValueOrDefault(door.Key) ?? Count.None).LockedUntil);
             return until > now ? until - now : null;
         }
     }
@@ -141,104 +150,106 @@ public sealed class SignInThrottle
         ArgumentNullException.ThrowIfNull(name);
 
         DateTimeOffset now = _clock.GetUtcNow();
-        lock (_records)
+        lock (_counts)
         {
-            Count(AddressKey(address), AllowedFromAddress, now);
-            Count(NameKey(name), AllowedForName, now);
+            foreach ((string key, int allowed) in Doors(address, name))
+            {
+                if (!_counts.TryGetValue(key, out Count? count))
+                {
+                    MakeRoom();
+                    count = Count.None;
+                }
+
+                _counts[key] = count.OneMore(allowed, now);
+            }
+
             Save();
         }
     }
 
-    public void Succeeded(string name)
+    public void Succeeded(string? address, string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-
-        lock (_records)
-        {
-            if (_records.Remove(NameKey(name)))
-            {
-                Save();
-            }
-        }
+        Clear(NameKey(name), NameFromAddressKey(address, name));
     }
 
-    // The counts of a name and of an origin that name alone comes from.
+    // Every count of a name and of an origin that name alone comes from.
     public void Forgive(string address, string name)
     {
         ArgumentNullException.ThrowIfNull(name);
+        Clear([.. Doors(address, name).Select(door => door.Key)]);
+    }
 
-        lock (_records)
+    private void Clear(params string[] keys)
+    {
+        lock (_counts)
         {
-            if (_records.Remove(NameKey(name)) | _records.Remove(AddressKey(address)))
+            int before = _counts.Count;
+            foreach (string key in keys)
+            {
+                _counts.Remove(key);
+            }
+
+            if (_counts.Count < before)
             {
                 Save();
             }
         }
     }
 
-    private void Count(string key, int allowed, DateTimeOffset now)
+    private void MakeRoom()
     {
-        if (!_records.TryGetValue(key, out Record? record))
+        if (_counts.Count >= MaxTracked)
         {
-            Forget(now);
-            _records[key] = record = new Record([], DateTimeOffset.MinValue);
-        }
-
-        record.Failures.RemoveAll(at => now - at > Window);
-        record.Failures.Add(now);
-        if (record.Failures.Count >= allowed)
-        {
-            record.LockedUntil = now + LockTime;
-            record.Failures.Clear();
-        }
-    }
-
-    private void Forget(DateTimeOffset now)
-    {
-        if (_records.Count < MaxTracked)
-        {
-            return;
-        }
-
-        foreach (string stale in _records.Where(pair => pair.Value.IsIdle(now)).Select(pair => pair.Key).ToList())
-        {
-            _records.Remove(stale);
-        }
-
-        if (_records.Count >= MaxTracked)
-        {
-            _records.Remove(_records.MinBy(pair => pair.Value.LastSeen).Key);
+            _counts.Remove(_counts.MinBy(pair => pair.Value.ForgottenAt).Key);
         }
     }
 
     // Written whole and moved over the old file, so a crash mid-write never
-    // loses the locks already in force.
+    // loses the locks already in force. What is forgotten goes first.
     private void Save()
     {
         DateTimeOffset now = _clock.GetUtcNow();
-        Dictionary<string, Record> live = _records.Where(pair => !pair.Value.IsIdle(now)).ToDictionary();
-        _folder.Write(FileName, JsonSerializer.SerializeToUtf8Bytes(live, Json));
+        foreach (string key in _counts.Where(pair => pair.Value.ForgottenAt <= now).Select(pair => pair.Key).ToList())
+        {
+            _counts.Remove(key);
+        }
+
+        _folder.Write(FileName, JsonSerializer.SerializeToUtf8Bytes(_counts, Json));
     }
 
     // A file that is damaged or will not open must not keep anybody out for
     // good, nor stop the service starting; it is simply started afresh.
-    private static Dictionary<string, Record> Load(SealedFolder folder)
+    private static Dictionary<string, Count> Load(SealedFolder folder)
     {
         if (folder.Open(FileName).Value is not { } content)
         {
-            return new Dictionary<string, Record>(StringComparer.OrdinalIgnoreCase);
+            return new Dictionary<string, Count>(StringComparer.OrdinalIgnoreCase);
         }
 
         try
         {
-            Dictionary<string, Record> saved = JsonSerializer.Deserialize<Dictionary<string, Record>>(content, Json) ?? [];
-            return new Dictionary<string, Record>(saved, StringComparer.OrdinalIgnoreCase);
+            Dictionary<string, Count> saved = JsonSerializer.Deserialize<Dictionary<string, Count>>(content, Json) ?? [];
+            return new Dictionary<string, Count>(saved, StringComparer.OrdinalIgnoreCase);
         }
         catch (JsonException)
         {
-            return new Dictionary<string, Record>(StringComparer.OrdinalIgnoreCase);
+            return new Dictionary<string, Count>(StringComparer.OrdinalIgnoreCase);
         }
     }
+
+    // The counts a password is held to, each with the number of wrong ones
+    // that shuts it.
+    private static (string Key, int Allowed)[] Doors(string? address, string name) =>
+    [
+        (NameFromAddressKey(address, name), AllowedForNameFromAddress),
+        ($"address:{Origin(address)}", AllowedFromAddress),
+        (NameKey(name), AllowedForName)
+    ];
+
+    private static string NameKey(string name) => $"name:{name.Trim()}";
+
+    private static string NameFromAddressKey(string? address, string name) => $"both:{Origin(address)}\n{name.Trim()}";
 
     // Where a request came from as ThisComputer.Origin tells it: an address,
     // IPv4 seen through IPv6 being the same machine, or the local channel
@@ -247,18 +258,30 @@ public sealed class SignInThrottle
     // reason.
     // An origin the service cannot tell is counted as one: better too strict
     // with the unknown than not strict at all.
-    private static string AddressKey(string? address) =>
-        "address:" + (IPAddress.TryParse(address, out IPAddress? ip) && ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4().ToString() : address ?? "unknown");
+    private static string Origin(string? address) =>
+        IPAddress.TryParse(address, out IPAddress? ip) && ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4().ToString() : address ?? "unknown";
 
-    private static string NameKey(string name) => "name:" + name.Trim();
-
-    private sealed record Record(List<DateTimeOffset> Failures, DateTimeOffset LockedUntil)
+    // The wrong passwords counted, kept as the one moment they will all be
+    // forgotten. Each further one puts it off by the time one takes to be
+    // forgotten, and by the lock it brings on, since none is forgotten while
+    // the door is shut. It is never put off beyond what the longest wait
+    // needs, so days of guessing take no longer to forget than an hour of it.
+    private sealed record Count(DateTimeOffset ForgottenAt, DateTimeOffset LockedUntil)
     {
-        public DateTimeOffset LockedUntil { get; set; } = LockedUntil;
+        public static readonly Count None = new(DateTimeOffset.MinValue, DateTimeOffset.MinValue);
 
-        [JsonIgnore]
-        public DateTimeOffset LastSeen => Failures.Count > 0 ? Failures.Max() : LockedUntil;
+        private static TimeSpan ForgetsOneIn => WrongPasswordWait.Longest;
 
-        public bool IsIdle(DateTimeOffset now) => LockedUntil <= now && Failures.All(at => now - at > Window);
+        public int Wrong(DateTimeOffset now) => ForgottenAt <= now ? 0 : (int)Math.Ceiling((ForgottenAt - now) / ForgetsOneIn);
+
+        public Count OneMore(int allowed, DateTimeOffset now)
+        {
+            TimeSpan? wait = WrongPasswordWait.After(Wrong(now) + 1, allowed);
+            DateTimeOffset from = ForgottenAt > now ? ForgottenAt : now;
+            DateTimeOffset forgotten = from + ForgetsOneIn + (wait ?? TimeSpan.Zero);
+            DateTimeOffset furthest = now + (ForgetsOneIn * WrongPasswordWait.MostCounted(allowed));
+
+            return new Count(forgotten < furthest ? forgotten : furthest, wait is null ? LockedUntil : now + wait.Value);
+        }
     }
 }

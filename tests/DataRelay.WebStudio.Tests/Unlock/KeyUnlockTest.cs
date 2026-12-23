@@ -113,9 +113,9 @@ public sealed class KeyUnlockTest : IDisposable
         Assert.Equal(UnlockOutcome.AlreadyUnlocked, unlock.TryUnlock("Mario", Password, UnlockWay.Page));
     }
 
-    // After AllowedFailures wrong answers in a row the door shuts for
-    // FirstWait, during which even the right password is not tried; each
-    // wrong answer after that doubles the wait, never beyond MaxWait.
+    // After AllowedFailures wrong answers in a row the door shuts for a
+    // minute, during which even the right password is not tried; each wrong
+    // answer after that makes the wait longer, up to a quarter of an hour.
     // Tried with five wrong answers, the right one at once (shut), a
     // minute later a wrong one (two minutes), then many more (fifteen).
     // Without it, the page on this computer would let a program try
@@ -133,22 +133,22 @@ public sealed class KeyUnlockTest : IDisposable
             Assert.Equal(UnlockOutcome.Refused, unlock.TryUnlock("Mario", wrong, UnlockWay.Page));
         }
 
-        Assert.Equal(KeyUnlock.FirstWait, unlock.ShutFor());
+        Assert.Equal(TimeSpan.FromMinutes(1), unlock.ShutFor());
         Assert.Equal(UnlockOutcome.Shut, unlock.TryUnlock("Mario", Password, UnlockWay.Page));
         Assert.Equal(DataKeyState.Locked, seal.KeyState);
 
-        clock.Advance(KeyUnlock.FirstWait);
+        clock.Advance(TimeSpan.FromMinutes(1));
         Assert.Equal(UnlockOutcome.Refused, unlock.TryUnlock("Mario", wrong, UnlockWay.Page));
-        Assert.Equal(KeyUnlock.FirstWait * 2, unlock.ShutFor());
+        Assert.Equal(TimeSpan.FromMinutes(2), unlock.ShutFor());
 
         for (int attempt = 0; attempt < 6; attempt++)
         {
-            clock.Advance(KeyUnlock.MaxWait);
+            clock.Advance(WrongPasswordWait.Longest);
             unlock.TryUnlock("Mario", wrong, UnlockWay.Page);
         }
 
-        Assert.Equal(KeyUnlock.MaxWait, unlock.ShutFor());
-        clock.Advance(KeyUnlock.MaxWait);
+        Assert.Equal(TimeSpan.FromMinutes(15), unlock.ShutFor());
+        clock.Advance(WrongPasswordWait.Longest);
         Assert.Equal(UnlockOutcome.Unlocked, unlock.TryUnlock("Mario", Password, UnlockWay.Page));
     }
 

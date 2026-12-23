@@ -304,7 +304,7 @@ public sealed class AccessFlowTest : IAsyncLifetime
         await Host.AdminAsync();
         HttpClient client = Host.NewClient();
         HttpResponseMessage last = null!;
-        for (int attempt = 0; attempt < SignInThrottle.AllowedFromAddress; attempt++)
+        for (int attempt = 0; attempt < SignInThrottle.AllowedForNameFromAddress; attempt++)
         {
             last = await StudioHost.PostAsync(client, "/api/access/sign-in", new { name = "Admin", password = "a wrong guess" });
         }
@@ -315,7 +315,7 @@ public sealed class AccessFlowTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.TooManyRequests, last.StatusCode);
         Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
         Assert.Equal("access.lockedOut", refusal.GetProperty("code").GetString());
-        Assert.Equal((int)SignInThrottle.LockTime.TotalSeconds, refusal.GetProperty("values").GetProperty("seconds").GetInt32());
+        Assert.Equal(60, refusal.GetProperty("values").GetProperty("seconds").GetInt32());
         Assert.Equal(TimeSpan.FromSeconds(refusal.GetProperty("values").GetProperty("seconds").GetInt32()), response.Headers.RetryAfter?.Delta);
     }
 
@@ -324,7 +324,7 @@ public sealed class AccessFlowTest : IAsyncLifetime
     public async Task SignIn_UnknownName_LocksTheSameWay()
     {
         HttpClient client = Host.NewClient();
-        for (int attempt = 0; attempt < SignInThrottle.AllowedFromAddress; attempt++)
+        for (int attempt = 0; attempt < SignInThrottle.AllowedForNameFromAddress; attempt++)
         {
             await StudioHost.PostAsync(client, "/api/access/sign-in", new { name = "Ghost", password = "a wrong guess" });
         }
@@ -375,7 +375,7 @@ public sealed class AccessFlowTest : IAsyncLifetime
         await Host.SignedInAsync("Mario", "a long enough secret", Role.Observer);
         await StudioHost.PostAsync(admin, "/api/access/sign-out");
         HttpClient guesser = Host.NewClient();
-        for (int attempt = 0; attempt <= SignInThrottle.AllowedFromAddress; attempt++)
+        for (int attempt = 0; attempt <= SignInThrottle.AllowedForNameFromAddress; attempt++)
         {
             await StudioHost.PostAsync(guesser, "/api/access/sign-in", new { name = "Admin", password = "a wrong guess" });
         }
@@ -392,7 +392,7 @@ public sealed class AccessFlowTest : IAsyncLifetime
         Assert.Equal(new AuditActor("Mario", AuditActor.Password, "127.0.0.1"), entries[2].Actor);
         Assert.Equal(new AuditActor("Admin", AuditActor.Session, "127.0.0.1"), entries[3].Actor);
         Assert.Equal((new AuditActor(null, AuditActor.Nobody, "127.0.0.1"), "Admin"), (entries[4].Actor, entries[4].Target));
-        Assert.Equal(((int)SignInThrottle.LockTime.TotalSeconds).ToString(System.Globalization.CultureInfo.InvariantCulture), entries[7].Detail);
+        Assert.Equal("60", entries[7].Detail);
     }
 
     // The session cookie is out of reach of the page's scripts (HttpOnly) and

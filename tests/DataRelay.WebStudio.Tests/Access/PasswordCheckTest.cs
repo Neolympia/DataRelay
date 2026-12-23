@@ -37,8 +37,30 @@ public sealed class PasswordCheckTest
         Assert.Equal(HttpStatusCode.OK, owner.StatusCode);
     }
 
+    // A right password also clears the wrong ones typed for its name at the
+    // same address: one fewer than would shut it, a sign-in, as many again, and
+    // the person still gets in. Risk: somebody who mistypes now and then on
+    // their own computer is shut out by slips made before they last got in.
+    [Fact]
+    public async Task ARightPassword_ClearsTheWrongOnesTypedBeforeIt()
+    {
+        await using StudioHost host = await StudioHost.StartAsync(proxies: TrustedProxies.Parse("127.0.0.1", out _));
+        await host.AdminAsync();
+
+        for (int round = 0; round < 2; round++)
+        {
+            for (int wrong = 1; wrong < SignInThrottle.AllowedForNameFromAddress; wrong++)
+            {
+                await SignInAsync(host, "a wrong guess", client: 1);
+            }
+
+            HttpResponseMessage right = await SignInAsync(host, StudioHost.AdminPassword, client: 1);
+            Assert.Equal(HttpStatusCode.OK, right.StatusCode);
+        }
+    }
+
     // Wrong passwords sent all together are checked no more times than sent
-    // one after the other: as many as the address may get wrong, and the
+    // one after the other: as many as a name may get wrong there, and the
     // others are answered with the lock, unchecked, so the log holds that
     // many wrong passwords and no more. Risk: checking takes a while and
     // counts at its end, so a guesser with many connections would try as many
@@ -53,13 +75,13 @@ public sealed class PasswordCheckTest
 
         Assert.All(answers, answer => Assert.True(answer.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.TooManyRequests));
         IReadOnlyList<AuditEntry> log = await host.Audit.FindAsync(new AuditQuery(), TestContext.Current.CancellationToken);
-        Assert.Equal(SignInThrottle.AllowedFromAddress, log.Count(entry => entry.Action == AuditAction.WrongPassword));
+        Assert.Equal(SignInThrottle.AllowedForNameFromAddress, log.Count(entry => entry.Action == AuditAction.WrongPassword));
     }
 
-    // Right passwords sent together from one address, more than it may get
-    // wrong, all sign in: they wait for their turn instead of being refused.
-    // Risk: a shift of operators behind one address, signing in at the same
-    // moment, told that somebody is guessing passwords.
+    // Right passwords sent together from one address, more than may go wrong,
+    // all sign in: they wait for their turn instead of being refused. Risk: a
+    // shift of operators behind one address, signing in at the same moment,
+    // told that somebody is guessing passwords.
     [Fact]
     public async Task RightPasswordsSentTogether_AllSignIn()
     {
@@ -71,26 +93,24 @@ public sealed class PasswordCheckTest
         Assert.All(answers, answer => Assert.Equal(HttpStatusCode.OK, answer.StatusCode));
     }
 
-    // Over loopback the count is by address and name: wrong passwords typed
-    // on this computer for one name, up to the address's limit, leave another
-    // name open from the same computer. Risk: every local account shares the
-    // one loopback address, so a single user's mistakes would shut the page
-    // to everybody on the machine.
+    // Over loopback an address has no limit of its own: wrong passwords typed
+    // on this computer for as many names as would shut an address on the
+    // network leave another name open from the same computer. Risk: every
+    // local account shares the one loopback address, so a single user would
+    // shut the page to everybody on the machine.
     [Fact]
-    public async Task OverLoopback_OneNamesWrongPasswords_LeaveAnotherOpen()
+    public async Task OverLoopback_WrongPasswordsForManyNames_LeaveAnotherOpen()
     {
         await using StudioHost host = await StudioHost.StartAsync();
         await host.AdminAsync();
 
         for (int wrong = 0; wrong < SignInThrottle.AllowedFromAddress; wrong++)
         {
-            await StudioHost.PostAsync(host.NewClient(), "/api/access/sign-in", new { name = "Mario", password = "a wrong guess" });
+            await StudioHost.PostAsync(host.NewClient(), "/api/access/sign-in", new { name = $"guess{wrong}", password = "a wrong guess" });
         }
 
-        HttpResponseMessage mario = await StudioHost.PostAsync(host.NewClient(), "/api/access/sign-in", new { name = "Mario", password = "a wrong guess" });
         HttpResponseMessage admin = await StudioHost.PostAsync(host.NewClient(), "/api/access/sign-in", new { name = StudioHost.AdminName, password = StudioHost.AdminPassword });
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, mario.StatusCode);
         Assert.Equal(HttpStatusCode.OK, admin.StatusCode);
     }
 

@@ -143,7 +143,7 @@ public sealed class OwnerRecoveryTest
     {
         await using StudioHost host = await StudioHost.StartAsync();
         await host.AdminAsync();
-        for (int wrong = 0; wrong < SignInThrottle.AllowedFromAddress; wrong++)
+        for (int wrong = 0; wrong < SignInThrottle.AllowedForNameFromAddress; wrong++)
         {
             await SignInAsync(host, "a wrong guess");
         }

@@ -35,38 +35,158 @@ public sealed class SignInThrottleTest : IDisposable
         Assert.DoesNotContain(Guesser.ToString(), bytes, StringComparison.Ordinal);
     }
 
-    // An address is shut only when its failures reach the allowed number; one
-    // less leaves it open. A limit that triggers early locks out people who
-    // mistype a password once or twice.
+    // A name is shut from an address only when the wrong passwords for it there
+    // reach the allowed number; one less leaves it open. A limit that triggers
+    // early locks out people who mistype a password once or twice.
     [Fact]
-    public void FewerFailuresThanAllowed_LeaveTheAddressOpen()
+    public void FewerFailuresThanAllowed_LeaveTheNameOpen()
     {
-        Fail(Guesser, "mario", SignInThrottle.AllowedFromAddress - 1);
+        Fail(Guesser, "mario", SignInThrottle.AllowedForNameFromAddress - 1);
 
         Assert.Null(_throttle.LockedFor(Guesser.ToString(), "mario"));
     }
 
-    // The guesser is shut out for every name, and for as long as the lock
-    // lasts. Risk: a lock that covers one name only, or lets go early, leaves
-    // the same address free to guess every other account.
+    // Wrong passwords for one name from one address shut that name there, and
+    // nothing else: another name at the same address, and the same name from
+    // another address, stay open. Risk: on a panel a whole shift shares, one
+    // person's typing slips shut everybody out; and somebody guessing Mario's
+    // password keeps Mario out from every computer.
     [Fact]
-    public void TooManyFailuresFromAnAddress_ShutThatAddress()
+    public void TooManyFailuresForANameFromAnAddress_ShutThatNameThereAlone()
     {
-        Fail(Guesser, "mario", SignInThrottle.AllowedFromAddress);
+        Fail(Guesser, "mario", SignInThrottle.AllowedForNameFromAddress);
 
-        Assert.Equal(SignInThrottle.LockTime, _throttle.LockedFor(Guesser.ToString(), "luigi"));
-        _clock.Advance(SignInThrottle.LockTime);
-        Assert.Null(_throttle.LockedFor(Guesser.ToString(), "mario"));
-    }
-
-    // The point of counting by address: somebody guessing Mario's password
-    // does not keep Mario out.
-    [Fact]
-    public void AddressShut_LeavesTheSameNameOpenFromElsewhere()
-    {
-        Fail(Guesser, "mario", SignInThrottle.AllowedFromAddress);
-
+        Assert.NotNull(_throttle.LockedFor(Guesser.ToString(), "mario"));
+        Assert.Null(_throttle.LockedFor(Guesser.ToString(), "luigi"));
         Assert.Null(_throttle.LockedFor(Colleague.ToString(), "mario"));
+    }
+
+    // Guessing spread over many names from one address meets the address's own
+    // limit, which shuts it for every name, also one never tried, and leaves
+    // other addresses open. Risk: a guesser who tries a common password on
+    // each account in turn never reaches a limit counted by name.
+    [Fact]
+    public void TooManyFailuresFromAnAddress_ShutItForEveryName()
+    {
+        FailForManyNames(Guesser.ToString(), SignInThrottle.AllowedFromAddress - 1);
+        Assert.Null(_throttle.LockedFor(Guesser.ToString(), "someone"));
+
+        _throttle.Failed(Guesser.ToString(), "one more");
+
+        Assert.NotNull(_throttle.LockedFor(Guesser.ToString(), "someone"));
+        Assert.Null(_throttle.LockedFor(Colleague.ToString(), "someone"));
+    }
+
+    // Each wrong password after the one that shuts the door shuts it for
+    // longer: 1, 2, 4, 8 and then always 15 minutes, each tried the moment the
+    // lock before it runs out, and never a moment sooner. Risk: with one fixed
+    // time a mistyped password costs as much as an attack, or an attack as
+    // little as a mistyped password.
+    [Fact]
+    public void EachFurtherFailure_ShutsForLonger()
+    {
+        Fail(Guesser, "mario", SignInThrottle.AllowedForNameFromAddress);
+
+        foreach (int minutes in new[] { 1, 2, 4, 8, 15, 15, 15 })
+        {
+            Assert.Equal(TimeSpan.FromMinutes(minutes), _throttle.LockedFor(Guesser.ToString(), "mario"));
+            _clock.Advance(TimeSpan.FromMinutes(minutes) - TimeSpan.FromTicks(1));
+            Assert.NotNull(_throttle.LockedFor(Guesser.ToString(), "mario"));
+            _clock.Advance(TimeSpan.FromTicks(1));
+            Assert.Null(_throttle.LockedFor(Guesser.ToString(), "mario"));
+            Fail(Guesser, "mario", 1);
+        }
+    }
+
+    // Once a lock has run out one password is checked at a time: the first to
+    // come gets its turn, the next waits for it, and when that one is wrong
+    // too it is told the new, longer lock, unchecked. Risk: with no room left
+    // nobody would ever get in again; with room for more, passwords sent
+    // together would be tried several for each lock.
+    [Fact]
+    public async Task AfterALock_OnePasswordIsCheckedAtATime()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        Fail(Guesser, "mario", SignInThrottle.AllowedForNameFromAddress);
+        _clock.Advance(TimeSpan.FromMinutes(1));
+
+        Assert.Null(await _throttle.EnterAsync(Guesser.ToString(), "mario", ct).WaitAsync(TimeSpan.FromSeconds(10), ct));
+        Task<TimeSpan?> next = _throttle.EnterAsync(Guesser.ToString(), "mario", ct);
+        Assert.False(next.IsCompleted);
+        Fail(Guesser, "mario", 1);
+        _throttle.Leave(Guesser.ToString(), "mario");
+
+        Assert.Equal(TimeSpan.FromMinutes(2), await next.WaitAsync(TimeSpan.FromSeconds(10), ct));
+    }
+
+    // However a guesser paces the tries, one address gets no more of them in a
+    // day than its limit, the four steps up to the longest wait and four an
+    // hour after that: tried minute by minute for a day, each try for a name
+    // of its own, as many at once as the first number says and then a pause of
+    // as many minutes as the second. Risk: a count that forgets faster than
+    // its locks last rewards whoever stays just below the limit, who is never
+    // shut out at all.
+    [Theory]
+    [InlineData(100, 1)]
+    [InlineData(1, 1)]
+    [InlineData(1, 14)]
+    [InlineData(1, 15)]
+    [InlineData(9, 15)]
+    [InlineData(9, 16)]
+    [InlineData(9, 135)]
+    [InlineData(10, 60)]
+    [InlineData(100, 210)]
+    public void AnyPaceOfGuessing_GetsFourTriesAnHourAtMost(int atOnce, int pause)
+    {
+        int tries = 0;
+        for (int minute = 0; minute < 24 * 60; minute += pause)
+        {
+            for (int each = 0; each < atOnce && _throttle.LockedFor(Guesser.ToString(), $"name{tries}") is null; each++)
+            {
+                _throttle.Failed(Guesser.ToString(), $"name{tries++}");
+            }
+
+            _clock.Advance(TimeSpan.FromMinutes(pause));
+        }
+
+        Assert.InRange(tries, 1, SignInThrottle.AllowedFromAddress + 4 + (24 * 4));
+    }
+
+    // An address where somebody mistypes a password every quarter of an hour,
+    // all day long, is never shut. Risk: a panel that a whole plant signs in
+    // at adds up everybody's slips until it keeps them all out.
+    [Fact]
+    public void ASlipEveryQuarterOfAnHour_NeverShutsASharedAddress()
+    {
+        for (int slip = 0; slip < 24 * 4; slip++)
+        {
+            _throttle.Failed(Colleague.ToString(), $"operator{slip}");
+            Assert.Null(_throttle.LockedFor(Colleague.ToString(), "someone"));
+            _clock.Advance(TimeSpan.FromMinutes(15));
+        }
+    }
+
+    // After any number of wrong passwords an address left alone has forgotten
+    // them all within three hours and a half: its whole limit is there again,
+    // even after a day of guessing. Risk: a count that grows without end keeps
+    // a shared address one slip away from a long lock for days.
+    [Fact]
+    public void ADayOfGuessing_IsForgottenInThreeHoursAndAHalf()
+    {
+        for (int minute = 0; minute < 24 * 60; minute++)
+        {
+            if (_throttle.LockedFor(Guesser.ToString(), $"name{minute}") is null)
+            {
+                _throttle.Failed(Guesser.ToString(), $"name{minute}");
+            }
+
+            _clock.Advance(TimeSpan.FromMinutes(1));
+        }
+
+        _clock.Advance(TimeSpan.FromMinutes(210));
+        FailForManyNames(Guesser.ToString(), SignInThrottle.AllowedFromAddress - 1);
+
+        Assert.Null(_throttle.LockedFor(Guesser.ToString(), "someone"));
     }
 
     // Guessing spread over many machines still meets the name's own limit.
@@ -84,17 +204,21 @@ public sealed class SignInThrottleTest : IDisposable
         Assert.Null(_throttle.LockedFor(Colleague.ToString(), "luigi"));
     }
 
-    // Failures older than the counting window are forgotten, so only attempts
-    // close together add up to a lock. Otherwise slow, occasional mistakes
-    // over weeks would eventually lock an address for good.
-    [Fact]
-    public void FailuresOutsideTheWindow_DoNotAddUp()
+    // One wrong password is forgotten every quarter of an hour, to the instant:
+    // one fewer than the limit, the quarter passed and one more leave the name
+    // open, while a moment less shuts it. Otherwise slow, occasional mistakes
+    // over weeks would add up to a lock, or a guesser would get a try back
+    // before its time.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(1, true)]
+    public void OneFailureIsForgotten_EveryQuarterOfAnHour(long ticksShort, bool shut)
     {
-        Fail(Guesser, "mario", SignInThrottle.AllowedFromAddress - 1);
-        _clock.Advance(SignInThrottle.Window + TimeSpan.FromSeconds(1));
+        Fail(Guesser, "mario", SignInThrottle.AllowedForNameFromAddress - 1);
+        _clock.Advance(TimeSpan.FromMinutes(15) - TimeSpan.FromTicks(ticksShort));
         Fail(Guesser, "mario", 1);
 
-        Assert.Null(_throttle.LockedFor(Guesser.ToString(), "mario"));
+        Assert.Equal(shut, _throttle.LockedFor(Guesser.ToString(), "mario") is not null);
     }
 
     // Signing in with an account of your own must not wipe your address's
@@ -102,23 +226,46 @@ public sealed class SignInThrottleTest : IDisposable
     [Fact]
     public void Success_DoesNotClearTheAddressCount()
     {
-        Fail(Guesser, "mario", SignInThrottle.AllowedFromAddress - 1);
-        _throttle.Succeeded("guesser");
+        FailForManyNames(Guesser.ToString(), SignInThrottle.AllowedFromAddress - 1);
+        _throttle.Succeeded(Guesser.ToString(), "guesser");
+        _throttle.Failed(Guesser.ToString(), "one more");
+
+        Assert.NotNull(_throttle.LockedFor(Guesser.ToString(), "someone"));
+    }
+
+    // Signing in clears the wrong passwords counted for that name at that
+    // address, and only there: as many again are allowed before the lock,
+    // while those typed for the name at another address still count. Risk: a
+    // person who mistypes now and then is shut out by slips made before they
+    // got in; or the owner's own sign-in gives a guesser elsewhere a fresh
+    // start.
+    [Fact]
+    public void Success_ClearsTheNameAtItsAddressAlone()
+    {
+        Fail(Colleague, "mario", SignInThrottle.AllowedForNameFromAddress - 1);
+        Fail(Guesser, "mario", SignInThrottle.AllowedForNameFromAddress - 1);
+        _throttle.Succeeded(Colleague.ToString(), "mario");
+        Fail(Colleague, "mario", 1);
         Fail(Guesser, "mario", 1);
 
+        Assert.Null(_throttle.LockedFor(Colleague.ToString(), "mario"));
         Assert.NotNull(_throttle.LockedFor(Guesser.ToString(), "mario"));
     }
 
-    // A lock outlives a restart of the service, or a crash. Risk: a guesser who
-    // is shut out gets a fresh count by making the service restart.
+    // A lock outlives a restart of the service, or a crash, and so does how far
+    // the waits have grown: the next wrong password shuts for longer. Risk: a
+    // guesser who is shut out gets a fresh count by making the service restart.
     [Fact]
     public void Locks_SurviveARestart()
     {
-        Fail(Guesser, "mario", SignInThrottle.AllowedFromAddress);
+        Fail(Guesser, "mario", SignInThrottle.AllowedForNameFromAddress);
 
         var restarted = new SignInThrottle(_clock, Folder);
 
-        Assert.Equal(SignInThrottle.LockTime, restarted.LockedFor(Guesser.ToString(), "someone"));
+        Assert.Equal(TimeSpan.FromMinutes(1), restarted.LockedFor(Guesser.ToString(), "mario"));
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        restarted.Failed(Guesser.ToString(), "mario");
+        Assert.Equal(TimeSpan.FromMinutes(2), restarted.LockedFor(Guesser.ToString(), "mario"));
     }
 
     // A lock file that cannot be read is treated as empty: the throttle
@@ -148,7 +295,7 @@ public sealed class SignInThrottleTest : IDisposable
     [Fact]
     public void MappedAddress_CountsAsTheSameMachine()
     {
-        Fail(Guesser.MapToIPv6(), "mario", SignInThrottle.AllowedFromAddress);
+        Fail(Guesser.MapToIPv6(), "mario", SignInThrottle.AllowedForNameFromAddress);
 
         Assert.NotNull(_throttle.LockedFor(Guesser.ToString(), "mario"));
     }
@@ -159,41 +306,38 @@ public sealed class SignInThrottleTest : IDisposable
     [Fact]
     public void OnTheChannel_EachAccountIsAnOriginOfItsOwn()
     {
-        for (int attempt = 0; attempt < SignInThrottle.AllowedFromAddress; attempt++)
-        {
-            _throttle.Failed(@"local channel, PLANT\guesser", $"name{attempt}");
-        }
+        FailForManyNames(@"local channel, PLANT\guesser", SignInThrottle.AllowedFromAddress);
 
         Assert.NotNull(_throttle.LockedFor(@"local channel, PLANT\guesser", "luigi"));
         Assert.Null(_throttle.LockedFor(@"local channel, PLANT\operator", "luigi"));
     }
 
-    // The records a throttle that was running left in its file: for each key a
-    // record's failures and the time its lock ends, as the throttle keeps them.
-    private SignInThrottle Seeded(IEnumerable<(string Key, DateTimeOffset[] Failures, DateTimeOffset LockedUntil)> records)
+    // The counts a throttle that was running left in its file: for each key
+    // when its wrong passwords are all forgotten and when its lock ends, in
+    // minutes from now, as the throttle keeps them.
+    private SignInThrottle Seeded(IEnumerable<(string Key, int ForgottenIn, int LockedFor)> counts)
     {
-        string json = "{" + string.Join(",", records.Select(record =>
-            $"\"{record.Key}\":{{\"failures\":[{string.Join(",", record.Failures.Select(at => $"\"{at.ToString("O", CultureInfo.InvariantCulture)}\""))}],\"lockedUntil\":\"{record.LockedUntil.ToString("O", CultureInfo.InvariantCulture)}\"}}")) + "}";
+        string At(int minutes) => _clock.GetUtcNow().AddMinutes(minutes).ToString("O", CultureInfo.InvariantCulture);
+        string json = "{" + string.Join(",", counts.Select(count =>
+            $"\"{count.Key}\":{{\"forgottenAt\":\"{At(count.ForgottenIn)}\",\"lockedUntil\":\"{At(count.LockedFor)}\"}}")) + "}";
         Folder.Write(SignInThrottle.FileName, Encoding.UTF8.GetBytes(json));
         return new SignInThrottle(_clock, Folder);
     }
 
-    // Records that make a table of exactly MaxTracked keys, the oldest one
-    // being the locked name "victim" (its last failure 16 minutes ago); the
-    // others, ordinary names with a failure a minute old, take the table to
-    // fullSize. Any more are as the test adds them.
-    private IEnumerable<(string Key, DateTimeOffset[] Failures, DateTimeOffset LockedUntil)> Table(int fullSize, params (string Key, DateTimeOffset[] Failures, DateTimeOffset LockedUntil)[] others)
+    // A table of fullSize counts: the locked name "victim", the nearest to
+    // being forgotten, then the others the test adds, then ordinary names with
+    // one wrong password a minute old.
+    private static IEnumerable<(string Key, int ForgottenIn, int LockedFor)> Table(int fullSize, params (string Key, int ForgottenIn, int LockedFor)[] others)
     {
-        DateTimeOffset now = _clock.GetUtcNow();
-        yield return ("name:victim", [now - TimeSpan.FromMinutes(20), now - TimeSpan.FromMinutes(16)], now + TimeSpan.FromMinutes(10));
-        foreach ((string, DateTimeOffset[], DateTimeOffset) other in others)
+        yield return ("name:victim", 10, 5);
+        foreach ((string, int, int) other in others)
         {
             yield return other;
         }
 
         for (int each = 1 + others.Length; each < fullSize; each++)
         {
-            yield return ($"name:ordinary{each}", [now - TimeSpan.FromMinutes(1)], DateTimeOffset.MinValue);
+            yield return ($"name:ordinary{each}", 14, 0);
         }
     }
 
@@ -211,7 +355,7 @@ public sealed class SignInThrottleTest : IDisposable
             _throttle.Failed($"10.1.0.{machine}", "mario");
         }
 
-        _throttle.Succeeded("mario");
+        _throttle.Succeeded("10.1.1.2", "mario");
         var restarted = new SignInThrottle(_clock, Folder);
         restarted.Failed("10.1.1.1", "mario");
 
@@ -219,48 +363,13 @@ public sealed class SignInThrottleTest : IDisposable
         Assert.Null(_throttle.LockedFor("10.1.2.1", "mario"));
     }
 
-    // The failures counted for a key are forgotten when it locks, so once the
-    // lock has run out one more wrong password counts as the first, not as the
-    // fourth: tried with an address locked by three, the lock's whole time
-    // passed, and one more failure. Otherwise a person back from a lock would
-    // be shut again by their first mistake.
+    // A count is kept on disk until its last wrong password is forgotten. Tried
+    // with one, ten minutes later a second, ten minutes later still somebody
+    // else's (which writes the file), a restart, and then as many as the limit
+    // less one: the one still counted adds to them and shuts the name. A count
+    // dropped too soon would give a guesser a fresh start after each restart.
     [Fact]
-    public void AfterALock_TheCountStartsAgain()
-    {
-        Fail(Guesser, "mario", SignInThrottle.AllowedFromAddress);
-        _clock.Advance(SignInThrottle.LockTime);
-
-        Fail(Guesser, "mario", 1);
-
-        Assert.Null(_throttle.LockedFor(Guesser.ToString(), "mario"));
-    }
-
-    // A failure exactly as old as the window still counts, and only one older
-    // is forgotten: one fewer than the limit, the window passing to the
-    // instant, and one more failure shut the address. An edge that forgot a
-    // failure a moment early would let a guesser who waits that long try again
-    // with a fresh count.
-    [Fact]
-    public void AFailureExactlyAsOldAsTheWindow_StillCounts()
-    {
-        Fail(Guesser, "mario", SignInThrottle.AllowedFromAddress - 1);
-        _clock.Advance(SignInThrottle.Window);
-
-        Fail(Guesser, "mario", 1);
-
-        Assert.NotNull(_throttle.LockedFor(Guesser.ToString(), "mario"));
-    }
-
-    // A record is dropped from the file only when it is idle, that is when its
-    // lock has ended and every one of its failures is older than the window:
-    // one old failure beside a fresh one keeps it. Tried with one failure, ten
-    // minutes later a second, ten minutes later still another origin's
-    // failure (which writes the file), a restart, and then as many failures
-    // as the limit less one: the fresh failure kept on disk adds to them and
-    // shuts the address. A record dropped for its old failure would forget
-    // the fresh one and give a guesser a count of zero after each restart.
-    [Fact]
-    public void ARecordWithOneOldFailureAndOneFresh_IsKeptOnDisk()
+    public void ACountNotYetForgotten_IsKeptOnDisk()
     {
         Fail(Guesser, "mario", 1);
         _clock.Advance(TimeSpan.FromMinutes(10));
@@ -269,80 +378,57 @@ public sealed class SignInThrottleTest : IDisposable
         Fail(Colleague, "luigi", 1);
 
         var restarted = new SignInThrottle(_clock, Folder);
-        for (int attempt = 0; attempt < SignInThrottle.AllowedFromAddress - 1; attempt++)
+        for (int attempt = 0; attempt < SignInThrottle.AllowedForNameFromAddress - 1; attempt++)
         {
             restarted.Failed(Guesser.ToString(), "mario");
         }
 
-        Assert.NotNull(restarted.LockedFor(Guesser.ToString(), "someone"));
+        Assert.NotNull(restarted.LockedFor(Guesser.ToString(), "mario"));
     }
 
     // The table of what is being counted holds MaxTracked keys at most: when a
-    // new key comes to a full table the key last seen longest ago goes, so a
-    // flood of invented names grows nothing without end. Tried with a table of
-    // exactly that size, whose oldest key is a name locked since 16 minutes
-    // ago, with a locked name that has no failure and an address already
-    // counted among the others, and a failure from that address for a new name:
-    // the oldest goes, the others stay. A table that never dropped would grow
-    // without bound; one that dropped the newest would forget the locks just
-    // made.
+    // new key comes to a full table the one nearest to being forgotten goes,
+    // so a flood of invented names grows nothing without end. Tried with a
+    // table of exactly that size and a wrong password for a new name: the
+    // nearest goes, and a lock further off stays. A table that never dropped
+    // would grow without bound; one that dropped any other key would let
+    // somebody out of a lock with more left to run.
     [Fact]
-    public void ANewKeyOnAFullTable_DropsTheOldest()
+    public void ANewKeyOnAFullTable_DropsTheNearestToBeingForgotten()
     {
-        DateTimeOffset now = _clock.GetUtcNow();
-        SignInThrottle full = Seeded(Table(10_000, ("name:lockedOnly", [], now + TimeSpan.FromMinutes(5)), ("address:10.9.9.9", [now - TimeSpan.FromMinutes(1)], DateTimeOffset.MinValue)));
+        SignInThrottle full = Seeded(Table(10_000, ("name:locked", 40, 5)));
 
         full.Failed("10.9.9.9", "newcomer");
 
         Assert.Null(full.LockedFor("10.8.8.8", "victim"));
-        Assert.NotNull(full.LockedFor("10.8.8.8", "lockedOnly"));
+        Assert.NotNull(full.LockedFor("10.8.8.8", "locked"));
     }
 
-    // Below MaxTracked nothing is dropped: with room for the address and the
-    // name of a new failure, the oldest key keeps its lock. Dropping early
-    // would free a locked name before its time.
+    // Below MaxTracked nothing is dropped: with room for the three counts of a
+    // wrong password for a new name from a new address, every key keeps its
+    // lock. Dropping early would free a locked name before its time.
     [Fact]
     public void ANewKeyWithRoomLeft_DropsNothing()
     {
-        SignInThrottle roomy = Seeded(Table(9_998));
+        SignInThrottle roomy = Seeded(Table(9_997));
 
         roomy.Failed("10.9.9.9", "newcomer");
 
         Assert.NotNull(roomy.LockedFor("10.8.8.8", "victim"));
     }
 
-    // Keys that are idle (no lock running, no failure within the window) are
-    // dropped before any other, whatever their age: a full table holding two
-    // of them, the lock of its oldest key still running, takes the new address
-    // and name by dropping the two and keeps that lock. An idle key is what
-    // nothing needs, and dropping a live lock to make room for it would let
-    // somebody out of it. The idle ones here ended their lock this very
-    // instant and have no failures, so they are also the most recently seen.
+    // Keys already forgotten are dropped before any other: a full table with
+    // three of them takes the three counts of a wrong password for a new name
+    // from a new address and keeps every lock. Dropping a live lock while
+    // there is something nobody needs would let somebody out of it.
     [Fact]
-    public void ANewKeyOnAFullTable_DropsIdleKeysFirst()
+    public void ANewKeyOnAFullTable_DropsForgottenKeysFirst()
     {
-        DateTimeOffset now = _clock.GetUtcNow();
-        SignInThrottle full = Seeded(Table(10_000, ("name:idle1", [], now), ("name:idle2", [], now)));
+        SignInThrottle full = Seeded(Table(10_000, ("name:forgotten1", 0, 0), ("name:forgotten2", 0, 0), ("name:forgotten3", 0, 0)));
 
         full.Failed("10.9.9.9", "newcomer");
 
         Assert.NotNull(full.LockedFor("10.8.8.8", "victim"));
-    }
-
-    // A key whose last failure is exactly as old as the window is not idle,
-    // and only one older is: with one new name to make room for in a full
-    // table, and a key with such a failure that is not the oldest, the oldest
-    // goes. Counting the edge as idle would drop the wrong key and leave the
-    // oldest lock standing past the table's bound.
-    [Fact]
-    public void AKeyAtTheEdgeOfTheWindow_IsNotIdle()
-    {
-        DateTimeOffset now = _clock.GetUtcNow();
-        SignInThrottle full = Seeded(Table(10_000, ("name:edge", [now - SignInThrottle.Window], DateTimeOffset.MinValue), ("address:10.9.9.9", [now - TimeSpan.FromMinutes(1)], DateTimeOffset.MinValue)));
-
-        full.Failed("10.9.9.9", "newcomer");
-
-        Assert.Null(full.LockedFor("10.8.8.8", "victim"));
     }
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
@@ -352,6 +438,14 @@ public sealed class SignInThrottleTest : IDisposable
         for (int attempt = 0; attempt < times; attempt++)
         {
             _throttle.Failed(address.ToString(), name);
+        }
+    }
+
+    private void FailForManyNames(string address, int times)
+    {
+        for (int attempt = 0; attempt < times; attempt++)
+        {
+            _throttle.Failed(address, $"guessed{attempt}");
         }
     }
 }

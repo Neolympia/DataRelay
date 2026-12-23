@@ -11,6 +11,16 @@ not read; each such change is listed under **Changed** with what to do.
 
 ## [Unreleased]
 
+### Changed
+
+- Wrong passwords no longer lock an address for 15 minutes after the third.
+  Three for one name lock only that name at that address, and the lock grows
+  from 1 to 15 minutes with each further one; ten from one address, or ten for
+  one name, lock the address or the name in the same way. A mistyped password
+  on a shared panel no longer keeps everybody out, and guessing from one
+  address falls to about four tries an hour. Details in
+  [access and audit](docs/access-and-audit.md#sign-in-locks-and-proxies).
+
 ## [0.1.1]
 
 ### Fixed

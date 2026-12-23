@@ -146,7 +146,7 @@ public sealed class KeptFormatsTest : IDisposable
         var clock = new ManualClock();
         string later = clock.GetUtcNow().AddMinutes(5).ToString("O");
         Keep("closed-sessions.sealed", "DataRelay access CLOSED-SESSIONS", $$$"""{"closedBefore":"0001-01-01T00:00:00+00:00","sessions":{"abc":{"account":"Mario","expires":"{{{later}}}"}} }""");
-        Keep("sign-in-locks.sealed", "DataRelay access SIGN-IN-LOCKS", $$$"""{"address:10.0.0.7":{"failures":[],"lockedUntil":"{{{later}}}"},"name:Mario":{"failures":[],"lockedUntil":"{{{later}}}"}}""");
+        Keep("sign-in-locks.sealed", "DataRelay access SIGN-IN-LOCKS", $$$"""{"address:10.0.0.7":{"forgottenAt":"{{{later}}}","lockedUntil":"{{{later}}}"},"name:Mario":{"forgottenAt":"{{{later}}}","lockedUntil":"{{{later}}}"},"both:10.0.0.9\nAnna":{"forgottenAt":"{{{later}}}","lockedUntil":"{{{later}}}"}}""");
         SealedFolder folder = AccessSetup.FolderIn(_data, Seal);
 
         var sessions = new ClosedSessions(clock, folder);
@@ -155,6 +155,7 @@ public sealed class KeptFormatsTest : IDisposable
         var throttle = new SignInThrottle(clock, folder);
         Assert.Equal(TimeSpan.FromMinutes(5), throttle.LockedFor("10.0.0.7", "nobody"));
         Assert.Equal(TimeSpan.FromMinutes(5), throttle.LockedFor("10.0.0.8", "mario"));
+        Assert.Equal(TimeSpan.FromMinutes(5), throttle.LockedFor("10.0.0.9", "anna"));
         Assert.Null(throttle.LockedFor("10.0.0.8", "nobody"));
     }
 
