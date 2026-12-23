@@ -1,3 +1,4 @@
+using System.Text;
 using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Dispatch;
 using DataRelay.Engine.Logs;
@@ -116,18 +117,30 @@ public static class EnginePreparation
 
     // The startup with the aliases its host's logs hide behind, every name
     // its stations and their credentials carry known to them before any log
-    // can quote it. Credentials saved later become known where they are saved.
+    // can quote it, those only saved included: their PLCs and databases are
+    // reached too, to browse them or check a procedure. Credentials saved
+    // later become known where they are saved.
     public static EngineStartup WithAliases(this EngineStartup startup, LogAliases aliases)
     {
         ArgumentNullException.ThrowIfNull(startup);
         ArgumentNullException.ThrowIfNull(aliases);
-        aliases.Know(startup.Stations.SelectMany(station => PlantNames.In(station, startup.Secrets, startup.Catalog)));
+        aliases.Know(startup.Stations.Concat(Saved(startup)).SelectMany(station => PlantNames.In(station, startup.Secrets, startup.Catalog)));
         return startup with { Aliases = aliases };
+    }
+
+    private static IEnumerable<Station> Saved(EngineStartup startup)
+    {
+        SealedFolder files = StationFile.SealedIn(startup.ConfigurationPath, startup.Seal);
+        return files.Names()
+            .Select(name => files.Open(name).Value)
+            .OfType<byte[]>()
+            .Select(json => StationFile.Parse(Encoding.UTF8.GetString(json), startup.Catalog).Station)
+            .OfType<Station>();
     }
 
     // keeper is what protects the key: DataSeal.KeeperOnThisSystem(), or a
     // test's own. alsoKeptIn names the folders where whoever hosts the engine
     // keeps files of its own under the same key.
     public static DataSeal SealOf(string configurationPath, string secretsFolder, IDataKeyKeeper? keeper, params string[] alsoKeptIn) =>
-        new(secretsFolder, keeper, [configurationPath, .. alsoKeptIn]);
+        new(secretsFolder, keeper, [configurationPath, StationFile.OnlineIn(configurationPath), .. alsoKeptIn]);
 }

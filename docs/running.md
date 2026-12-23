@@ -16,15 +16,20 @@ and do whatever the page does ([docs/command-line.md](command-line.md)):
   program. It is `DATARELAY_CONFIG`, and failing that `stations/` in the data
   folder, wherever `DATARELAY_DATA` puts it; a folder that does not exist is
   created, because a freshly installed plant has nothing yet;
+- its `online/` folder holds what was applied, one file for each station: the
+  exact text it was applied with, until it is taken offline. It is all a start
+  runs, so after a restart or a power failure the plant runs what ran before,
+  whatever was saved since. A file copied there by hand does not open;
 - a station gets there from the page, or from a JSON file with
   `DataRelay stations import <file | folder>`, signed in with an account that
   may edit the configuration: each file is saved as the page saves a station,
   under its file's name and in place of a station kept under that name, goes
   into the audit trail with what it changed, and is deleted once kept. What is
   not a station is refused and left as it is; a name another station already
-  uses is saved and reported, and the command fails, since both would stay out
-  at the next start. Saving changes nothing that runs: `DataRelay stations
-  apply` does. A `*.json` left in the folder is not read, and is reported;
+  uses is saved and reported, and the command fails, since neither can be
+  applied while both have it. Saving changes nothing that runs, nor what a
+  restart runs: `DataRelay stations apply` does. A `*.json` left in the
+  folder is not read, and is reported;
 - a credential gets there from the page, or from the terminal with
   `DataRelay credentials set <name>`, which reads the connection string
   without echo (one line when piped in) and hands it to DataRelay, which seals

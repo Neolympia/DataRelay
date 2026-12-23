@@ -5,10 +5,12 @@ using DataRelay.Engine.Validation;
 
 namespace DataRelay.Engine.Configuration;
 
-// Every station in one folder, one encrypted file each. A broken
-// file does not take the others down with it: the stations that are sound
-// go into Stations, and whatever is wrong with the rest goes into Errors, so
-// a plant keeps running while one line's configuration is being fixed.
+// Every station a start runs, one encrypted file each: those applied and not
+// taken offline since, with the text they were applied with. A file saved and
+// never applied is not among them, or a restart would put on the plant what
+// nobody decided to run. A broken file does not take the others down with it:
+// the stations that are sound go into Stations, and whatever is wrong with the
+// rest goes into Errors.
 public sealed record StationSet(
     IReadOnlyList<Station> Stations,
     IReadOnlyDictionary<string, StationSource> Sources,
@@ -21,14 +23,22 @@ public sealed record StationSet(
 
     private static readonly IReadOnlyDictionary<string, StationSource> Empty = new Dictionary<string, StationSource>();
 
-    // The file a station came from, which is where an editor saves it back
-    // and where a problem found later, such as a missing credential, points.
+    // The file a station came from, where a problem found later, such as a
+    // missing credential, points.
     public string FileOf(Station station)
     {
         ArgumentNullException.ThrowIfNull(station);
         return Sources[station.Name].File;
     }
 
+    public static ConfigurationError TooMany(int count) => new(
+        "$",
+        StationCodes.StationSetTooMany,
+        $"DataRelay runs at most {MaxStations} stations; this folder holds {count} files.",
+        new Dictionary<string, object> { ["max"] = MaxStations, ["count"] = count });
+
+    // folder is the one the stations are edited in, which holds what runs in
+    // a folder of its own.
     public static StationSet Load(string folder, DataSeal seal, PieceCatalog catalog)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(folder);
@@ -39,19 +49,11 @@ public sealed record StationSet(
             return new StationSet([], Empty, [new StationLoadError(folder, StationFile.Unreadable(folder))]);
         }
 
-        SealedFolder files = StationFile.SealedIn(folder, seal);
+        SealedFolder files = StationFile.OnlineSealedIn(folder, seal);
         IReadOnlyList<string> names = files.Names();
         if (names.Count > MaxStations)
         {
-            return new StationSet([], Empty, [
-                new StationLoadError(
-                    folder,
-                    new ConfigurationError(
-                        "$",
-                        StationCodes.StationSetTooMany,
-                        $"DataRelay runs at most {MaxStations} stations; this folder holds {names.Count} files.",
-                        new Dictionary<string, object> { ["max"] = MaxStations, ["count"] = names.Count }))
-            ]);
+            return new StationSet([], Empty, [new StationLoadError(StationFile.OnlineIn(folder), TooMany(names.Count))]);
         }
 
         List<(Station Station, StationSource Source)> loaded = [];

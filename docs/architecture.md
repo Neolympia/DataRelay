@@ -42,12 +42,15 @@ The borders between them are held by `DataRelay.Architecture.Tests`.
    again.
 3. The pieces are picked from the catalog by name at this point, never at
    each run: from then on the station holds the pieces themselves.
-4. A broken file does not stop the others: `StationSet` keeps the sound
-   stations running and reports the errors of the rest.
+4. A start reads what was applied, never what was only saved: `StationSet`
+   opens the files of the `online/` folder. A broken one does not stop the
+   others: the sound stations run and the errors of the rest are reported.
 
 In the studio, `StationEditor` is the only place a station changes, as in a
 PLC's engineering tool: **save** writes the file (offline), **apply** hands a
-sound file to the engine (online). Every change is written to the audit log
+sound file to the engine (online) and keeps it as what the next start runs
+(`OnlineFolder`): on the disk before the engine hears of it, so what runs is
+never something a restart would lose. Every change is written to the audit log
 before it is made, and is not made if it cannot be written.
 
 ## A station at work

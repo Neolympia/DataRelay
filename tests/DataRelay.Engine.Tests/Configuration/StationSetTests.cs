@@ -9,16 +9,16 @@ public sealed class StationSetTests : IDisposable
     private readonly string _directory = Directory.CreateTempSubdirectory("datarelay-stations-").FullName;
     private readonly string _keys = Directory.CreateTempSubdirectory("datarelay-stations-keys-").FullName;
 
-    // A directory is loaded as one station per .sealed file, in file-name
-    // order, whatever else it holds, and each station remembers its file.
-    // A station that forgot its file would break the editor's save and the
-    // report of a problem found later.
+    // What was applied is loaded as one station per .sealed file, in file-name
+    // order, whatever else its folder holds, and each station remembers its
+    // file. A station that forgot it would break the report of a problem found
+    // later.
     [Fact]
     public async Task Load_Directory_LoadsEverySealedFile()
     {
         Put("a", "Line1");
         Put("b", "Line2");
-        await File.WriteAllTextAsync(Path.Combine(_directory, "notes.txt"), "ignored", TestContext.Current.CancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(Online, "notes.txt"), "ignored", TestContext.Current.CancellationToken);
 
         StationSet set = StationSet.Load(_directory, Seal, TestCatalog.Instance);
 
@@ -66,7 +66,7 @@ public sealed class StationSetTests : IDisposable
     public async Task Load_SealedFileThatWillNotOpen_IsReportedAndTheRestLoads()
     {
         Put("good", "Line1");
-        await File.WriteAllBytesAsync(Path.Combine(_directory, "damaged.sealed"), [1, 2, 3], TestContext.Current.CancellationToken);
+        await File.WriteAllBytesAsync(Path.Combine(Online, "damaged.sealed"), [1, 2, 3], TestContext.Current.CancellationToken);
 
         StationSet set = StationSet.Load(_directory, Seal, TestCatalog.Instance);
 
@@ -78,14 +78,48 @@ public sealed class StationSetTests : IDisposable
         Assert.Equal("Line1", Assert.Single(set.Stations).Name);
     }
 
-    // A station's file is sealed for the purpose "station", written here as
-    // a literal and not through the engine's folder. Risk: a change of that
-    // word leaving every station an installation holds unreadable after an
-    // update, unseen by tests that seal and open through the same code.
+    // A file saved and never applied does not run, and is no problem of the
+    // start's: tried with a sound one and a broken one. Risk: a restart
+    // running a draft nobody applied.
     [Fact]
-    public void Load_AFileSealedForStations_Opens()
+    public void Load_FilesOnlySaved_AreNotRead()
     {
-        new SealedFolder(_directory, "station", Seal).Write("line", System.Text.Encoding.UTF8.GetBytes(TestStation.Json("Line1")));
+        Put("applied", "Line1");
+        SealedFolder saved = StationFile.SealedIn(_directory, Seal);
+        saved.Write("draft", System.Text.Encoding.UTF8.GetBytes(TestStation.Json("Line2")));
+        saved.Write("broken", "{ nope"u8.ToArray());
+
+        StationSet set = StationSet.Load(_directory, Seal, TestCatalog.Instance);
+
+        Assert.Empty(set.Errors);
+        Assert.Equal("Line1", Assert.Single(set.Stations).Name);
+    }
+
+    // A saved file copied among what was applied does not open there. Risk: a
+    // station put on the plant by copying a file, with nobody applying it and
+    // nothing in the log.
+    [Fact]
+    public void Load_ASavedFileCopiedAmongTheApplied_DoesNotRun()
+    {
+        SealedFolder saved = StationFile.SealedIn(_directory, Seal);
+        saved.Write("line", System.Text.Encoding.UTF8.GetBytes(TestStation.Json("Line1")));
+        Directory.CreateDirectory(Online);
+        File.Copy(saved.PathOf("line"), Path.Combine(Online, "line.sealed"));
+
+        StationSet set = StationSet.Load(_directory, Seal, TestCatalog.Instance);
+
+        Assert.Empty(set.Stations);
+        Assert.Equal(StationCodes.FileUnreadable, Assert.Single(set.Errors).Error.Code);
+    }
+
+    // A station that runs is sealed for the purpose "online station" in the
+    // folder "online", both written here as literals and not through the
+    // engine's folder. Risk: a change of either word leaving a plant stopped
+    // after an update, unseen by tests that seal and open through the same code.
+    [Fact]
+    public void Load_AFileSealedForWhatRuns_Opens()
+    {
+        new SealedFolder(Path.Combine(_directory, "online"), "online station", Seal).Write("line", System.Text.Encoding.UTF8.GetBytes(TestStation.Json("Line1")));
 
         Assert.Equal("Line1", Assert.Single(StationSet.Load(_directory, Seal, TestCatalog.Instance).Stations).Name);
     }
@@ -102,17 +136,17 @@ public sealed class StationSetTests : IDisposable
         Put("foreign", "Line3");
         Put("sound", "Line4");
 
-        string altered = Path.Combine(_directory, "altered.sealed");
+        string altered = Path.Combine(Online, "altered.sealed");
         byte[] content = await File.ReadAllBytesAsync(altered, TestContext.Current.CancellationToken);
         content[^1] ^= 1;
         await File.WriteAllBytesAsync(altered, content, TestContext.Current.CancellationToken);
-        File.Move(Path.Combine(_directory, "before.sealed"), Path.Combine(_directory, "after.sealed"));
+        File.Move(Path.Combine(Online, "before.sealed"), Path.Combine(Online, "after.sealed"));
 
         string otherKeys = Directory.CreateTempSubdirectory("datarelay-stations-other-").FullName;
         try
         {
             string foreign = SealedStations.Write(otherKeys, otherKeys, "foreign", TestStation.Json());
-            File.Copy(foreign, Path.Combine(_directory, "foreign.sealed"), overwrite: true);
+            File.Copy(foreign, Path.Combine(Online, "foreign.sealed"), overwrite: true);
         }
         finally
         {
@@ -160,6 +194,8 @@ public sealed class StationSetTests : IDisposable
         Directory.Delete(_directory, recursive: true);
         Directory.Delete(_keys, recursive: true);
     }
+
+    private string Online => StationFile.OnlineIn(_directory);
 
     private DataSeal Seal => SealedStations.SealFor(_keys, _directory);
 

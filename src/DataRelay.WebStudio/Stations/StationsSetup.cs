@@ -25,6 +25,7 @@ public static class StationsSetup
             EngineStartup startup = provider.GetRequiredService<EngineStartup>();
             return new StationEditor(
                 provider.GetRequiredService<StationFolder>(),
+                new OnlineFolder(startup.ConfigurationPath, startup.Seal),
                 provider.GetRequiredService<OnlineStations>(),
                 provider.GetRequiredService<StationSupervisor>(),
                 startup.Secrets,

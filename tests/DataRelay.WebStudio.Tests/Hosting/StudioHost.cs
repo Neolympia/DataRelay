@@ -150,12 +150,16 @@ internal sealed class StudioHost : IAsyncDisposable
     }
 
     // Every *.json a test left in the stations folder becomes the sealed file
-    // of the same name, which is how the studio keeps stations.
+    // of the same name, and what was applied from it: the studio starts with
+    // these stations at work, as after a restart.
     private void SealPlainStations()
     {
         foreach (string file in Directory.GetFiles(Stations, "*.json"))
         {
-            SealStation(Path.GetFileNameWithoutExtension(file), File.ReadAllText(file));
+            string id = Path.GetFileNameWithoutExtension(file);
+            string json = File.ReadAllText(file);
+            SealStation(id, json);
+            StationFile.OnlineSealedIn(Stations, new DataSeal(Secrets, new PlainKeyKeeper(), Stations)).Write(id, Encoding.UTF8.GetBytes(json));
             File.Delete(file);
         }
     }

@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Nodes;
+using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Audit;
@@ -49,16 +50,21 @@ public sealed class SnapshotRestoreTest : IDisposable
 
     private Task<RestoreOutcome> StartAsync() => SnapshotRestore.ApplyPendingAsync(_place, NewLog, TimeProvider.System, Ct);
 
+    private SealedFolder Online => StationFile.OnlineSealedIn(Path.Combine(_root, "stations"), _seal);
+
     // The data folder as it stood when the snapshot was taken: one station,
-    // one credential, the accounts.
+    // applied, one credential, the accounts.
     private async Task<SnapshotContent> SnapshotAsync()
     {
         await _stations.WriteAsync("restored", "{\"name\":\"Restored\"}", Ct);
+        Online.Write("restored", "{\"name\":\"Applied\"}"u8.ToArray());
         _credentials.Save("RESTOREDDB", TestCredential.Of("the old password"));
         Access.Write(UserStore.FileName, Encoding.UTF8.GetBytes(Users));
         SnapshotContent content = _place.Folders.Collect("OLD-PC", DateTimeOffset.UnixEpoch);
 
         _stations.Delete("restored");
+        Online.Delete("restored");
+        Online.Write("before", "{}"u8.ToArray());
         _credentials.Remove("RESTOREDDB");
         await _stations.WriteAsync("before", "{\"name\":\"Before\"}", Ct);
         _credentials.Save("BEFOREDB", TestCredential.Of("the password before"));
@@ -67,10 +73,10 @@ public sealed class SnapshotRestoreTest : IDisposable
     }
 
     // A start replaces the data folder with what the snapshot holds: its
-    // stations, credentials and accounts are there, those of after it are
-    // gone, nothing stays waiting, and the folder then counts as matching the
-    // last snapshot. A station or credential of after left behind would keep
-    // running on a configuration nobody restored.
+    // stations, what was applied of them, credentials and accounts are there,
+    // those of after it are gone, nothing stays waiting, and the folder then
+    // counts as matching the last snapshot. A station or credential of after
+    // left behind would keep running on a configuration nobody restored.
     [Fact]
     public async Task AStart_ReplacesEverythingWithTheSnapshot()
     {
@@ -81,6 +87,8 @@ public sealed class SnapshotRestoreTest : IDisposable
 
         Assert.Equal(["restored"], _stations.Ids());
         Assert.Equal("{\"name\":\"Restored\"}", await _stations.ReadAsync("restored", Ct));
+        Assert.Equal(["restored"], Online.Names());
+        Assert.Equal("{\"name\":\"Applied\"}"u8.ToArray(), Online.Open("restored").Value);
         Assert.Equal(["RESTOREDDB"], _credentials.Names());
         Assert.Equal("the old password", _credentials.Open("RESTOREDDB").Value!.Connection.Reveal());
         Assert.Equal(Users, Encoding.UTF8.GetString(Access.Open(UserStore.FileName).Value!));

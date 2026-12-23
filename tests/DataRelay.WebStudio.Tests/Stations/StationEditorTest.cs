@@ -40,6 +40,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         _overview = new StationOverview(folder, online, Matching);
         _editor = new StationEditor(
             folder,
+            TestStationFolder.OnlineIn(_directory),
             online,
             _supervisor,
             new OneSecret(TestStation.Credential),
@@ -361,6 +362,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     {
         using var editor = new StationEditor(
             TestStationFolder.In(_directory),
+            TestStationFolder.OnlineIn(_directory),
             new OnlineStations(new Dictionary<string, StationSource>()),
             _supervisor,
             new OneSecret(TestStation.Credential, "Other"),
@@ -555,7 +557,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         using var audit = new AuditLog(blocked, TestSeal.In(_directory), TimeProvider.System);
         var online = new OnlineStations(new Dictionary<string, StationSource>());
         online.Set(new OnlineStation("Linea1", "line1", StationConfigJson.Serialize(TestStation.Config())));
-        using var editor = new StationEditor(TestStationFolder.In(_directory), online, _supervisor, new OneSecret(TestStation.Credential), new SignatureCheck(), audit, Matching, new LogAliases());
+        using var editor = new StationEditor(TestStationFolder.In(_directory), TestStationFolder.OnlineIn(_directory), online, _supervisor, new OneSecret(TestStation.Credential), new SignatureCheck(), audit, Matching, new LogAliases());
         byte[] before = File.ReadAllBytes(Path.Combine(_directory, "line1.sealed"));
         using JsonDocument changed = JsonDocument.Parse(StationConfigJson.Serialize(TestStation.Config("Linea1Bis")));
 
@@ -565,6 +567,150 @@ public sealed class StationEditorTest : IAsyncDisposable
 
         Assert.Equal(before, File.ReadAllBytes(Path.Combine(_directory, "line1.sealed")));
         Assert.NotNull(_supervisor.Find("Linea1"));
+        Assert.Equal(["Linea1"], AtTheNextStart());
+    }
+
+    // A start runs what ran before it: a station with the text it was applied
+    // with, whatever was saved since, errors included, and one whose file was
+    // deleted. One never applied, or taken offline, stays off. Risk: a restart
+    // putting on the plant a change nobody applied, with no reason in the log,
+    // or stopping a line because somebody left a draft half written.
+    [Fact]
+    public async Task ARestart_RunsWhatRanBefore_AndNothingElse()
+    {
+        foreach (string id in new[] { "draft", "edited", "broken", "deleted", "stopped" })
+        {
+            await SaveAsync(id, TestStation.Config(id));
+        }
+
+        foreach (string id in new[] { "edited", "broken", "deleted", "stopped" })
+        {
+            Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync(id, By, Because, Ct)).Status);
+        }
+
+        string applied = (await _overview.GetAsync("edited", Ct))!.Online!;
+        await SaveAsync("edited", TestStation.Config("edited").ReachedAt("10.0.0.2"));
+        await SaveAsync("broken", TestStation.Config("broken") with { Plc = null });
+        await _editor.DeleteAsync("deleted", By, Because, Ct);
+        await _editor.TakeOfflineAsync("stopped", By, Because, Ct);
+
+        StationSet next = StationSet.Load(_directory, TestStationFolder.SealOf(_directory), Matching);
+
+        Assert.Empty(next.Errors);
+        Assert.Equal(["broken", "deleted", "edited"], next.Stations.Select(station => station.Name));
+        Assert.Equal(applied, next.Sources["edited"].Json);
+    }
+
+    // A station renamed and applied is kept for the next start under its new
+    // name alone, or both would run, driving the same PLC.
+    [Fact]
+    public async Task ARestart_AfterARename_RunsTheNewNameAlone()
+    {
+        await SaveAsync("line1", TestStation.Config());
+        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await SaveAsync("line1", TestStation.Config("Linea1Bis"));
+        await _editor.ApplyAsync("line1", By, Because, Ct);
+
+        Assert.Equal(["Linea1Bis"], AtTheNextStart());
+    }
+
+    // Applying a station whose text cannot be kept for the next start changes
+    // nothing that runs, and the log says the change failed. Risk: a full disk
+    // leaving on the plant something the next start would not run.
+    [Fact]
+    public async Task Apply_WhenItCannotBeKeptForTheNextStart_LeavesWhatRuns()
+    {
+        await SaveAsync("line1", TestStation.Config());
+        await File.WriteAllTextAsync(StationFile.OnlineIn(_directory), "a file where the folder should be", Ct);
+
+        await Assert.ThrowsAnyAsync<IOException>(() => _editor.ApplyAsync("line1", By, Because, Ct));
+
+        Assert.Empty(_supervisor.Stations);
+        Assert.Null(Assert.Single(await _overview.ListAsync(Ct)).Online);
+        Assert.Contains(await _audit.FindAsync(new AuditQuery(), Ct), entry => entry.Action == AuditAction.ChangeFailed);
+    }
+
+    // A station is stopped even when its file for the next start will not go,
+    // and stays listed as online, so whoever stopped it can ask again. Only on
+    // Windows does a file somebody holds open refuse to be deleted. Risk: a
+    // line that cannot be stopped because of a disk, or one that comes back at
+    // a restart with nobody told.
+    [Fact]
+    public async Task TakeOffline_WhenItsFileWillNotGo_StopsItAndCanBeAskedAgain()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere an open file can be deleted.");
+        await SaveAsync("line1", TestStation.Config());
+        await _editor.ApplyAsync("line1", By, Because, Ct);
+
+        await using (File.Open(Path.Combine(StationFile.OnlineIn(_directory), "line1.sealed"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            await Assert.ThrowsAnyAsync<IOException>(() => _editor.TakeOfflineAsync("Linea1", By, Because, Ct));
+        }
+
+        Assert.Empty(_supervisor.Stations);
+        Assert.Equal("Linea1", Assert.Single(await _overview.ListAsync(Ct)).Online);
+
+        Assert.Equal(EditStatus.Done, (await _editor.TakeOfflineAsync("Linea1", By, Because, Ct)).Status);
+        Assert.Empty(AtTheNextStart());
+    }
+
+    // A station applied once that could not start, its credential missing say,
+    // does not run, so nobody can take it offline: deleting it takes away what
+    // the next start would run too, even with its file already gone, and the
+    // log says so. Risk: a deleted station coming back at a later start.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Delete_AStationThatCouldNotStart_KeepsItFromComingBack(bool onDisk)
+    {
+        TestStationFolder.OnlineIn(_directory).Keep("line1", "Linea1", StationConfigJson.Serialize(TestStation.Config()));
+        if (onDisk)
+        {
+            await SaveAsync("line1", TestStation.Config());
+        }
+
+        Assert.Equal(EditStatus.Done, (await _editor.DeleteAsync("line1", By, Because, Ct)).Status);
+
+        Assert.Empty(AtTheNextStart());
+        AuditEntry deleted = Assert.Single(await _audit.FindAsync(new AuditQuery(), Ct), entry => entry.Action == AuditAction.StationDeleted);
+        Assert.Contains("next start", deleted.Detail, StringComparison.Ordinal);
+        Assert.NotEmpty(deleted.Changes!);
+    }
+
+    // A station applied under the name of one kept for the next start without
+    // running takes its place. Two of one name would both stay out at the next
+    // start, and the line that ran would stop.
+    [Fact]
+    public async Task Apply_TheNameOfAStationThatCouldNotStart_TakesItsPlace()
+    {
+        TestStationFolder.OnlineIn(_directory).Keep("old", "linea1", StationConfigJson.Serialize(TestStation.Config("linea1")));
+        await SaveAsync("line1", TestStation.Config());
+
+        Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync("line1", By, Because, Ct)).Status);
+
+        Assert.Equal(["Linea1"], AtTheNextStart());
+    }
+
+    // One station more than a start takes is refused, while one already online
+    // is still applied: past that number the next start would run none at all.
+    [Fact]
+    public async Task Apply_OneMoreThanAStartTakes_IsRefused()
+    {
+        SealedFolder online = StationFile.OnlineSealedIn(_directory, TestStationFolder.SealOf(_directory));
+        await SaveAsync("line1", TestStation.Config());
+        await _editor.ApplyAsync("line1", By, Because, Ct);
+        foreach (int i in Enumerable.Range(1, StationSet.MaxStations - 1))
+        {
+            online.Write($"other{i}", "{}"u8.ToArray());
+        }
+
+        await SaveAsync("line2", TestStation.Config("Linea2"));
+
+        EditOutcome outcome = await _editor.ApplyAsync("line2", By, Because, Ct);
+
+        Assert.Equal((EditStatus.Conflict, StationCodes.StationSetTooMany), (outcome.Status, Assert.Single(outcome.Errors).Code));
+        Assert.Null(_supervisor.Find("Linea2"));
+        Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync("line1", By, Because, Ct)).Status);
     }
 
     // A new station is a draft with its name, its kind of controller and its PLC
@@ -814,6 +960,7 @@ public sealed class StationEditorTest : IAsyncDisposable
             []);
         using var editor = new StationEditor(
             TestStationFolder.In(_directory),
+            TestStationFolder.OnlineIn(_directory),
             new OnlineStations(new Dictionary<string, StationSource>()),
             _supervisor,
             new OneSecret(TestStation.Credential),
@@ -827,6 +974,10 @@ public sealed class StationEditorTest : IAsyncDisposable
         StationDetail detail = (await _overview.GetAsync(outcome.Id!, Ct))!;
         Assert.Equal([TestCatalog.Section], StationConfigJson.Deserialize(detail.Offline!)!.Plc!.Keys);
     }
+
+    // The stations a start would run now.
+    private IEnumerable<string> AtTheNextStart() =>
+        StationSet.Load(_directory, TestStationFolder.SealOf(_directory), Matching).Stations.Select(station => station.Name);
 
     // The log is counted in its files, as it cannot be opened without the key.
     private int LoggedLines() =>
@@ -842,6 +993,7 @@ public sealed class StationEditorTest : IAsyncDisposable
 
     private StationEditor EditorReading(IProcedureSignatureReader? reader) => new(
         TestStationFolder.In(_directory),
+        TestStationFolder.OnlineIn(_directory),
         new OnlineStations(new Dictionary<string, StationSource>()),
         _supervisor,
         new OneSecret(TestStation.Credential),

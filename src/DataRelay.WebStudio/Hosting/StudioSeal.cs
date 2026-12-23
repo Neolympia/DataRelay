@@ -34,6 +34,7 @@ public static class StudioSeal
     public static IReadOnlyList<SealedFolder> KeptIn(string configurationPath, string secretsFolder, string dataDirectory, DataSeal seal) =>
     [
         StationFile.SealedIn(configurationPath, seal),
+        StationFile.OnlineSealedIn(configurationPath, seal),
         SealedSecrets.SealedIn(secretsFolder, seal),
         AccessSetup.FolderIn(dataDirectory, seal),
         AuditCopySetup.FolderIn(dataDirectory, seal),

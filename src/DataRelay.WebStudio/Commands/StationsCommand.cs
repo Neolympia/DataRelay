@@ -222,7 +222,7 @@ public static class StationsCommand
 
     // The exit code of one file: Done when it came in and its original is
     // gone. A name another station also has is saved, as the page saves it,
-    // but fails the command: both would stay out at the next start.
+    // but fails the command: neither can be applied while both have it.
     private static async Task<int> ImportAsync(CommandKit kit, ParseResult parsed, StudioClient client, string file, CancellationToken cancel)
     {
         TextWriter report = kit.Terminal.Error;

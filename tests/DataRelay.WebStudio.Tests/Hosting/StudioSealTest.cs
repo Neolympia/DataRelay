@@ -1,3 +1,4 @@
+using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.AuditCopy;
 using DataRelay.WebStudio.Hosting;
@@ -14,19 +15,22 @@ public sealed class StudioSealTest : IDisposable
 
     // With the key gone, a sealed file in any folder the studio keeps one in
     // makes the key unreadable rather than absent, so no new key is made over
-    // it: tried with one file each in the data folder, the audit copy's and the
-    // snapshot's. A folder left out would let the next save make a key with
-    // nobody having asked, losing that file for good.
+    // it: tried with one file each in the data folder, the audit copy's, the
+    // snapshot's and that of the stations applied. A folder left out would let
+    // the next save make a key with nobody having asked, losing that file for
+    // good.
     [Theory]
     [InlineData("data")]
     [InlineData("audit copy")]
     [InlineData("snapshot")]
+    [InlineData("online")]
     public void ASealedFileInAnyStudioFolder_KeepsALostKeyFromBeingRemade(string where)
     {
         string folder = where switch
         {
             "data" => _root,
             "audit copy" => AuditCopySetup.DirectoryIn(_root),
+            "online" => StationFile.OnlineIn(Path.Combine(_root, "stations")),
             _ => SnapshotPlace.FolderIn(_root),
         };
         string secrets = Path.Combine(_root, "secrets");

@@ -1,3 +1,4 @@
+using System.Text;
 using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Dispatch;
 using DataRelay.Engine.Logs;
@@ -172,6 +173,25 @@ public sealed class EnginePreparationTests : IDisposable
         string hidden = withAliases.Aliases.Hide("station PressLine7 stopped");
         Assert.DoesNotContain("PressLine7", hidden, StringComparison.Ordinal);
         Assert.Contains(aliases.AliasOf("PressLine7"), hidden, StringComparison.Ordinal);
+    }
+
+    // The names of a station saved and never applied are hidden too, though
+    // it does not run: its PLC and its database are reached to browse them.
+    // Risk: a draft brought by a snapshot to another computer named in the
+    // clear by the first error of its PLC.
+    [Fact]
+    public async Task WithAliases_HidesTheNamesOfAStationOnlySaved()
+    {
+        DataSeal seal = SealedStations.SealFor(KeyFolder, _root);
+        StationFile.SealedIn(_root, seal).Write("draft", Encoding.UTF8.GetBytes(TestStation.Json("PressLine8", "AliasDb")));
+        EngineStartup startup = await PrepareAsync(_root);
+        var aliases = new LogAliases();
+        aliases.Begin(startup.Seal, LogAliases.SealedIn(Path.Combine(_root, "aliases"), startup.Seal));
+
+        string hidden = startup.WithAliases(aliases).Aliases.Hide("station PressLine8 stopped");
+
+        Assert.Empty(startup.Stations);
+        Assert.Equal($"station {aliases.AliasOf("PressLine8")} stopped", hidden);
     }
 
     // When reading the stations fails, the start stops with that fault and

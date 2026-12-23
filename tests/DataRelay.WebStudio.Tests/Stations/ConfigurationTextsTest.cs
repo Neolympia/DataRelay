@@ -201,7 +201,7 @@ public sealed partial class ConfigurationTextsTest
             string keys = Path.Combine(directory, "keys");
             DataSeal SealOf(string folder) => new(keys, new PlainKeyKeeper(), folder);
             void Seal(string folder, string id, string json) =>
-                StationFile.SealedIn(folder, SealOf(folder)).Write(id, Encoding.UTF8.GetBytes(json));
+                StationFile.OnlineSealedIn(folder, SealOf(folder)).Write(id, Encoding.UTF8.GetBytes(json));
 
             string missing = Path.Combine(directory, "missing");
             List<ConfigurationError> errors = [StationSet.Load(missing, SealOf(missing), TestCatalog.Instance).Errors.Single().Error];
@@ -238,6 +238,7 @@ public sealed partial class ConfigurationTextsTest
         {
             StationEditor Editor(StationFolder folder, ISecretResolver secrets) => new(
                 folder,
+                TestStationFolder.OnlineIn(directory),
                 new OnlineStations(new Dictionary<string, StationSource>()),
                 supervisor,
                 secrets,

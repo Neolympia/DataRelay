@@ -9,5 +9,10 @@ namespace DataRelay.WebStudio.Tests.Stations;
 internal static class TestStationFolder
 {
     public static StationFolder In(string directory) =>
-        new(directory, new DataSeal(Path.Combine(directory, "secrets"), new PlainKeyKeeper(), directory));
+        new(directory, SealOf(directory));
+
+    // What was applied from that folder, as the next start finds it.
+    public static OnlineFolder OnlineIn(string directory) => new(directory, SealOf(directory));
+
+    public static DataSeal SealOf(string directory) => new(Path.Combine(directory, "secrets"), new PlainKeyKeeper(), directory);
 }

@@ -1,3 +1,4 @@
+using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Hosting;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
@@ -12,6 +13,7 @@ namespace DataRelay.WebStudio.Snapshot;
 public sealed class SnapshotPart
 {
     public const string Stations = "stations";
+    public const string Online = "online";
     public const string Credentials = "credentials";
     public const string Accounts = "accounts";
     public const string AuditCopy = "audit-copy";
@@ -56,6 +58,7 @@ public sealed class SnapshotPart
         return
         [
             new(Stations, stations, false, IsSealed),
+            new(Online, StationFile.OnlineIn(stations), false, IsSealed),
             new(Credentials, secrets, false, IsSealed),
             new(Accounts, dataDirectory, false, path => path == users),
             new(AuditCopy, AuditCopySetup.DirectoryIn(dataDirectory), false, path => path == auditCopyTarget),

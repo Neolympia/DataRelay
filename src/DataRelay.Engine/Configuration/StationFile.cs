@@ -12,7 +12,15 @@ namespace DataRelay.Engine.Configuration;
 // would not open, was malformed or merely wrong.
 public static class StationFile
 {
+    // The files as they are edited, which the engine never runs.
     public static SealedFolder SealedIn(string folder, DataSeal seal) => new(folder, "station", seal);
+
+    // Beside them, what was applied and not taken offline since: all a start
+    // runs. Sealed for a purpose of its own, so a file that was only saved,
+    // copied here, does not open.
+    public static SealedFolder OnlineSealedIn(string folder, DataSeal seal) => new(OnlineIn(folder), "online station", seal);
+
+    public static string OnlineIn(string folder) => Path.Combine(folder, "online");
 
     public static ConfigurationError Unreadable(string file)
     {

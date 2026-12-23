@@ -20,6 +20,20 @@ not read; each such change is listed under **Changed** with what to do.
   on a shared panel no longer keeps everybody out, and guessing from one
   address falls to about four tries an hour. Details in
   [access and audit](docs/access-and-audit.md#sign-in-locks-and-proxies).
+- **After updating, apply every station that has to run.** What runs is now
+  kept apart from what is saved, and the first start finds nothing applied
+  yet: until then every station is offline. The same goes for a snapshot taken
+  by an earlier version. Before updating, check that no station has changes
+  saved and not applied, since applying puts those online too.
+
+### Fixed
+
+- A restart ran what was saved instead of what was applied: a change nobody
+  had applied went online, with no reason and nothing in the audit trail; a
+  station taken offline came back; one with a half-written file stayed
+  stopped, and one whose file had been deleted was gone. A restart now runs
+  what ran before it. Details in
+  [the studio](docs/studio.md#changing-stations-while-running).
 
 ## [0.1.1]
 

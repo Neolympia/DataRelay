@@ -34,8 +34,8 @@ public sealed class StationChecks(StationFolder folder, PieceCatalog catalog)
     public IReadOnlyList<ConfigurationError> UnreadableIf(string id) =>
         folder.Holds(id) ? [StationFile.Unreadable(StationId.FileName(id))] : [];
 
-    // Two files claiming one station name cannot both run; the engine leaves
-    // both out at start, so the editor says so as soon as the second is saved.
+    // Two files claiming one station name cannot both run, so neither can be
+    // applied, and the editor says so as soon as the second is saved.
     public static IEnumerable<ConfigurationError> Clashes(string id, string? name, IReadOnlyDictionary<string, string?> names)
     {
         ArgumentNullException.ThrowIfNull(names);

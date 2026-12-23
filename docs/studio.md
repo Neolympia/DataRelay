@@ -66,6 +66,14 @@ executions) restarts the whole station. A change of its write timeout, which
 every answer uses, restarts all its transactions. Whatever stops always finishes its
 run first and answers the PLC.
 
+A restart runs what ran before it: DataRelay starts the stations that were
+online, each with the version last applied. A change saved but not applied
+stays a change to apply, a station taken offline stays offline, and one whose
+file was deleted runs until it is taken offline. A station online that cannot
+start, because its credential is missing for instance, is left out and
+reported in the log, and is tried again at each start until it is applied
+again or deleted. At most 256 stations are online at once.
+
 When two people have the same station open, the second to save is refused and
 told that the station has changed meanwhile: nothing of the first one's work
 is lost. The station API:

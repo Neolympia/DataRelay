@@ -66,7 +66,7 @@ public sealed class KeptFormatsTest : IDisposable
     {
         (string Folder, string Kind)[] expected =
         [
-            ("stations", "station"), ("secrets", "credential"), ("", "access"), ("audit-copy", "audit copy"),
+            ("stations", "station"), (Path.Combine("stations", "online"), "online station"), ("secrets", "credential"), ("", "access"), ("audit-copy", "audit copy"),
             ("snapshot", "snapshot"), ("keys", "session-key"), ("", "log-aliases"),
         ];
         IReadOnlyList<SealedFolder> kept = StudioSeal.KeptIn(Path.Combine(_data, "stations"), Path.Combine(_data, "secrets"), _data, Seal);

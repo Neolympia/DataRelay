@@ -39,8 +39,8 @@ public static class ExitCode
     public const int Forbidden = 6;
 
     // DataRelay refused what the command asked, and said why; or a station
-    // was imported under a name another station already uses, which keeps
-    // both out at the next start.
+    // was imported under a name another station already uses, so neither can
+    // be applied.
     public const int Declined = 7;
 
     // The audit log was verified and is not intact: an entry unreadable,

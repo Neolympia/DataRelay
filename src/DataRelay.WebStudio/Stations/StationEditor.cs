@@ -14,13 +14,14 @@ namespace DataRelay.WebStudio.Stations;
 
 // Every change to a plant's configuration goes through here, the way a PLC's
 // engineering tool works: saving writes the file and nothing else (offline),
-// applying hands a sound file to the engine (online), and StationOverview
-// compares the two before anyone applies anything. Keeping it in one place is also
-// what lets the audit log hear about every change from a single spot: each is
-// recorded before it is made, with what it changes, and not made if it cannot
-// be.
+// applying hands a sound file to the engine (online) and keeps it as what the
+// next start runs, and StationOverview compares the two before anyone applies
+// anything. Keeping it in one place is also what lets the audit log hear about
+// every change from a single spot: each is recorded before it is made, with
+// what it changes, and not made if it cannot be.
 public sealed class StationEditor(
     StationFolder folder,
+    OnlineFolder kept,
     OnlineStations online,
     StationSupervisor supervisor,
     ISecretResolver secrets,
@@ -30,6 +31,7 @@ public sealed class StationEditor(
     LogAliases aliases) : IDisposable
 {
     private const string UnreadableContent = "The file would not open, so what it held is not known.";
+    private const string NoLongerKept = "The station was kept to run at the next start without running now, and no longer is.";
 
     // One change at a time, so a file and the running station it belongs to
     // never move apart halfway through two requests.
@@ -174,7 +176,10 @@ public sealed class StationEditor(
     // download.
     // What the file held goes into the log with it, since nothing else
     // will remember, and so does a reason, as for a change to what runs:
-    // the file is gone for good.
+    // the file is gone for good. A station that was applied but could not
+    // start is not running, so nobody could take it offline: it goes with its
+    // file, or alone when that is already gone, rather than come back at a
+    // later start.
     public async Task<EditOutcome> DeleteAsync(string id, AuditActor by, string? reason, CancellationToken ct)
     {
         if (Unfounded(id, reason) is { } refused)
@@ -185,17 +190,27 @@ public sealed class StationEditor(
         return await OneAtATimeAsync(
             async () =>
             {
-                if (!folder.Holds(id))
+                bool keptIdle = online.ById(id) is null && kept.Holds(id);
+                if (!folder.Holds(id) && !keptIdle)
                 {
                     return EditRefusals.NoFile(id);
                 }
 
                 // A file that will not open can still go: nothing else clears it.
                 // The log says so, having nothing of what it held to keep.
-                string? before = await folder.ReadAsync(id, ct);
+                string? before = folder.Holds(id) ? await folder.ReadAsync(id, ct) : kept.Read(id);
+                string note = string.Join(' ', new[] { before is null ? UnreadableContent : null, keptIdle ? NoLongerKept : null }.OfType<string>());
                 await audit.RecordAsync(
-                    new AuditRecord(AuditAction.StationDeleted, by, id, ChangeReason.Given(reason), Differences(before, null), before is null ? UnreadableContent : null),
-                    () => Task.FromResult(folder.Delete(id)),
+                    new AuditRecord(AuditAction.StationDeleted, by, id, ChangeReason.Given(reason), Differences(before, null), note.Length == 0 ? null : note),
+                    () =>
+                    {
+                        if (keptIdle)
+                        {
+                            kept.Delete(id);
+                        }
+
+                        return Task.FromResult(folder.Delete(id));
+                    },
                     ct);
                 return EditOutcome.Done();
             },
@@ -227,6 +242,10 @@ public sealed class StationEditor(
                     new AuditRecord(AuditAction.StationApplied, by, id, ChangeReason.Given(reason), Differences(previous?.Json, ready.Text), ready.Detail),
                     async () =>
                     {
+                        // Before the engine hears of it: a disk that refuses
+                        // the file leaves what runs as it was, rather than
+                        // something the next start would not run.
+                        kept.Keep(id, station.Name, ready.Text);
                         if (previous is not null && !previous.Name.Equals(station.Name, StringComparison.OrdinalIgnoreCase))
                         {
                             await supervisor.RemoveAsync(previous.Name, CancellationToken.None);
@@ -264,7 +283,12 @@ public sealed class StationEditor(
                     new AuditRecord(AuditAction.StationTakenOffline, by, running.Id, ChangeReason.Given(reason), Detail: running.Name),
                     async () =>
                     {
+                        // Stopped first, whatever the disk then answers. A
+                        // file that will not go leaves the station listed as
+                        // online, so whoever stopped it can ask again before
+                        // a start runs it.
                         await supervisor.RemoveAsync(running.Name, CancellationToken.None);
+                        kept.Delete(running.Id);
                         online.Remove(running.Name);
                     },
                     ct);
@@ -296,6 +320,12 @@ public sealed class StationEditor(
         if (online.ByName(station.Name) is { } other && !other.Id.Equals(id, StringComparison.OrdinalIgnoreCase))
         {
             return new ApplyCheck.Refused(EditRefusals.NameRunning(station.Name, other.Id));
+        }
+
+        // One more than a start takes would leave every station out of it.
+        if (!kept.Holds(id) && kept.Count >= StationSet.MaxStations)
+        {
+            return new ApplyCheck.Refused(new EditOutcome(EditStatus.Conflict, [StationSet.TooMany(kept.Count)]));
         }
 
         if (!DatabaseCredential.TryConnectionOf(station.Database, secrets, catalog, out Secret? connection, out ConfigurationError? problem))
