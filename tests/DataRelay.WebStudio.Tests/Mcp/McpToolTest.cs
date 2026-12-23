@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using DataRelay.Contracts;
+using DataRelay.WebStudio.Stations;
 using DataRelay.WebStudio.Tests.Hosting;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
@@ -9,19 +10,21 @@ using Xunit;
 
 namespace DataRelay.WebStudio.Tests.Mcp;
 
-// A studio holding one saved station, asked through MCP and through its
-// routes with the same service key.
+// A studio holding one saved station with one version, asked through MCP and
+// through its routes with the same service key.
 public abstract class McpToolTest : AdminSessionTest
 {
     // The highest role a service may hold, which reaches every tool.
     protected const string Everything = "Administrator";
 
-    // A service key that may do everything, after saving the station with it.
+    // A service key that may do everything, after saving the station with it
+    // and writing a version of it: applying one takes a credential nobody set.
     protected async Task<JsonElement> KeyAsync()
     {
         JsonElement key = await StudioHost.NewServiceKeyAsync(Admin, "Assistant", Everything);
         HttpResponseMessage save = await RouteAsync(key, "PUT", "/api/stations/line1", StationConfigJson.Serialize(TestStation.Config().UsingCredential("McpUnset")));
         Assert.Equal(HttpStatusCode.OK, save.StatusCode);
+        Host.Service<VersionFolder>().Write("line1", 1, new StationVersion(new VersionOrigin(DateTimeOffset.UnixEpoch, "Ada", "First run", null), StationConfigJson.Serialize(TestStation.Config())));
         return key;
     }
 

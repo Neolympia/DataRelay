@@ -35,6 +35,7 @@ public sealed class SnapshotFoldersTest : IDisposable
         "sign-in-locks.sealed",
         "start-over-code.txt",
         "audit/2026-11.log",
+        "versions/line1.3.sealed",
         "audit-copy/progress.sealed",
         "keys/session.sealed",
         "snapshot/last.sealed",
@@ -172,12 +173,13 @@ public sealed class SnapshotFoldersTest : IDisposable
     // engine's own keys with the mark of their password, and the PLCs and
     // issuers it trusts - with the bytes on the disk, and leaves out the data
     // key, the sessions' state, the start-over code, the audit log and its
-    // copy's progress, the snapshots' own records, a key half saved, any file
-    // of the HTTPS folder but its one certificate (a half-saved one, a second
-    // one), the certificates OPC UA rejected, staged or set aside in its
-    // folder, and a file of the protocols' folder that no protocol's folder
-    // holds. One more file taken could carry the key, bring back closed
-    // sessions or restore half a file; one fewer would be lost at a restore.
+    // copy's progress, the stations' versions, the snapshots' own records, a
+    // key half saved, any file of the HTTPS folder but its one certificate (a
+    // half-saved one, a second one), the certificates OPC UA rejected, staged
+    // or set aside in its folder, and a file of the protocols' folder that no
+    // protocol's folder holds. One more file taken could carry the key, bring
+    // back closed sessions or restore half a file; one fewer would be lost at
+    // a restore.
     [Fact]
     public void ASnapshot_TakesWhatItsPartsName_AndNothingElse()
     {

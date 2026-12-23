@@ -41,13 +41,13 @@ public sealed class SnapshotPart
     public bool Holds(string path) => _holds(path);
 
     // Left out on purpose: the data key, which the snapshot must not open
-    // itself with; the audit log, which a restore would take back in time;
-    // the dictionary of the logs' aliases, which a restore would rid of every
-    // value learnt since, leaving the newer lines untellable; the sessions'
-    // keys, the closed sessions and the sign-in locks, which would reopen
-    // sessions closed since and lift locks; the local channel's socket,
-    // which only a running DataRelay answers on; and whatever else
-    // sits in the protocols' folders (each protocol says what counts, through
+    // itself with; the audit log and the stations' versions, which a restore
+    // would take back in time; the dictionary of the logs' aliases, which a
+    // restore would rid of every value learnt since, leaving the newer lines
+    // untellable; the sessions' keys, the closed sessions and the sign-in
+    // locks, which would reopen sessions closed since and lift locks; the
+    // local channel's socket, which only a running DataRelay answers on; and
+    // whatever else sits in the protocols' folders (each protocol says what counts, through
     // ProtocolFolders.IsKept), a file there half saved among it. The
     // HTTPS certificate is DataRelay's own, where SelfSignedCertificate keeps
     // it: one the plant provides is the plant's to keep, wherever it is.

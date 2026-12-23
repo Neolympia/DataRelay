@@ -277,8 +277,8 @@ To move an installation to a new host, make a new key file there, and choose
 copy.
 
 The snapshot holds where the audit log is copied to, not the audit log
-itself: keep a copy of the volume for it, apart from the key file, since
-with that file it reads everywhere.
+itself, nor the stations' versions: keep a copy of the volume for them, apart
+from the key file, since with that file it reads everywhere.
 
 ## Rootless Podman
 

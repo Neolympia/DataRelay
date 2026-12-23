@@ -18,6 +18,7 @@ One name per thing, in the code, the page and the documents.
 | Word | Meaning | In the code |
 | --- | --- | --- |
 | Station | A PLC as DataRelay sees it: one JSON document, kept in one file encrypted with the data key as it is edited (offline), and in another as it was applied (online), the only one a start runs | `StationConfig`, `StationRunner`, `StationFolder`, `OnlineFolder` |
+| Version | The exact text a station was applied with, numbered, with who, when and why: one is made each time it is applied, none is ever changed, and going back to one applies it again as a new one; what tells one text of a saved file from another is its stamp, never its version | `StationVersion`, `VersionFolder`, `StationVersions`; the stamp: `StationStamp` |
 | Controller | The kind of PLC a station is, offered when the station is created; it decides how its tags are written and what types they have (`DInt`, `String`: the engine sees each as a neutral `PlcType`), whatever protocol carries them, and so far only `Siemens` is available (`Block.Member`, OPC UA quotes each name and adds the namespace); what only it knows in the page is its script for the page, run in the browser | `IController`, `IPlcTypes`, `PlcType`, `PieceCatalog`, `SiemensController`, `SiemensTypes`; the script: `IController.OpenPage`, `ControllerPage` |
 | Protocol | How a station reaches its PLC, the section of its `plc` part; it carries the controller's tags and may also browse the PLC and keep certificates, and so far only OPC UA is available | `PlcConnection`, `IPlcProtocol` (in the catalog), `IPreparedProtocol` (prepared at the start), `IRunningProtocol` (at work), `PlcProtocols`, `OpcUaProtocol`, `PreparedOpcUa`, `RunningOpcUa` |
 | Bridge | How one protocol carries one controller's tags, a piece of its own in the catalog: a station pairs a controller with a protocol only through one; OPC UA's are its dialects, so far the Siemens one, which only encodes | `IBridge`, `IOpcUaDialect`, `OpcUaDialects`, `SiemensDialect` |
@@ -85,9 +86,9 @@ cd src/DataRelay.WebStudio && ASPNETCORE_ENVIRONMENT=Development dotnet bin/Rele
 ```
 
 Variables: `DATARELAY_CONFIG` (stations folder), `DATARELAY_DATA` (accounts,
-keys, credentials, lockouts, closed sessions, audit log, HTTPS certificate,
-and in `protocols/` a folder for each protocol, named as its section is:
-`protocols/opcUa` holds the OPC UA certificates), `DATARELAY_TRUSTED_PROXIES`, `DATARELAY_PORT`
+keys, credentials, lockouts, closed sessions, audit log, stations' versions,
+HTTPS certificate, and in `protocols/` a folder for each protocol, named as its
+section is: `protocols/opcUa` holds the OPC UA certificates), `DATARELAY_TRUSTED_PROXIES`, `DATARELAY_PORT`
 (the local port for plain HTTP, 5100 by default), `DATARELAY_LISTEN`
 (network, HTTPS only), `DATARELAY_KEY_PAGES_ON_NETWORK` (the pages for a
 locked or lost data key, also on the network; off by default),

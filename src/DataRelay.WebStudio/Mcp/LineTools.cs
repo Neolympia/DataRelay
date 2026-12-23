@@ -61,7 +61,7 @@ public static class LineTools
         CancellationToken ct = default) =>
         EditAsync(editor, each => each.DeleteAsync(id, ToolRequest.Actor(http), reason, ct));
 
-    [McpServerTool(Name = "apply_station", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = true)]
+    [McpServerTool(Name = "apply_station", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Makes a station's saved (offline) file the one that runs (online) on the plant, in place of what ran; refused, with the errors, while the saved file cannot run. compare_station says first what it would change.")]
     [Authorize(Policy = nameof(Capability.ApplyConfiguration))]
     [Mirrors("POST", "/api/stations/{id}/apply")]
@@ -72,6 +72,19 @@ public static class LineTools
         [Description(Reason)] string? reason = null,
         CancellationToken ct = default) =>
         EditAsync(editor, each => each.ApplyAsync(id, ToolRequest.Actor(http), reason, ct));
+
+    [McpServerTool(Name = "apply_station_version", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
+    [Description("Goes back to a version of a station: makes its text the one that runs (online) on the plant, in place of what runs, with the checks of apply_station and as a new version. The saved (offline) file stays as it is. compare_station_version says first what it would change.")]
+    [Authorize(Policy = nameof(Capability.ApplyConfiguration))]
+    [Mirrors("POST", "/api/stations/{id}/versions/{number}/apply")]
+    public static Task<CallToolResult> ApplyStationVersion(
+        [Description(StationId)] string id,
+        [Description("The version's number, as list_station_versions gives it.")] int number,
+        IHttpContextAccessor http,
+        StationEditor editor,
+        [Description(Reason)] string? reason = null,
+        CancellationToken ct = default) =>
+        EditAsync(editor, each => each.ApplyVersionAsync(id, number, ToolRequest.Actor(http), reason, ct));
 
     [McpServerTool(Name = "take_station_offline", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = true)]
     [Description("Stops a running (online) station: its transactions no longer run on the plant. Its saved (offline) file stays.")]

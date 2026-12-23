@@ -239,6 +239,7 @@ public sealed partial class ConfigurationTextsTest
             StationEditor Editor(StationFolder folder, ISecretResolver secrets) => new(
                 folder,
                 TestStationFolder.OnlineIn(directory),
+                TestStationFolder.VersionsIn(directory),
                 new OnlineStations(new Dictionary<string, StationSource>()),
                 supervisor,
                 secrets,
@@ -280,6 +281,7 @@ public sealed partial class ConfigurationTextsTest
             // A station running under a name that another file now claims.
             await Save("running", TestStation.Config());
             Assert.Equal(EditStatus.Done, (await editor.ApplyAsync("running", By, "Commissioning", Ct)).Status);
+            errors.AddRange((await editor.ApplyVersionAsync("running", 2, By, "Going back", Ct)).Errors);
             await Save("running", TestStation.Config("Renamed"));
             await Save("claiming", TestStation.Config());
             errors.AddRange((await editor.ApplyAsync("claiming", By, "Commissioning", Ct)).Errors);

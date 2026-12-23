@@ -767,6 +767,7 @@ const it: Messages = {
   "config.edit.reasonRequired": "Indica il motivo, al massimo {max} caratteri: il log di audit lo registra insieme alla modifica.",
   "config.edit.cannotSeal": "La chiave dei dati non si può aprire qui, o questo computer non ne ha una: non si può salvare nulla.",
   "config.edit.noFile": "Non esiste {file}.",
+  "config.edit.noVersion": "La stazione '{id}' non ha la versione {number}.",
   "config.edit.credentialSpellings":
     "'{credential}' e '{spelt}' in {file} sono la stessa credenziale, perché i nomi non distinguono maiuscole e minuscole; scrivili allo stesso modo.",
   "config.signature.notFound": "Stored procedure '{procedure}' non trovata per il login della stazione: non esiste, o il login non ha permessi su di essa.",
@@ -893,6 +894,7 @@ const it: Messages = {
   "audit.action.StationDeleted": "Stazione eliminata",
   "audit.action.StationApplied": "Stazione applicata",
   "audit.action.StationTakenOffline": "Stazione messa offline",
+  "audit.action.StationVersionApplied": "Stazione riportata a una versione",
   "audit.action.AccountCreated": "Account creato",
   "audit.action.AccountRemoved": "Account rimosso",
   "audit.action.RolesChanged": "Ruoli modificati",

@@ -12,6 +12,10 @@ public enum AuditAction
     StationDeleted,
     StationApplied,
     StationTakenOffline,
+
+    // A version of a station that ran before put to work again; Detail names
+    // it and the number it runs under now.
+    StationVersionApplied,
     AccountCreated,
     AccountRemoved,
     RolesChanged,

@@ -1,5 +1,6 @@
 using System.Globalization;
 using DataRelay.Engine.Configuration;
+using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Common;
 
 namespace DataRelay.WebStudio.Stations;
@@ -51,6 +52,16 @@ internal static class EditRefusals
         StationErrorCodes.NoFile,
         $"There is no {StationId.FileName(id)}.",
         new Dictionary<string, object> { ["file"] = StationId.FileName(id) });
+
+    // A version that is not there, or whose file will not open.
+    public static EditOutcome ForVersion(string id, int number, SealedState state) => state == SealedState.Absent
+        ? EditOutcome.Of(
+            EditStatus.NotFound,
+            "$",
+            StationErrorCodes.NoVersion,
+            string.Create(CultureInfo.InvariantCulture, $"Station '{id}' has no version {number}."),
+            new Dictionary<string, object> { ["id"] = id, ["number"] = number.ToString(CultureInfo.InvariantCulture) })
+        : new EditOutcome(EditStatus.Invalid, [StationFile.Unreadable(VersionFolder.FileName(id, number))]);
 
     // What the file holds now is somebody else's work, which the save would
     // undo without either of them knowing.

@@ -32,7 +32,8 @@ Desktop or any other MCP client) to a DataRelay installation.
   goes to that section of the studio directly. The audit log records the
   person, not the AI.
 - **Everything else is a tool**: the state, the search of devices, the stations
-  (read, create, save, compare, apply, retry, take offline, delete), the PLCs'
+  (read, create, save, compare, apply, retry, take offline, delete) and their
+  versions (listed, read, compared, gone back to), the PLCs'
   tags, the lengths of their texts and their certificates, the procedures'
   signatures, the credentials (listed and removed), the accounts and their keys,
   whether a key copy, a snapshot or the key passwords are in place, cancelling a
@@ -78,10 +79,10 @@ Auditor holds what the ones above it in this table do.
 
 | Role | What the AI can then do |
 | --- | --- |
-| Observer | Read the state and the stations; change nothing |
+| Observer | Read the state, the stations and their versions; change nothing |
 | Operator | Also have a running station that waits for its PLC try again now |
 | Maintenance technician (`Maintainer`) | Also trust, distrust or discard PLC certificates, and see when the last snapshot was made (a person takes one on the page) |
-| Integrator | Also search the networks for devices (start, read, stop), browse the PLCs, find a text's length, create, edit, apply, take offline and delete stations, list, check and remove credentials (a credential's value is typed on the page) |
+| Integrator | Also search the networks for devices (start, read, stop), browse the PLCs, find a text's length, create, edit, apply, take offline and delete stations, go back to a version, list, check and remove credentials (a credential's value is typed on the page) |
 | Administrator | Also list the accounts and, for those below its own, set role and permissions, remove them, add service accounts, create and revoke their keys; read and verify the audit log, see where it is copied; resolve aliases in the process logs; see whether a key copy or the key passwords are in place, and cancel a waiting snapshot (making the key copy, restoring a snapshot and the key passwords themselves are done on the page) |
 | Auditor | Read and verify the audit log, see where it is copied, resolve aliases in the process logs; nothing of the plant |
 
@@ -99,9 +100,9 @@ comparison.
 Give Administrator only to an AI meant to manage accounts: it holds everything
 an Integrator does too.
 
-An AI saves a station with the stamp of the file it read: when somebody has changed the
-file since, the save is refused and the AI reads the station again, as a
-person does on the page.
+An AI saves a station with the stamp of the file it read: when somebody has
+changed the file since, the save is refused and the AI reads the station again,
+as a person does on the page.
 
 ## What the audit log shows
 

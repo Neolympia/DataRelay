@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using DataRelay.Contracts;
 using DataRelay.Engine.Configuration;
@@ -14,14 +15,16 @@ namespace DataRelay.WebStudio.Stations;
 
 // Every change to a plant's configuration goes through here, the way a PLC's
 // engineering tool works: saving writes the file and nothing else (offline),
-// applying hands a sound file to the engine (online) and keeps it as what the
-// next start runs, and StationOverview compares the two before anyone applies
-// anything. Keeping it in one place is also what lets the audit log hear about
-// every change from a single spot: each is recorded before it is made, with
-// what it changes, and not made if it cannot be.
+// applying hands a sound file to the engine (online), keeps it as what the
+// next start runs and as a new version of the station, and StationOverview
+// compares the two before anyone applies anything. Keeping it in one place is
+// also what lets the audit log hear about every change from a single spot:
+// each is recorded before it is made, with what it changes, and not made if it
+// cannot be.
 public sealed class StationEditor(
     StationFolder folder,
     OnlineFolder kept,
+    VersionFolder versions,
     OnlineStations online,
     StationSupervisor supervisor,
     ISecretResolver secrets,
@@ -217,7 +220,17 @@ public sealed class StationEditor(
             ct);
     }
 
-    public async Task<EditOutcome> ApplyAsync(string id, AuditActor by, string? reason, CancellationToken ct)
+    public Task<EditOutcome> ApplyAsync(string id, AuditActor by, string? reason, CancellationToken ct) =>
+        PutOnlineAsync(id, null, by, reason, ct);
+
+    // Going back to a version is applying it, with the checks of any other
+    // text, and makes a new version. The saved file is left as it is: it may
+    // hold somebody's work half done.
+    public Task<EditOutcome> ApplyVersionAsync(string id, int number, AuditActor by, string? reason, CancellationToken ct) =>
+        PutOnlineAsync(id, number, by, reason, ct);
+
+    // from is the version to go back to, null for the saved file.
+    private async Task<EditOutcome> PutOnlineAsync(string id, int? from, AuditActor by, string? reason, CancellationToken ct)
     {
         if (Unfounded(id, reason) is { } refused)
         {
@@ -227,7 +240,7 @@ public sealed class StationEditor(
         return await OneAtATimeAsync(
             async () =>
             {
-                ApplyCheck check = await CheckApplyAsync(id, ct);
+                ApplyCheck check = await CheckApplyAsync(id, from, ct);
                 if (check is not ApplyCheck.Ready ready)
                 {
                     return ((ApplyCheck.Refused)check).Outcome;
@@ -238,14 +251,33 @@ public sealed class StationEditor(
                 // worse than one replaced a moment after nobody was watching.
                 Station station = ready.Station;
                 OnlineStation? previous = online.ById(id);
+                int number = versions.NextOf(id);
+                string because = ChangeReason.Given(reason)!;
                 await audit.RecordAsync(
-                    new AuditRecord(AuditAction.StationApplied, by, id, ChangeReason.Given(reason), Differences(previous?.Json, ready.Text), ready.Detail),
-                    async () =>
+                    new AuditRecord(
+                        from is null ? AuditAction.StationApplied : AuditAction.StationVersionApplied,
+                        by,
+                        id,
+                        because,
+                        Differences(previous?.Json, ready.Text),
+                        Detail(station.Name, number, from, ready.Unchecked)),
+                    async entry =>
                     {
-                        // Before the engine hears of it: a disk that refuses
-                        // the file leaves what runs as it was, rather than
-                        // something the next start would not run.
-                        kept.Keep(id, station.Name, ready.Text);
+                        // Both before the engine hears of it: a disk that
+                        // refuses either file leaves what runs as it was,
+                        // rather than something the next start would not run,
+                        // or that nobody could come back to.
+                        versions.Write(id, number, new StationVersion(new VersionOrigin(entry.Time, by.Name, because, from), ready.Text));
+                        try
+                        {
+                            kept.Keep(id, station.Name, ready.Text);
+                        }
+                        catch
+                        {
+                            versions.Withdraw(id, number);
+                            throw;
+                        }
+
                         if (previous is not null && !previous.Name.Equals(station.Name, StringComparison.OrdinalIgnoreCase))
                         {
                             await supervisor.RemoveAsync(previous.Name, CancellationToken.None);
@@ -259,7 +291,7 @@ public sealed class StationEditor(
                         online.Set(new OnlineStation(station.Name, id, ready.Text));
                     },
                     ct);
-                return EditOutcome.Done() with { Warnings = ready.Warnings };
+                return EditOutcome.Done() with { Warnings = ready.Warnings, Version = number };
             },
             ct);
     }
@@ -297,18 +329,34 @@ public sealed class StationEditor(
             ct);
     }
 
-    // Whether the file can go online now: it opens and is valid, its name is
-    // free among the files and the running stations, its credential is there
-    // and its procedures match what the database says of them. Called with
-    // the changes held, so nothing moves between the check and the change.
-    private async Task<ApplyCheck> CheckApplyAsync(string id, CancellationToken ct)
+    private static string Detail(string name, int number, int? from, string? notChecked)
     {
-        string? text = await folder.ReadAsync(id, ct);
-        if (text is null)
+        string version = from is null
+            ? string.Create(CultureInfo.InvariantCulture, $"{name}; version {number}")
+            : string.Create(CultureInfo.InvariantCulture, $"{name}; version {number}, from version {from}");
+        return notChecked is null ? version : $"{version}; {notChecked}";
+    }
+
+    // Whether the saved file, or the version named, can go online now. Called
+    // with the changes held, so nothing moves between the check and the change.
+    private async Task<ApplyCheck> CheckApplyAsync(string id, int? from, CancellationToken ct)
+    {
+        if (from is { } number)
         {
-            return new ApplyCheck.Refused(folder.Holds(id) ? EditRefusals.Unreadable(id) : EditRefusals.NoFile(id));
+            (SealedState state, StationVersion? version) = versions.Open(id, number);
+            return version is null ? new ApplyCheck.Refused(EditRefusals.ForVersion(id, number, state)) : await CheckTextAsync(id, version.Text, ct);
         }
 
+        return await folder.ReadAsync(id, ct) is { } text
+            ? await CheckTextAsync(id, text, ct)
+            : new ApplyCheck.Refused(folder.Holds(id) ? EditRefusals.Unreadable(id) : EditRefusals.NoFile(id));
+    }
+
+    // The text is valid, its name is free among the files and the running
+    // stations, its credential is there and its procedures match what the
+    // database says of them.
+    private async Task<ApplyCheck> CheckTextAsync(string id, string text, CancellationToken ct)
+    {
         StationParseResult parsed = StationFile.Parse(text, catalog);
         List<ConfigurationError> errors = [.. parsed.Errors, .. StationChecks.Clashes(id, StationReader.NameIn(text), await _checks.NamesAsync(ct))];
         if (errors.Count > 0 || !parsed.Succeeded)
@@ -342,12 +390,12 @@ public sealed class StationEditor(
         // The log keeps which procedures went online unchecked, so a
         // failing run later can be traced to a check that never happened.
         string provider = station.Database.Provider.Title;
-        string detail = checkedOut.Unchecked.Count == 0
-            ? station.Name
+        string? notChecked = checkedOut.Unchecked.Count == 0
+            ? null
             : checkedOut.Offered
-                ? $"{station.Name}; not checked against {provider}, which did not answer: {string.Join(", ", checkedOut.Unchecked)}"
-                : $"{station.Name}; not checked, {provider} offers no signatures: {string.Join(", ", checkedOut.Unchecked)}";
-        return new ApplyCheck.Ready(station, text, detail, checkedOut.Warnings);
+                ? $"not checked against {provider}, which did not answer: {string.Join(", ", checkedOut.Unchecked)}"
+                : $"not checked, {provider} offers no signatures: {string.Join(", ", checkedOut.Unchecked)}";
+        return new ApplyCheck.Ready(station, text, notChecked, checkedOut.Warnings);
     }
 
     private EditOutcome? CannotSeal() => folder.CanSave ? null : EditRefusals.CannotSeal;
@@ -359,8 +407,8 @@ public sealed class StationEditor(
     }
 
     // What the check before applying decides: the outcome that refuses, or
-    // the station ready with its text, the detail for the log and the
-    // warnings that did not stop it.
+    // the station ready with its text, what the log says of procedures that
+    // went unchecked (null for none) and the warnings that did not stop it.
     private abstract record ApplyCheck
     {
         private ApplyCheck()
@@ -369,6 +417,6 @@ public sealed class StationEditor(
 
         public sealed record Refused(EditOutcome Outcome) : ApplyCheck;
 
-        public sealed record Ready(Station Station, string Text, string Detail, IReadOnlyList<ConfigurationError> Warnings) : ApplyCheck;
+        public sealed record Ready(Station Station, string Text, string? Unchecked, IReadOnlyList<ConfigurationError> Warnings) : ApplyCheck;
     }
 }

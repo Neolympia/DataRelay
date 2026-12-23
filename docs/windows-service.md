@@ -262,9 +262,9 @@ The data key itself never goes in. A snapshot therefore opens only where that
 key does: on the computer that took it, or on one where the key was put back
 from a key copy. Whoever finds the file alone holds nothing readable.
 
-It does not hold the audit log, whose chain a restore would take back in time;
-the sessions and sign-in lockouts, which a restore would reopen or lift; a
-certificate given with `DATARELAY_HTTPS_CERT`.
+It does not hold the audit log nor the stations' versions, which a restore would
+take back in time; the sessions and sign-in lockouts, which a restore would
+reopen or lift; a certificate given with `DATARELAY_HTTPS_CERT`.
 
 A maintenance technician and every role above can take one, and so can an
 operator given the [permission](access-and-audit.md#roles-and-permissions).
@@ -512,8 +512,8 @@ Whoever was signed in signs in again.
 Without the old data folder, a snapshot and the key copy holding the key it
 was taken under bring back the stations, credentials and accounts, where the
 audit log is copied, and DataRelay's own HTTPS and OPC UA certificates, so
-the PLCs keep trusting it. The audit log itself is not in the snapshot: it
-starts again on the new computer.
+the PLCs keep trusting it. The audit log itself and the stations' versions are
+not in the snapshot: they start again on the new computer.
 
 1. On the old computer, open **Backup** and take a snapshot and a key copy if
    the page says either is due. A key copy made before a start over holds

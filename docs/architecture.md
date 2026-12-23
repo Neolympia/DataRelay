@@ -49,8 +49,10 @@ The borders between them are held by `DataRelay.Architecture.Tests`.
 In the studio, `StationEditor` is the only place a station changes, as in a
 PLC's engineering tool: **save** writes the file (offline), **apply** hands a
 sound file to the engine (online) and keeps it as what the next start runs
-(`OnlineFolder`): on the disk before the engine hears of it, so what runs is
-never something a restart would lose. Every change is written to the audit log
+(`OnlineFolder`) and as a new version of the station (`VersionFolder`): both on
+the disk before the engine hears of it, so what runs is never something a
+restart would lose or nobody could come back to. Going back to a version takes
+the same way, with the same checks. Every change is written to the audit log
 before it is made, and is not made if it cannot be written.
 
 ## A station at work
@@ -100,10 +102,11 @@ Two rules decide what happens when things overlap or fail:
 
 ## What is kept, and the data key
 
-What DataRelay keeps - stations, credentials, accounts and sessions, the
-audit log, the dictionary of the log aliases - is sealed with one data key
-(`DataSeal`, AES-GCM), each file tied to a purpose so it can be neither
-changed nor made to read as another one. The data key itself is protected by the system:
+What DataRelay keeps - stations and their versions, credentials, accounts and
+sessions, the audit log, the dictionary of the log aliases - is sealed with one
+data key (`DataSeal`, AES-GCM), each file tied to a purpose so it can be
+neither changed nor made to read as another one. The data key itself is
+protected by the system:
 
 - on Windows, DPAPI for the account DataRelay runs as (`DpapiKeyKeeper`);
 - on Linux, a key made at installation and handed over at each start by

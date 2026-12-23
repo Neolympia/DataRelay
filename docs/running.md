@@ -20,6 +20,10 @@ and do whatever the page does ([docs/command-line.md](command-line.md)):
   exact text it was applied with, until it is taken offline. It is all a start
   runs, so after a restart or a power failure the plant runs what ran before,
   whatever was saved since. A file copied there by hand does not open;
+- `versions/` in the data folder holds every text a station was ever applied
+  with, one file each, named by the station's id and the version's number. Like
+  the audit trail it only grows, DataRelay deletes none, and it is not in a
+  snapshot: a copy of the data folder keeps both;
 - a station gets there from the page, or from a JSON file with
   `DataRelay stations import <file | folder>`, signed in with an account that
   may edit the configuration: each file is saved as the page saves a station,
@@ -94,7 +98,7 @@ and does not start.
 
 | Variable | What it sets |
 | --- | --- |
-| `DATARELAY_DATA` | The data folder: accounts, keys, credentials, sign-in locks, closed sessions, the audit log, the HTTPS certificate, and in `protocols/` a folder for each protocol. By default `~/.local/share/DataRelay` on Linux and `%LocalAppData%\DataRelay` on Windows |
+| `DATARELAY_DATA` | The data folder: accounts, keys, credentials, sign-in locks, closed sessions, the audit log, the stations' versions, the HTTPS certificate, and in `protocols/` a folder for each protocol. By default `~/.local/share/DataRelay` on Linux and `%LocalAppData%\DataRelay` on Windows |
 | `DATARELAY_CONFIG` | The stations' folder; by default `stations/` in the data folder |
 | `DATARELAY_PORT` | The local port for plain HTTP, 5100 by default |
 | `DATARELAY_LISTEN` | Where to listen on the network, HTTPS only; nothing opens without it |

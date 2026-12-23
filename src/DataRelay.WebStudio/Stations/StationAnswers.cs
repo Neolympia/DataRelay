@@ -104,6 +104,12 @@ public static class StationAnswers
         return new { stations = await overview.ListAsync(ct) };
     }
 
+    public static Reply Versions(StationVersions versions, string id)
+    {
+        ArgumentNullException.ThrowIfNull(versions);
+        return Reply.OkOrNotFound(versions.ListOf(id) is { } list ? new { versions = list } : null);
+    }
+
     public static async Task<object> PlcsAsync(PlcBrowsing browsing, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(browsing);
@@ -198,7 +204,7 @@ public static class StationAnswers
             _ => StatusCodes.Status500InternalServerError
         };
 
-        return Reply.Answer(new { id = outcome.Id, stamp = outcome.Stamp, errors = outcome.Errors, warnings = outcome.Warnings }, status);
+        return Reply.Answer(new { id = outcome.Id, stamp = outcome.Stamp, version = outcome.Version, errors = outcome.Errors, warnings = outcome.Warnings }, status);
     }
 
     private static Reply Refuse(BrowseStatus status, string? detail)

@@ -28,6 +28,9 @@ public sealed record EditOutcome(EditStatus Status, IReadOnlyList<ConfigurationE
     // The stamp of the file the change wrote, for the next save to name.
     public string? Stamp { get; init; }
 
+    // The number of the version the change put to work, null for one that put none.
+    public int? Version { get; init; }
+
     public static EditOutcome Done(IReadOnlyList<ConfigurationError>? errors = null) => new(EditStatus.Done, errors ?? []);
 
     public static EditOutcome Of(

@@ -17,6 +17,7 @@ namespace DataRelay.WebStudio.Mcp;
 public static class StationTools
 {
     private const string StationId = "The station's id, as list_stations gives it.";
+    private const string VersionNumber = "The version's number, as list_station_versions gives it.";
 
     [McpServerTool(Name = "read_configuration", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("Where the station files are read from, and the files that could not run when DataRelay started, each with the field and the reason.")]
@@ -50,6 +51,33 @@ public static class StationTools
     {
         ArgumentNullException.ThrowIfNull(overview);
         return ToolReply.Of(Reply.OkOrNotFound(await overview.CompareAsync(id, ct)));
+    }
+
+    [McpServerTool(Name = "list_station_versions", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Every version of a station, the newest first: one for each time it was applied, with its number, who applied it, when, why and the version it was made from when somebody went back to one (origin, null when the version's file will not open), and whether it is the one running (online). A deleted station keeps its versions.")]
+    [Authorize(Policy = nameof(Capability.ViewConfiguration))]
+    [Mirrors("GET", "/api/stations/{id}/versions")]
+    public static CallToolResult ListStationVersions([Description(StationId)] string id, StationVersions versions) =>
+        ToolReply.Of(StationAnswers.Versions(versions, id));
+
+    [McpServerTool(Name = "read_station_version", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("One version of a station: the exact text it was applied with, as JSON, with who applied it, when and why.")]
+    [Authorize(Policy = nameof(Capability.ViewConfiguration))]
+    [Mirrors("GET", "/api/stations/{id}/versions/{number}")]
+    public static CallToolResult ReadStationVersion([Description(StationId)] string id, [Description(VersionNumber)] int number, StationVersions versions)
+    {
+        ArgumentNullException.ThrowIfNull(versions);
+        return ToolReply.Of(versions.Read(id, number));
+    }
+
+    [McpServerTool(Name = "compare_station_version", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("What differs between a version of a station and what runs (online), which is what going back to it would change, and between the version and the saved file (offline); null for a side there is not.")]
+    [Authorize(Policy = nameof(Capability.ViewConfiguration))]
+    [Mirrors("GET", "/api/stations/{id}/versions/{number}/compare")]
+    public static async Task<CallToolResult> CompareStationVersion([Description(StationId)] string id, [Description(VersionNumber)] int number, StationVersions versions, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(versions);
+        return ToolReply.Of(await versions.CompareAsync(id, number, ct));
     }
 
     [McpServerTool(Name = "read_catalog", ReadOnly = true, Idempotent = true, OpenWorld = false)]

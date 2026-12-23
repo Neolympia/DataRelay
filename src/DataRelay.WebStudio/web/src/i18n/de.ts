@@ -783,6 +783,7 @@ const de: Messages = {
   "config.edit.reasonRequired": "Geben Sie den Grund an, in höchstens {max} Zeichen: Das Audit-Log speichert ihn mit der Änderung.",
   "config.edit.cannotSeal": "Der Datenschlüssel lässt sich hier nicht öffnen, oder dieser Computer hat keinen: Es kann nichts gespeichert werden.",
   "config.edit.noFile": "{file} existiert nicht.",
+  "config.edit.noVersion": "Die Station '{id}' hat keine Version {number}.",
   "config.edit.credentialSpellings":
     "'{credential}' und '{spelt}' in {file} sind dieselben Anmeldedaten, da Namen nicht nach Groß- und Kleinschreibung unterschieden werden; schreiben Sie sie gleich.",
   "config.signature.notFound":
@@ -914,6 +915,7 @@ const de: Messages = {
   "audit.action.StationDeleted": "Station gelöscht",
   "audit.action.StationApplied": "Station übernommen",
   "audit.action.StationTakenOffline": "Station offline geschaltet",
+  "audit.action.StationVersionApplied": "Station auf eine Version zurückgesetzt",
   "audit.action.AccountCreated": "Konto angelegt",
   "audit.action.AccountRemoved": "Konto entfernt",
   "audit.action.RolesChanged": "Rollen geändert",

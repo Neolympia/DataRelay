@@ -33,10 +33,10 @@ public static class StationsCommand
     public static RouteCommand Make(CommandKit kit)
     {
         ArgumentNullException.ThrowIfNull(kit);
-        return new RouteCommand("stations", "List the stations, show or compare one, save a new one as a draft, import station files, apply or delete one, read a procedure's signature, have one try to reach its PLC again now, take a station offline, or search for devices to make one for.")
+        return new RouteCommand("stations", "List the stations, show or compare one, save a new one as a draft, import station files, apply or delete one, list its versions and go back to one, read a procedure's signature, have one try to reach its PLC again now, take a station offline, or search for devices to make one for.")
         {
             kit.Reads("list", "List the stations: each saved file, whether it runs and whether what runs differs from it.", Path, answer => string.Concat(answer.GetProperty("stations").EnumerateArray().Select(Line))),
-            Show(kit), Compare(kit), Signature(kit), New(kit), Import(kit), Apply(kit), Delete(kit), Retry(kit), TakeOffline(kit), SearchCommand.Make(kit)
+            Show(kit), Compare(kit), Signature(kit), New(kit), Import(kit), Apply(kit), VersionsCommand.Make(kit), Delete(kit), Retry(kit), TakeOffline(kit), SearchCommand.Make(kit)
         };
     }
 
@@ -324,22 +324,37 @@ public static class StationsCommand
     }
 
     // A change to what runs, or the end of a file, carries the reason the
-    // audit log keeps; whether one is needed is the route's to say.
-    private static RouteCommand Change(CommandKit kit, string name, string description, string route, Argument<string> station, string outcome)
+    // audit log keeps; whether one is needed is the route's to say. version is
+    // for a route that takes one after the station.
+    internal static RouteCommand Change(CommandKit kit, string name, string description, string route, Argument<string> station, string outcome, Argument<int>? version = null)
     {
         var reason = new Option<string>("--reason") { Description = "Why, for the audit log." };
         RouteCommand command = kit.Answers(kit.SignsIn(new RouteCommand(name, description, $"POST {route}") { station, reason }));
+        if (version is not null)
+        {
+            command.Arguments.Add(version);
+        }
+
         kit.Runs(command, async (parsed, cancel) =>
         {
             await using StudioClient client = await kit.SignedInAsync(parsed, cancel);
             string named = parsed.GetValue(station)!;
-            string answer = await client.PostAsync(StudioClient.PathOf(route, named), new ChangeReason(parsed.GetValue(reason)), cancel);
-            await kit.WriteAsync(parsed, answer, done => $"{named} {outcome}.{Environment.NewLine}{Problems(done)}");
+            string path = version is null
+                ? StudioClient.PathOf(route, named)
+                : StudioClient.PathOf(route, named, parsed.GetValue(version).ToString(CultureInfo.InvariantCulture));
+            string answer = await client.PostAsync(path, new ChangeReason(parsed.GetValue(reason)), cancel);
+            await kit.WriteAsync(parsed, answer, done => $"{named} {outcome}{AsVersion(done)}.{Environment.NewLine}{Problems(done)}");
         });
         return command;
     }
 
-    private static Argument<string> IdArgument() => new("id") { Description = "The station's id, as DataRelay stations list shows it." };
+    // The number a change that put a station to work gave it.
+    private static string AsVersion(JsonElement done) =>
+        done.TryGetProperty("version", out JsonElement version) && version.ValueKind == JsonValueKind.Number
+            ? string.Create(CultureInfo.InvariantCulture, $" as version {version.GetInt32()}")
+            : string.Empty;
+
+    internal static Argument<string> IdArgument() => new("id") { Description = "The station's id, as DataRelay stations list shows it." };
 
     // A change's problems and warnings, one a line, below what was done.
     private static string Problems(JsonElement answer)

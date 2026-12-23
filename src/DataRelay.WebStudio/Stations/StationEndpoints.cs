@@ -32,6 +32,16 @@ public static class StationEndpoints
             Reply.OkOrNotFound(await overview.CompareAsync(id, ct)).ToResult())
             .Requires(Capability.ViewConfiguration);
 
+        app.MapGet("/api/stations/{id}/versions", (string id, StationVersions versions) => StationAnswers.Versions(versions, id).ToResult())
+            .Requires(Capability.ViewConfiguration);
+
+        app.MapGet("/api/stations/{id}/versions/{number}", (string id, int number, StationVersions versions) => versions.Read(id, number).ToResult())
+            .Requires(Capability.ViewConfiguration);
+
+        app.MapGet("/api/stations/{id}/versions/{number}/compare", async (string id, int number, StationVersions versions, CancellationToken ct) =>
+            (await versions.CompareAsync(id, number, ct)).ToResult())
+            .Requires(Capability.ViewConfiguration);
+
         // To every account signed in, whatever it may do: the catalog tells
         // the product compiled in, not this installation, and every part of
         // the page names the pieces by it, the audit log and the certificates
@@ -82,6 +92,9 @@ public static class StationEndpoints
         // editor and is told a reason is missing, rather than failing to bind.
         app.MapPost("/api/stations/{id}/apply", async (string id, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
             StationAnswers.Edit(await editor.ApplyAsync(id, AuditActor.Of(context), body?.Reason, ct)).ToResult()).Requires(Capability.ApplyConfiguration);
+
+        app.MapPost("/api/stations/{id}/versions/{number}/apply", async (string id, int number, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
+            StationAnswers.Edit(await editor.ApplyVersionAsync(id, number, AuditActor.Of(context), body?.Reason, ct)).ToResult()).Requires(Capability.ApplyConfiguration);
 
         // A string's declared length, found by writes the PLC refuses: they
         // reach the plant, so the request asks also for the right to operate

@@ -86,7 +86,7 @@ administrators and the system can read it.
 | `keys` | Makes a service account's API key, shown or written once, or revokes one |
 | `password` | Changes one's own password |
 | `key-passwords` | Turns the key passwords on or off |
-| `stations` | Lists, shows, compares, imports, applies, deletes or takes offline a station; saves a new one as a draft; has one waiting for its PLC try again now; reads a procedure's signature; searches for devices to make one for |
+| `stations` | Lists, shows, compares, imports, applies, deletes or takes offline a station; lists its versions and goes back to one; saves a new one as a draft; has one waiting for its PLC try again now; reads a procedure's signature; searches for devices to make one for |
 | `credentials` | Lists the databases' credentials, says whether their databases answer, checks one now, sets one, asked without echo, or removes one |
 | `certificates` | Lists the PLCs' certificates and DataRelay's own; trusts, distrusts or discards a PLC's |
 | `plcs` | Lists the PLCs, browses one's tags, finds a text's declared length |
@@ -114,6 +114,17 @@ code is 1 when the search did not go through everything.
 five minutes; `stations search stop` stops it. They need the integrator's role
 or a higher one, and the audit log records each search begun, with the networks
 and ranges it goes through.
+
+### Going back to a version
+
+`DataRelay stations versions list <id>` writes a station's versions, the newest
+first, each with when it was applied, by whom and why; the one that runs is
+marked `online`. `stations versions compare <id> <number>` says where one
+differs from what runs and from the saved file, and `stations versions show`
+writes its text. `DataRelay stations versions apply <id> <number> --reason "…"`
+goes back to it: the station runs from that text, as a new version, and its
+saved file stays as it is. That needs the integrator's role or a higher one;
+the others need only the observer's.
 
 ### The audit log
 

@@ -218,6 +218,37 @@ public sealed class StationCommandsTest : IDisposable
         Assert.False(File.Exists(Path.Combine(host.Stations, "line1.sealed")));
     }
 
+    // A station's versions are listed with when, by whom and why, the one that
+    // runs marked; one is shown, compared with both sides and gone back to
+    // with a reason, and the answers give the number applying made; a number
+    // it does not have is refused with the route's words. Risk: with the page
+    // out of reach at night, no way back to what worked before.
+    [Fact]
+    public async Task AStation_GoesBackToAVersion()
+    {
+        await using StudioHost host = await IntegratorAsync();
+        Run applied = await ImportAndApplyAsync(host);
+        host.SealStation("line1", StationFile.Json("Line1 renamed"));
+        await RunAsync(host, ["stations", "apply", "line1", "--reason", "new name", "--account", Integrator], Password);
+        Run compared = await RunAsync(host, ["stations", "versions", "compare", "line1", "1", "--account", Integrator], Password);
+        Run shown = await RunAsync(host, ["stations", "versions", "show", "line1", "1", "--account", Integrator], Password);
+        Run back = await RunAsync(host, ["stations", "versions", "apply", "line1", "1", "--reason", "scrap", "--account", Integrator], Password);
+        Run listed = await RunAsync(host, ["stations", "versions", "list", "line1", "--account", Integrator], Password);
+        Run nowhere = await RunAsync(host, ["stations", "versions", "apply", "line1", "9", "--reason", "scrap", "--account", Integrator], Password);
+
+        Assert.Contains("line1 is applied as version 1.", applied.Out, StringComparison.Ordinal);
+        Assert.Contains($"    version: \"Line1\"{Environment.NewLine}    online:  \"Line1 renamed\"", compared.Out, StringComparison.Ordinal);
+        Assert.Contains("    offline: \"Line1 renamed\"", compared.Out, StringComparison.Ordinal);
+        Assert.Contains("\"Line1\"", shown.Out, StringComparison.Ordinal);
+        Assert.Contains("line1 is applied as version 3.", back.Out, StringComparison.Ordinal);
+        string[] lines = listed.Out.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        Assert.Matches("^3  .*  Ivo  scrap  from version 1  online$", lines[0]);
+        Assert.Matches("^2  .*  Ivo  new name$", lines[1]);
+        Assert.Matches("^1  .*  Ivo  commissioning$", lines[2]);
+        Assert.Equal(ExitCode.Declined, nowhere.Exit);
+        Assert.Contains("has no version 9", nowhere.Error, StringComparison.Ordinal);
+    }
+
     // A running station is asked from the terminal to try to reach its PLC
     // again now, by whoever operates the stations, with no reason asked; a
     // name nothing runs under is refused. Risk: a station waiting out its

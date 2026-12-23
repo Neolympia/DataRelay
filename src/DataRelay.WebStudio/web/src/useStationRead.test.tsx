@@ -7,7 +7,7 @@ const fileOf = (stamp: string) => ({ id: "press-4", offline: JSON.stringify({ na
 
 const changedMeanwhile = { errors: [{ path: "$", code: "config.edit.changedMeanwhile", message: "Changed." }] };
 
-// The studio holding one file, as versions of it: what a read answers is
+// The studio holding one file, told by its stamp: what a read answers is
 // what somebody saved last, and a save made from another one is refused.
 function studio(first: string) {
   const held = { stamp: first };
@@ -36,9 +36,10 @@ describe("useStationRead", () => {
   // Rule: while an editor is open, a file somebody else saved is not taken in
   // its place, and the editor's save is made from the file it was opened on,
   // so the studio refuses it; once the editor closes the file is read again
-  // and can be changed. Risk: the stamp of the other person's file slipped under a
-  // draft made from the older one, whose save would then pass and undo their
-  // work, or a station nobody can save until the page is reloaded.
+  // and can be changed. Risk: the stamp of the other person's file
+  // slipped under a draft made from the older one, whose save would then pass
+  // and undo their work, or a station nobody can save until the page is
+  // reloaded.
   it("keeps the file an editor was opened on, and reads it again once it closes", async () => {
     const { held, reads } = studio("v1");
     const { result, rerender } = opened(true);

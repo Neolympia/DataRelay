@@ -295,10 +295,11 @@ to another machine, make the key of section 5 there, then choose **Restore a
 snapshot** at the first start, with the old installation's snapshot and key
 copy.
 
-A copy of the folder is still how you keep the audit log, which the snapshot
-does not hold: guard it as carefully as the folder itself, since it records who did what. The audit log
-is encrypted with the data key, so it reads only with that key; the copy on a
-syslog server (see [the audit trail](access-and-audit.md#a-copy-on-another-machine)) reads anywhere.
+A copy of the folder is still how you keep the audit log and the stations'
+versions, which the snapshot does not hold: guard it as carefully as the folder
+itself, since it records who did what. Both are encrypted with the data key, so
+they read only with that key; the copy of the audit log on a syslog server (see
+[the audit trail](access-and-audit.md#a-copy-on-another-machine)) reads anywhere.
 
 The keys that sign the studio's sessions are encrypted with the data key, and
 the private keys of the certificates DataRelay makes for itself are kept under

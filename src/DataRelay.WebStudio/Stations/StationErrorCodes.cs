@@ -19,6 +19,7 @@ public static class StationErrorCodes
     public const string IdInvalid = "config.edit.idInvalid";
     public const string ReasonRequired = "config.edit.reasonRequired";
     public const string NoFile = "config.edit.noFile";
+    public const string NoVersion = "config.edit.noVersion";
     public const string CannotSeal = "config.edit.cannotSeal";
     public const string CredentialSpellings = "config.edit.credentialSpellings";
     public const string SignatureNotFound = "config.signature.notFound";

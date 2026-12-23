@@ -41,6 +41,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         _editor = new StationEditor(
             folder,
             TestStationFolder.OnlineIn(_directory),
+            TestStationFolder.VersionsIn(_directory),
             online,
             _supervisor,
             new OneSecret(TestStation.Credential),
@@ -288,7 +289,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.Equal("Transactions[0].Steps[1].Execute.ProcedureName", Assert.Single(outcome.Warnings).Path);
         Assert.NotNull(_supervisor.Find("Linea1"));
         AuditEntry applied = Assert.Single(await _audit.FindAsync(new AuditQuery(), Ct), entry => entry.Action == AuditAction.StationApplied);
-        Assert.Equal($"Linea1; not checked against {TestCatalog.Provider.Title}, which did not answer: {TestStation.Procedure}", applied.Detail);
+        Assert.Equal($"Linea1; version 1; not checked against {TestCatalog.Provider.Title}, which did not answer: {TestStation.Procedure}", applied.Detail);
     }
 
     // A provider that cannot tell a procedure's parameters does not stop a
@@ -308,7 +309,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.Equal(EditStatus.Done, outcome.Status);
         Assert.Empty(outcome.Warnings);
         AuditEntry applied = Assert.Single(await _audit.FindAsync(new AuditQuery(), Ct), entry => entry.Action == AuditAction.StationApplied);
-        Assert.Equal($"Linea1; not checked, {TestCatalog.Provider.Title} offers no signatures: {TestStation.Procedure}", applied.Detail);
+        Assert.Equal($"Linea1; version 1; not checked, {TestCatalog.Provider.Title} offers no signatures: {TestStation.Procedure}", applied.Detail);
     }
 
     // A station refused for one error of a signature still carries the
@@ -363,6 +364,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         using var editor = new StationEditor(
             TestStationFolder.In(_directory),
             TestStationFolder.OnlineIn(_directory),
+            TestStationFolder.VersionsIn(_directory),
             new OnlineStations(new Dictionary<string, StationSource>()),
             _supervisor,
             new OneSecret(TestStation.Credential, "Other"),
@@ -496,8 +498,9 @@ public sealed class StationEditorTest : IAsyncDisposable
     }
 
     // What an auditor needs from each change: who, why, and field by field
-    // what it did to the station that runs; a new station's transactions
-    // each by name, as one added later is.
+    // what it did to the station that runs, with the number of the version
+    // applying made; a new station's transactions each by name, as one added
+    // later is.
     [Fact]
     public async Task EveryChange_IsRecordedWithWhoWhyAndWhat()
     {
@@ -520,7 +523,7 @@ public sealed class StationEditorTest : IAsyncDisposable
 
         AuditEntry reapplied = entries[3];
         Assert.Equal("PLC moved to the new cabinet", reapplied.Reason);
-        Assert.Equal("Linea1", reapplied.Detail);
+        Assert.Equal("Linea1; version 2", reapplied.Detail);
         Assert.Equal(
             new AuditChange(TestStation.HostPath, $"\"{TestProtocol.Completed("plc")}\"", $"\"{TestProtocol.Completed("10.0.0.5")}\""),
             Assert.Single(reapplied.Changes!));
@@ -557,7 +560,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         using var audit = new AuditLog(blocked, TestSeal.In(_directory), TimeProvider.System);
         var online = new OnlineStations(new Dictionary<string, StationSource>());
         online.Set(new OnlineStation("Linea1", "line1", StationConfigJson.Serialize(TestStation.Config())));
-        using var editor = new StationEditor(TestStationFolder.In(_directory), TestStationFolder.OnlineIn(_directory), online, _supervisor, new OneSecret(TestStation.Credential), new SignatureCheck(), audit, Matching, new LogAliases());
+        using var editor = new StationEditor(TestStationFolder.In(_directory), TestStationFolder.OnlineIn(_directory), TestStationFolder.VersionsIn(_directory), online, _supervisor, new OneSecret(TestStation.Credential), new SignatureCheck(), audit, Matching, new LogAliases());
         byte[] before = File.ReadAllBytes(Path.Combine(_directory, "line1.sealed"));
         using JsonDocument changed = JsonDocument.Parse(StationConfigJson.Serialize(TestStation.Config("Linea1Bis")));
 
@@ -615,8 +618,9 @@ public sealed class StationEditorTest : IAsyncDisposable
     }
 
     // Applying a station whose text cannot be kept for the next start changes
-    // nothing that runs, and the log says the change failed. Risk: a full disk
-    // leaving on the plant something the next start would not run.
+    // nothing that runs, leaves no version behind, and the log says the change
+    // failed. Risk: a full disk leaving on the plant something the next start
+    // would not run, or among the versions one that never ran.
     [Fact]
     public async Task Apply_WhenItCannotBeKeptForTheNextStart_LeavesWhatRuns()
     {
@@ -627,6 +631,7 @@ public sealed class StationEditorTest : IAsyncDisposable
 
         Assert.Empty(_supervisor.Stations);
         Assert.Null(Assert.Single(await _overview.ListAsync(Ct)).Online);
+        Assert.Empty(TestStationFolder.VersionsIn(_directory).AllOf("line1"));
         Assert.Contains(await _audit.FindAsync(new AuditQuery(), Ct), entry => entry.Action == AuditAction.ChangeFailed);
     }
 
@@ -961,6 +966,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         using var editor = new StationEditor(
             TestStationFolder.In(_directory),
             TestStationFolder.OnlineIn(_directory),
+            TestStationFolder.VersionsIn(_directory),
             new OnlineStations(new Dictionary<string, StationSource>()),
             _supervisor,
             new OneSecret(TestStation.Credential),
@@ -994,6 +1000,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     private StationEditor EditorReading(IProcedureSignatureReader? reader) => new(
         TestStationFolder.In(_directory),
         TestStationFolder.OnlineIn(_directory),
+        TestStationFolder.VersionsIn(_directory),
         new OnlineStations(new Dictionary<string, StationSource>()),
         _supervisor,
         new OneSecret(TestStation.Credential),

@@ -124,7 +124,7 @@ public static class StudioApp
         builder.Services.AddSingleton(audit);
         builder.Services.AddKeyPasswords(startup.Seal, keeper, files.Slots, keyPasswordsFromNetwork);
         builder.Services.AddAuditCopy(dataDirectory, startup.Seal);
-        builder.Services.AddStations();
+        builder.Services.AddStations(dataDirectory);
         builder.Services.AddSearch();
         builder.Services.AddCredentials();
         builder.Services.AddKeyCopy(startup.Seal, files.KeyCopy, dataDirectory);

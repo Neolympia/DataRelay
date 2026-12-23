@@ -8,6 +8,7 @@ using DataRelay.WebStudio.AuditCopy;
 using DataRelay.WebStudio.Hosting;
 using DataRelay.WebStudio.KeyCopy;
 using DataRelay.WebStudio.Snapshot;
+using DataRelay.WebStudio.Stations;
 using DataRelay.WebStudio.Tests.Access;
 using DataRelay.WebStudio.Unlock;
 using Xunit;
@@ -66,7 +67,7 @@ public sealed class KeptFormatsTest : IDisposable
     {
         (string Folder, string Kind)[] expected =
         [
-            ("stations", "station"), (Path.Combine("stations", "online"), "online station"), ("secrets", "credential"), ("", "access"), ("audit-copy", "audit copy"),
+            ("stations", "station"), (Path.Combine("stations", "online"), "online station"), ("versions", "station version"), ("secrets", "credential"), ("", "access"), ("audit-copy", "audit copy"),
             ("snapshot", "snapshot"), ("keys", "session-key"), ("", "log-aliases"),
         ];
         IReadOnlyList<SealedFolder> kept = StudioSeal.KeptIn(Path.Combine(_data, "stations"), Path.Combine(_data, "secrets"), _data, Seal);
@@ -101,6 +102,21 @@ public sealed class KeptFormatsTest : IDisposable
         Assert.Equal("it", mario.Language);
         Assert.True(mario.Still);
         Assert.Equal("MES", users.Authenticate("drk_0a1b_abc")?.User.Name);
+    }
+
+    // A station's version holds its text and how it came to run, in a file
+    // named by the station's id and the version's number. Read otherwise, an
+    // update would hide every version kept before it. One that lacks a part
+    // does not open, rather than give somebody an empty text to apply.
+    [Fact]
+    public void AVersion_IsReadAsItWasKept()
+    {
+        Keep("versions/line1.3.sealed", "DataRelay station version LINE1.3", """{"Origin":{"At":"2026-11-25T08:00:00+00:00","By":"Mario","Reason":"Scrap","From":1},"Text":"{}"}""");
+        Keep("versions/line1.2.sealed", "DataRelay station version LINE1.2", """{"Origin":{"At":"2026-11-25T08:00:00+00:00","By":"Mario","Reason":"Scrap","From":null}}""");
+        var versions = new VersionFolder(_data, Seal);
+
+        Assert.Equal(new StationVersion(new VersionOrigin(At, "Mario", "Scrap", 1), "{}"), versions.Open("line1", 3).Version);
+        Assert.Equal((SealedState.Unreadable, null as StationVersion), versions.Open("line1", 2));
     }
 
     // A credential file holds the provider and the connection. Read

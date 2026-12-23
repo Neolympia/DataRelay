@@ -762,6 +762,7 @@ const ja: Messages = {
   "config.edit.reasonRequired": "理由を {max} 文字以内で入力してください。監査ログには変更と共に理由が保存されます。",
   "config.edit.cannotSeal": "ここではデータ鍵を開けないか、このコンピューターにデータ鍵がありません。何も保存できません。",
   "config.edit.noFile": "{file} はありません。",
+  "config.edit.noVersion": "ステーション '{id}' にバージョン {number} はありません。",
   "config.edit.credentialSpellings":
     "{file} 内の '{credential}' と '{spelt}' は同じ資格情報です。名前は大文字と小文字を区別しないため、同じ表記にしてください。",
   "config.signature.notFound": "ステーションのログインでは、ストアド プロシージャ '{procedure}' が見つかりません。存在しないか、ログインに権限がありません。",
@@ -877,6 +878,7 @@ const ja: Messages = {
   "audit.action.StationDeleted": "ステーション削除",
   "audit.action.StationApplied": "ステーション適用",
   "audit.action.StationTakenOffline": "ステーションのオフライン化",
+  "audit.action.StationVersionApplied": "ステーションを以前のバージョンに戻す",
   "audit.action.AccountCreated": "アカウント作成",
   "audit.action.AccountRemoved": "アカウント削除",
   "audit.action.RolesChanged": "ロール変更",

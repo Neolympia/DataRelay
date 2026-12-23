@@ -115,14 +115,15 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
     // that the log does not hold. When the change then fails, a second entry
     // says so, pointing back at the first; if even that cannot be written,
     // the change's own failure is the one worth reporting.
-    public async Task<T> RecordAsync<T>(AuditRecord record, Func<Task<T>> change, CancellationToken ct)
+    // The change is given the entry, for one that keeps when it was made.
+    public async Task RecordAsync(AuditRecord record, Func<AuditEntry, Task> change, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(change);
 
         AuditEntry entry = await RecordAsync(record, ct);
         try
         {
-            return await change();
+            await change(entry);
         }
         catch (Exception ex)
         {
@@ -143,11 +144,16 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
     {
         ArgumentNullException.ThrowIfNull(change);
 
-        return RecordAsync(record, async () =>
-        {
-            await change();
-            return true;
-        }, ct);
+        return RecordAsync(record, _ => change(), ct);
+    }
+
+    public async Task<T> RecordAsync<T>(AuditRecord record, Func<Task<T>> change, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+
+        T made = default!;
+        await RecordAsync(record, async _ => { made = await change(); }, ct);
+        return made;
     }
 
     // Newest first, each with whether its text still matches its hash, so an

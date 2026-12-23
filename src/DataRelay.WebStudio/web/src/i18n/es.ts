@@ -768,6 +768,7 @@ const es: Messages = {
   "config.edit.reasonRequired": "Indique el motivo, en como máximo {max} caracteres: el registro de auditoría conserva el motivo junto con el cambio.",
   "config.edit.cannotSeal": "No se puede abrir la clave de datos aquí, o este equipo no tiene ninguna: no se puede guardar nada.",
   "config.edit.noFile": "No existe {file}.",
+  "config.edit.noVersion": "La estación '{id}' no tiene la versión {number}.",
   "config.edit.credentialSpellings":
     "'{credential}' y '{spelt}' en {file} son la misma credencial, ya que los nombres no distinguen mayúsculas de minúsculas; escríbalos igual.",
   "config.signature.notFound":
@@ -897,6 +898,7 @@ const es: Messages = {
   "audit.action.StationDeleted": "Estación eliminada",
   "audit.action.StationApplied": "Estación aplicada",
   "audit.action.StationTakenOffline": "Estación puesta fuera de línea",
+  "audit.action.StationVersionApplied": "Estación devuelta a una versión",
   "audit.action.AccountCreated": "Cuenta creada",
   "audit.action.AccountRemoved": "Cuenta eliminada",
   "audit.action.RolesChanged": "Roles modificados",

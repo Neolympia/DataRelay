@@ -32,3 +32,18 @@ public sealed record StationDetail(
     string? Online);
 
 public sealed record StationComparison(IReadOnlyList<ConfigurationDifference> Differences);
+
+// One version in the list. Origin is null for one whose file will not open;
+// Online is whether it is the one that runs.
+public sealed record VersionSummary(int Number, VersionOrigin? Origin, bool Online);
+
+public sealed record VersionDetail(int Number, VersionOrigin Origin, bool Online, string Text);
+
+// Where a version differs from what runs and from the saved file; null for a
+// side there is not, since the station does not run or its file is gone or
+// will not open.
+public sealed record VersionComparison(IReadOnlyList<VersionDifference>? Online, IReadOnlyList<VersionDifference>? Offline);
+
+// Values are written as in ConfigurationDifference; Other is the side the
+// version is compared with.
+public sealed record VersionDifference(string Path, string? Version, string? Other);

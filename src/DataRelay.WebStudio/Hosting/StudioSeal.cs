@@ -6,6 +6,7 @@ using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.AuditCopy;
 using DataRelay.WebStudio.Snapshot;
+using DataRelay.WebStudio.Stations;
 
 namespace DataRelay.WebStudio.Hosting;
 
@@ -25,6 +26,7 @@ public static class StudioSeal
         Path.Combine(dataDirectory, "secrets"),
         AuditLog.DirectoryIn(dataDirectory),
         AuditCopySetup.DirectoryIn(dataDirectory),
+        VersionFolder.DirectoryIn(dataDirectory),
         SnapshotPlace.FolderIn(dataDirectory),
         SessionKeyRing.DirectoryIn(dataDirectory),
     ];
@@ -35,6 +37,7 @@ public static class StudioSeal
     [
         StationFile.SealedIn(configurationPath, seal),
         StationFile.OnlineSealedIn(configurationPath, seal),
+        VersionFolder.SealedIn(dataDirectory, seal),
         SealedSecrets.SealedIn(secretsFolder, seal),
         AccessSetup.FolderIn(dataDirectory, seal),
         AuditCopySetup.FolderIn(dataDirectory, seal),
