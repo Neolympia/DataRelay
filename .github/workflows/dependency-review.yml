@@ -4,6 +4,9 @@ on:
   pull_request:
     branches: [main]
 
+# A job has only the permissions it asks for itself.
+permissions: {}
+
 jobs:
   review:
     # The dependency graph it reads is free only on a public repository.

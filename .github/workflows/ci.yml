@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: [main]
 
+# A job has only the permissions it asks for itself.
+permissions: {}
+
 jobs:
   build:
     runs-on: ubuntu-latest

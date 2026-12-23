@@ -9,6 +9,9 @@ on:
   schedule:
     - cron: "41 3 * * 1"
 
+# A job has only the permissions it asks for itself.
+permissions: {}
+
 jobs:
   analysis:
     # The results are published to the OpenSSF and shown in code scanning,

@@ -9,6 +9,9 @@ on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
 
+# A job has only the permissions it asks for itself.
+permissions: {}
+
 jobs:
   release:
     # Attestations are free only on a public repository.
