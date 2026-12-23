@@ -6,12 +6,13 @@ import { type OpenStation, OpenStationContext } from "./openStation";
 import { OpenTransaction } from "./OpenTransaction";
 import { PageFrame } from "./PageFrame";
 import { PiecesContext, useStationPieces } from "./program/pieces";
-import { settings, type Inside } from "./route";
+import { settings, versions, type Inside } from "./route";
 import type { Changed, Tile } from "./stations";
 import { StationTransactions } from "./StationTransactions";
 import { parseStation, transactionCards, within } from "./transactions";
 import { hint } from "./ui";
 import { useStationRead } from "./useStationRead";
+import { OpenVersions } from "./versions/OpenVersions";
 
 type Props = {
   station: string;
@@ -27,14 +28,16 @@ type Props = {
   onChanged: () => void;
 };
 
-// Inside one station: its transactions, one of them, or its settings, each
-// view taking what it needs of the station from the context given here.
+// Inside one station: its transactions, one of them, its settings or its
+// versions, each view taking what it needs of the station from the context given here.
 // Whoever may read the configuration sees the station as the file has it,
 // what runs included; anybody else sees only what runs. Drawn afresh for
 // each station, so nothing read for one is ever shown, or saved, as another's.
 export function StationPage({ station, tile, loaded, readsFiles, editable, applies, operates, revision, inside, go, onChanged }: Props) {
   const { t } = useI18n();
-  const { detail, comparison, readAfter, reading, changed, save } = useStationRead(station, readsFiles, revision, inside !== null, onChanged);
+  // The versions only show, so they never hold the file as it was opened on.
+  const editing = inside !== null && inside !== versions;
+  const { detail, comparison, readAfter, reading, changed, save } = useStationRead(station, readsFiles, revision, editing, onChanged);
   const [changeWarnings, setChangeWarnings] = useState<Changed["warnings"]>([]);
 
   // Read once per file, so what is worked out from it is kept between renders.
@@ -80,7 +83,15 @@ export function StationPage({ station, tile, loaded, readsFiles, editable, appli
   return (
     <PiecesContext value={pieces}>
       <OpenStationContext value={open}>
-        {inside === settings ? <OpenSettings /> : typeof inside === "string" ? <OpenTransaction transaction={inside} /> : <StationTransactions />}
+        {inside === settings ? (
+          <OpenSettings />
+        ) : inside === versions ? (
+          <OpenVersions />
+        ) : inside !== null ? (
+          <OpenTransaction transaction={inside} />
+        ) : (
+          <StationTransactions />
+        )}
       </OpenStationContext>
     </PiecesContext>
   );

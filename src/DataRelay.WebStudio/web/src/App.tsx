@@ -10,7 +10,7 @@ import { LostKeyScreen } from "./LostKeyScreen";
 import { setStill } from "./motion";
 import { RestartAskedNotice } from "./snapshot/RestartAskedNotice";
 import { FirstStartScreen } from "./firstStart/FirstStartScreen";
-import { settings, useRoute } from "./route";
+import { useRoute } from "./route";
 import { Loading } from "./Loading";
 import { Shell, type View } from "./Shell";
 import { notice } from "./ui";
@@ -158,7 +158,7 @@ export default function App() {
         onView={(next) => go(next)}
         onLanguage={saveLanguage}
         titled={shown === "stations" && route.station !== null}
-        wide={shown === "stations" && (route.station === null || route.transaction !== null)}
+        wide={shown === "stations" && (route.station === null || typeof route.inside === "string")}
         onSignOut={() =>
           leave(() => {
             void send("/api/access/sign-out").then(refresh);
@@ -171,7 +171,7 @@ export default function App() {
             <StationsView
               can={can}
               station={route.station}
-              inside={route.settings ? settings : route.transaction}
+              inside={route.inside}
               open={(station, inside) => go("stations", station, inside)}
               onLost={refresh}
               notices={notices}

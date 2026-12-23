@@ -81,9 +81,13 @@ change, and makes a new version that says which one it came from. The saved
 file is left as it is, so a change somebody is half way through is not lost,
 and shows as a change to apply. Versions are never changed nor deleted: a
 deleted station keeps its own, and a new station that takes its file name goes
-on from their number. So far they are reached from the terminal
+on from their number. On the page they are under **Versions**, beside the
+station's settings: opening one shows where it differs from what runs or from
+the saved file, and whoever may apply goes back to it from there. They are also
+reached from the terminal
 ([`stations versions`](command-line.md#going-back-to-a-version)), the API and
-MCP, not from the page.
+MCP; a deleted station that does not run has no page any more, so its versions
+only from these.
 
 When two people have the same station open, the second to save is refused and
 told that the station has changed meanwhile: nothing of the first one's work

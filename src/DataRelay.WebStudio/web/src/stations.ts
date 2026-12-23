@@ -228,7 +228,7 @@ export type Difference = { path: string; online: string | null; offline: string 
 
 export type StationComparison = { differences: Difference[] };
 
-const stationPath = (id: string) => `/api/stations/${encodeURIComponent(id)}`;
+export const stationPath = (id: string) => `/api/stations/${encodeURIComponent(id)}`;
 
 export function readStation(id: string): Promise<StationDetail | null> {
   return read<StationDetail>(stationPath(id));

@@ -2,19 +2,27 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 // Where the person is, kept in the address after "#": "#/stations",
 // "#/stations/line1", "#/stations/line1/Load", "#/stations/line1/:settings",
-// "#/certificates", "#/users", "#/backup", "#/audit". The browser's back button
-// and a reload then work as anyone expects, with no router library to carry.
-export type Route = { view: string | null; station: string | null; transaction: string | null; settings: boolean };
+// "#/stations/line1/:versions", "#/certificates", "#/users", "#/backup",
+// "#/audit". The browser's back button and a reload then work as anyone
+// expects, with no router library to carry.
+export type Route = { view: string | null; station: string | null; inside: Inside };
 
-// Stands for a station's settings where a transaction's name would go.
+// Stand for a station's settings and its versions where a transaction's name
+// would go.
 export const settings: unique symbol = Symbol("settings");
+export const versions: unique symbol = Symbol("versions");
 
-export type Inside = string | typeof settings | null;
+// What is open inside a station: a transaction by its name, one of its own
+// pages, or nothing.
+export type Inside = string | typeof settings | typeof versions | null;
 
-// A transaction may be called anything, "settings" included, so the
-// settings page has a segment no name can be written as: a name's colon is
+// A transaction may be called anything, "settings" included, so a station's
+// own pages have segments no name can be written as: a name's colon is
 // always encoded, and the segment is recognised before decoding.
-const settingsSegment = ":settings";
+const ownPages = [
+  { page: settings, segment: ":settings" },
+  { page: versions, segment: ":versions" },
+] as const;
 
 export function parseRoute(hash: string): Route {
   const [view, station, inside] = hash
@@ -22,12 +30,10 @@ export function parseRoute(hash: string): Route {
     .split("/")
     .filter((part) => part !== "");
   const stations = decode(view) === "stations" && station !== undefined;
-  const opensSettings = stations && inside === settingsSegment;
   return {
     view: view === undefined ? null : decode(view),
     station: stations ? decode(station) : null,
-    transaction: stations && !opensSettings && inside !== undefined ? decode(inside) : null,
-    settings: opensSettings,
+    inside: stations && inside !== undefined ? (ownPages.find((own) => own.segment === inside)?.page ?? decode(inside)) : null,
   };
 }
 
@@ -41,10 +47,8 @@ function decode(part: string): string {
 
 export function routeHash(view: string, station?: string | null, inside?: Inside): string {
   const parts = [view, station].filter((part): part is string => !!part).map(encodeURIComponent);
-  if (station && inside === settings) {
-    parts.push(settingsSegment);
-  } else if (station && typeof inside === "string" && inside !== "") {
-    parts.push(encodeURIComponent(inside));
+  if (station && inside) {
+    parts.push(typeof inside === "string" ? encodeURIComponent(inside) : ownPages.find((own) => own.page === inside)!.segment);
   }
   return `#/${parts.join("/")}`;
 }

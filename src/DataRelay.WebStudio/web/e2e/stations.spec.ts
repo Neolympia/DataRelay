@@ -1,4 +1,4 @@
-import { addTransaction, expect, firstPieces, newStation, signIn, test, text, transactionRow, withStation } from "./studio";
+import { addTransaction, expect, firstPieces, newStation, signIn, studioHeader, test, text, transactionRow, withStation } from "./studio";
 import { damageStation } from "./installation.mjs";
 
 // Rule: the grid shows a tile for each station of the stations folder, by
@@ -183,6 +183,51 @@ test("what differs from what runs is compared, for the station and for one trans
     .click();
   await expect(page.getByRole("heading", { name: "Linea1", level: 2 })).toBeVisible();
   await expect(compare).toHaveCount(0);
+});
+
+// Rule: from a station's versions, whoever may change what runs opens one,
+// sees where it differs from what runs, and goes back to it with a reason;
+// the station then runs from it as a new version, its page opens, and the
+// saved file still holds the change that was not applied. Risk: a page that
+// cannot bring back at night what ran before, or that loses somebody's work
+// half done in doing it.
+test("a station goes back to one of its versions", async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole("link", { name: "Linea1", exact: true })).toBeVisible();
+  const { offline } = (await (await page.request.get("/api/stations/linea1", { headers: studioHeader })).json()) as { offline: string };
+  const saved = JSON.parse(offline) as { timeouts?: object };
+  const save = (station: object) => page.request.put("/api/stations/linea1", { headers: studioHeader, data: station });
+  const apply = (reason: string) => page.request.post("/api/stations/linea1/apply", { headers: studioHeader, data: { reason } });
+  expect((await apply("The version to go back to")).ok()).toBe(true);
+  expect((await save({ ...saved, timeouts: { ...saved.timeouts, readMs: 4321 } })).ok()).toBe(true);
+  const applied = await apply("A longer wait");
+  const { version } = (await applied.json()) as { version: number };
+
+  await page.getByRole("link", { name: "Linea1", exact: true }).click();
+  await page.getByRole("button", { name: text("versions.title"), exact: true }).click();
+  await expect(page).toHaveURL(/#\/stations\/linea1\/:versions$/);
+  const row = (number: number) => page.getByRole("row").filter({ has: page.getByRole("button", { name: text("versions.name", { number }), exact: true }) });
+  await expect(row(version)).toContainText("A longer wait");
+  await expect(row(version)).toContainText(text("compare.online"));
+
+  await row(version - 1).click();
+  const comparing = page.getByRole("dialog", { name: text("versions.name", { number: version - 1 }) });
+  await expect(comparing.getByRole("cell", { name: "4321", exact: true })).toBeVisible();
+  await comparing.getByRole("button", { name: text("versions.goBack") }).click();
+  const asking = page.getByRole("dialog", { name: text("versions.goBackTitle", { name: "Linea1", number: version - 1 }) });
+  await asking.getByLabel(text("change.reason")).fill("The wait was too long");
+  await asking.getByRole("button", { name: text("versions.goBack") }).click();
+
+  await expect(page).toHaveURL(/#\/stations\/linea1$/);
+  await expect(page.getByRole("button", { name: text("apply.apply") })).toBeVisible();
+  await page.getByRole("button", { name: text("versions.title"), exact: true }).click();
+  await expect(row(version + 1)).toContainText(text("versions.from", { number: version - 1 }));
+  await expect(row(version + 1)).toContainText(text("compare.online"));
+  const kept = (await (await page.request.get("/api/stations/linea1", { headers: studioHeader })).json()) as { offline: string };
+  expect(JSON.parse(kept.offline)).toMatchObject({ timeouts: { readMs: 4321 } });
+
+  // The file as the other tests find it: what runs again.
+  expect((await save(saved)).ok()).toBe(true);
 });
 
 // Rule: a station saved but never applied offers the comparison too, its whole

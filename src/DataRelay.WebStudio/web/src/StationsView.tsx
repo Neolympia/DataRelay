@@ -4,7 +4,7 @@ import { AddTile } from "./AddTile";
 import { useI18n } from "./i18n";
 import { LiveNews } from "./LiveNews";
 import { Loading } from "./Loading";
-import { settings, type Inside } from "./route";
+import { settings, versions, type Inside } from "./route";
 import { StationPage } from "./StationPage";
 import { StationsHeading } from "./StationsHeading";
 import { attentionFirst, attentionOf, listStations, tiles, type StationList } from "./stations";
@@ -70,7 +70,7 @@ export function StationsView({ can, station, inside, open, onLost, notices }: Pr
   const opened = station === null ? null : (all.find((tile) => tile.key === station) ?? null);
 
   // An opened station names the window, with the page of it that is shown.
-  const within = inside === settings ? [t("settings.title")] : inside !== null ? [inside] : [];
+  const within = inside === settings ? [t("settings.title")] : inside === versions ? [t("versions.title")] : inside !== null ? [inside] : [];
   usePageTitle(station === null ? null : [...within, opened?.name ?? station]);
 
   // Said to a screen reader on every page of the stations, the grid or one opened.

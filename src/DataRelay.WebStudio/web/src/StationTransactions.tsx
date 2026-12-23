@@ -9,7 +9,7 @@ import { Ledger } from "./Ledger";
 import { NewTransactionDialog } from "./NewTransactionDialog";
 import { useOpenStation } from "./openStation";
 import { RetryStation } from "./RetryStation";
-import { settings } from "./route";
+import { settings, versions } from "./route";
 import { Loading } from "./Loading";
 import { StationHeader } from "./StationHeader";
 import { applyState, attentionOf, type Difference, isUnreadable } from "./stations";
@@ -73,6 +73,12 @@ export function StationTransactions() {
       {readsFiles && file !== null && (
         <button type="button" className={secondary} onClick={() => go(tile.key, settings)}>
           {t("settings.open")}
+        </button>
+      )}
+      {/* Offered for a file that will not open too: going back to a version needs none. */}
+      {readsFiles && (
+        <button type="button" className={secondary} onClick={() => go(tile.key, versions)}>
+          {t("versions.title")}
         </button>
       )}
       {differences.length > 0 && (

@@ -1,3 +1,7 @@
+// One field that differs between two texts of a station, each side's value as
+// JSON; null is a side that lacks the field.
+export type Compared = { path: string; before: string | null; after: string | null };
+
 // One line of a value shown beside the other side's, and whether the other side has it.
 export type Line = { text: string; changed: boolean };
 

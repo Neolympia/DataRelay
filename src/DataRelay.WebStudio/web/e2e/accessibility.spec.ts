@@ -12,9 +12,9 @@ async function findings(page: Page, where: string): Promise<string[]> {
 }
 
 // Rule: the pages a person signs in to, the founder's tabs, an opened
-// station with its settings and one of its transactions with the PLC panel
+// station with its settings, its versions and one of its transactions with the PLC panel
 // open, and the windows over them (adding a transaction, also with a problem
-// shown; deleting one; adding a station, from a search and by hand; a new
+// shown; deleting one; comparing a version; adding a station, from a search and by hand; a new
 // user and the window of an account the founder manages) meet
 // WCAG 2.2 at levels A and AA as far as a machine can tell: names, roles,
 // contrast, the language, landmarks. Checked on the real studio in a real
@@ -79,6 +79,20 @@ test("the pages meet WCAG 2.2 AA as far as a machine can tell", async ({ page })
   await expect(page.getByRole("heading", { name: text("settings.title") })).toBeVisible();
   await page.waitForLoadState("networkidle");
   problems.push(...(await findings(page, "settings")));
+  await page.goBack();
+
+  // Applied here, so there is a version whatever ran before.
+  const applied = await page.request.post("/api/stations/linea1/apply", { headers: studioHeader, data: { reason: "A version to compare" } });
+  expect(applied.ok()).toBe(true);
+  await page.getByRole("button", { name: text("versions.title"), exact: true }).click();
+  const version = page.getByRole("button", { name: new RegExp(`^${text("versions.name", { number: "\\d+" })}$`) }).first();
+  await expect(version).toBeVisible();
+  problems.push(...(await findings(page, "versions")));
+  await version.click();
+  await expect(page.getByRole("dialog").getByRole("radio", { name: text("compare.offline") })).toBeAttached();
+  problems.push(...(await findings(page, "version compared")));
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.goBack();
 
   await transactionRow(page, "Workability").click();
