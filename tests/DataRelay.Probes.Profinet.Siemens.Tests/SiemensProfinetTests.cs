@@ -66,12 +66,14 @@ public sealed class SiemensProfinetTests
     // The recorded answer of the 1515F, read by the probe through this
     // bridge, gives that CPU: its family, its name of station, its address
     // and its MAC. Risk: a real CPU's answer that the parts, each right
-    // alone, read wrong together.
+    // alone, read wrong together. The network fails once it has answered,
+    // which ends the search with what it heard: how long the search listens
+    // plays no part.
     [Fact]
     public async Task TheProbe_FindsTheRecorded1515F()
     {
-        using var frames = new TestFrames(request => [Recorded.Answer(Recorded.IdOf(request))]);
-        var running = new RunningProfinet(new ProfinetProbe(), [SiemensProfinet.Instance], frames, TimeSpan.FromMilliseconds(300));
+        using var frames = new TestFrames(request => [Recorded.Answer(Recorded.IdOf(request))], fails: true);
+        var running = new RunningProfinet(new ProfinetProbe(), [SiemensProfinet.Instance], frames, Timeout.InfiniteTimeSpan);
 
         FoundDevice found = Assert.Single(await running.OnAsync(Recorded.Link, new Dictionary<string, string>(), TestContext.Current.CancellationToken));
 

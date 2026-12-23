@@ -12,7 +12,9 @@ public sealed class RunningProfinetTests
 {
     private const ushort Siemens = 0x002A;
 
-    private static readonly TimeSpan Listen = TimeSpan.FromMilliseconds(300);
+    // The answers are there at once, but on a computer busy with the whole
+    // check the first of them alone can take most of a second to read.
+    private static readonly TimeSpan Listen = TimeSpan.FromSeconds(5);
 
     private static readonly Dictionary<string, string> NoFields = [];
 
