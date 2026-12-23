@@ -72,8 +72,9 @@ const review = () => screen.findByRole<HTMLButtonElement>("button", { name: "Rev
 describe("A station's approval on its page", () => {
   // Somebody who did not save the file approves it from the window that shows
   // what it would change, and the approval names the text that window opened
-  // on, even when the file is read again behind it. Until it is given the page offers no Apply, which could only be
-  // refused. Risk: an approval of what nobody looked at.
+  // on, even when the file is read again behind it. Until it is given the page
+  // offers no Apply, which could only be refused. Risk: an approval of what
+  // nobody looked at.
   it("is given in the comparison, for the text compared", async () => {
     const { sent, onChanged, readAgain } = open({ savedBy: ["ada"], given: null });
     expect(await screen.findByText("Waiting for approval by somebody other than ada.")).toBeTruthy();

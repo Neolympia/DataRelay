@@ -11,16 +11,16 @@ async function findings(page: Page, where: string): Promise<string[]> {
   return violations.flatMap((violation) => violation.nodes.map((node) => `${where}: ${violation.id} at ${node.target.join(" ")}`));
 }
 
-// Rule: the pages a person signs in to, the founder's tabs, an opened
-// station with its settings, its versions and one of its transactions with the PLC panel
-// open, and the windows over them (adding a transaction, also with a problem
-// shown; deleting one; comparing a version; adding a station, from a search and by hand; a new
-// user and the window of an account the founder manages) meet
-// WCAG 2.2 at levels A and AA as far as a machine can tell: names, roles,
-// contrast, the language, landmarks. Checked on the real studio in a real
-// browser, where contrast and what is hidden are known. Risk: a page that a
-// screen reader, a keyboard or weaker eyes cannot use, unnoticed because
-// nobody who needs it tried it.
+// Rule: the pages a person signs in to, the founder's tabs, an opened station
+// with its settings, its versions and one of its transactions with the PLC
+// panel open, and the windows over them (adding a transaction, also with a
+// problem shown; deleting one; comparing a version; adding a station, from a
+// search and by hand; a new user and the window of an account the founder
+// manages) meet WCAG 2.2 at levels A and AA as far as a machine can tell:
+// names, roles, contrast, the language, landmarks. Checked on the real studio
+// in a real browser, where contrast and what is hidden are known. Risk: a page
+// that a screen reader, a keyboard or weaker eyes cannot use, unnoticed
+// because nobody who needs it tried it.
 test("the pages meet WCAG 2.2 AA as far as a machine can tell", async ({ page }) => {
   // About twenty looks of axe, nearly two minutes in Firefox beside the whole check.
   test.setTimeout(240_000);

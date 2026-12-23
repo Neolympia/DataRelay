@@ -33,8 +33,8 @@ Desktop or any other MCP client) to a DataRelay installation.
   person, not the AI.
 - **Everything else is a tool**: the state, the search of devices, the stations
   (read, create, save, compare, apply, retry, take offline, delete) and their
-  versions (listed, read, compared, gone back to), whether four eyes are on, the PLCs'
-  tags, the lengths of their texts and their certificates, the procedures'
+  versions (listed, read, compared, gone back to), whether four eyes are on, the
+  PLCs' tags, the lengths of their texts and their certificates, the procedures'
   signatures, the credentials (listed and removed), the accounts and their keys,
   whether a key copy, a snapshot or the key passwords are in place, cancelling a
   snapshot waiting for the next start, the audit log and where it is copied, the

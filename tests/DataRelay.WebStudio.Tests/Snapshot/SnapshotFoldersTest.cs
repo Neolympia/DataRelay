@@ -127,14 +127,14 @@ public sealed class SnapshotFoldersTest : IDisposable
     // accounts below them, and keeps as they are now the owners, the
     // administrators, the auditors, any account of the snapshot named as one
     // of those, where the audit log is copied to, and whether four eyes are
-    // on; done twice, it ends the same. An owner's brings back everything. Tried with an owner whose
-    // stamp changed since, an administrator and an auditor of each time, an
-    // operator of each time, a maintainer only in the snapshot, an integrator
-    // only now, and an integrator in the snapshot named as today's
-    // administrator in another case. Without it, an administrator's restore
-    // would bring back an owner's old password or an administrator removed
-    // since, remove an auditor, stop the copy of the log that checks them, or
-    // do away with the second person an owner asked for.
+    // on; done twice, it ends the same. An owner's brings back everything.
+    // Tried with an owner whose stamp changed since, an administrator and an
+    // auditor of each time, an operator of each time, a maintainer only in the
+    // snapshot, an integrator only now, and an integrator in the snapshot
+    // named as today's administrator in another case. Without it, an
+    // administrator's restore would bring back an owner's old password or an
+    // administrator removed since, remove an auditor, stop the copy of the log
+    // that checks them, or do away with the second person an owner asked for.
     [Fact]
     public void AnAdministratorsRestore_KeepsWhatIsAboveThem()
     {
@@ -175,17 +175,17 @@ public sealed class SnapshotFoldersTest : IDisposable
     }
 
     // A snapshot takes exactly the files its parts name - stations, who saved
-    // and approved each, whether four eyes are on, credentials, the accounts, the syslog target, the HTTPS certificate, the
-    // engine's own keys with the mark of their password, and the PLCs and
-    // issuers it trusts - with the bytes on the disk, and leaves out the data
-    // key, the sessions' state, the start-over code, the audit log and its
-    // copy's progress, the stations' versions, the snapshots' own records, a
-    // key half saved, any file of the HTTPS folder but its one certificate (a
-    // half-saved one, a second one), the certificates OPC UA rejected, staged
-    // or set aside in its folder, and a file of the protocols' folder that no
-    // protocol's folder holds. One more file taken could carry the key, bring
-    // back closed sessions or restore half a file; one fewer would be lost at
-    // a restore.
+    // and approved each, whether four eyes are on, credentials, the accounts,
+    // the syslog target, the HTTPS certificate, the engine's own keys with the
+    // mark of their password, and the PLCs and issuers it trusts - with the
+    // bytes on the disk, and leaves out the data key, the sessions' state, the
+    // start-over code, the audit log and its copy's progress, the stations'
+    // versions, the snapshots' own records, a key half saved, any file of the
+    // HTTPS folder but its one certificate (a half-saved one, a second one),
+    // the certificates OPC UA rejected, staged or set aside in its folder, and
+    // a file of the protocols' folder that no protocol's folder holds. One
+    // more file taken could carry the key, bring back closed sessions or
+    // restore half a file; one fewer would be lost at a restore.
     [Fact]
     public void ASnapshot_TakesWhatItsPartsName_AndNothingElse()
     {
@@ -345,10 +345,11 @@ public sealed class SnapshotFoldersTest : IDisposable
     }
 
     // The summary names the stations and credentials by their files, counts
-    // the accounts inside the sealed users file and the protocols' files, and says
-    // whether four eyes, a syslog target and the HTTPS certificate came along, with
-    // nothing of any file's content: tried on the laid-out folder. A summary
-    // that showed a value would put it in the audit log, copied to syslog.
+    // the accounts inside the sealed users file and the protocols' files, and
+    // says whether four eyes, a syslog target and the HTTPS certificate came
+    // along, with nothing of any file's content: tried on the laid-out folder.
+    // A summary that showed a value would put it in the audit log, copied to
+    // syslog.
     [Fact]
     public void TheSummary_GivesNamesAndCounts()
     {

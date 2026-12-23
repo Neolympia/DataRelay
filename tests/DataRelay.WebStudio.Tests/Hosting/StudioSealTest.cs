@@ -18,8 +18,9 @@ public sealed class StudioSealTest : IDisposable
     // makes the key unreadable rather than absent, so no new key is made over
     // it: tried with one file each in the data folder, the audit copy's, the
     // snapshot's, that of the stations applied, that of their versions and
-    // that of who saved and approved each. A folder left out would let the next save make a key with nobody having
-    // asked, losing that file for good.
+    // that of who saved and approved each. A folder left out would let the
+    // next save make a key with nobody having asked, losing that file for
+    // good.
     [Theory]
     [InlineData("data")]
     [InlineData("audit copy")]

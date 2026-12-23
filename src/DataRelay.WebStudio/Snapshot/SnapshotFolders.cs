@@ -80,11 +80,12 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
     // line1. A restorer who may not give every role gets the accounts
     // RoleHierarchy.Restores allows and keeps the others as they are now, and
     // one who may not choose where the audit log is copied, or whether a
-    // station's change takes two people, leaves that as it is: a restore is no way around the rules of who manages whom. Each step
-    // can be done again, so a start cut short does the whole of it over: the
-    // accounts kept are read from the file the step before wrote, which
-    // holds them unchanged. The rules are held here too, before anything is
-    // touched, so no caller can write outside a part by skipping them.
+    // station's change takes two people, leaves that as it is: a restore is no
+    // way around the rules of who manages whom. Each step can be done again, so
+    // a start cut short does the whole of it over: the accounts kept are read
+    // from the file the step before wrote, which holds them unchanged. The
+    // rules are held here too, before anything is touched, so no caller can
+    // write outside a part by skipping them.
     public void ReplaceWith(SnapshotContent content, Role restorer)
     {
         if (!CanBeRestored(content))

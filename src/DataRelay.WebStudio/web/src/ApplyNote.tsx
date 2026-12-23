@@ -1,9 +1,9 @@
 import { useI18n } from "./i18n";
 import { applyState, attentionOf, type Tile } from "./stations";
 
-// One sentence on a station's file against what runs, in its head. Whether there is
-// something to apply is for whoever applies; whose approval is waited for, or was given, is
-// for everybody who reads the file, since whoever approves may apply nothing.
+// One sentence on a station's file against what runs, in its head. Whether there is something
+// to apply is for whoever applies; whose approval is waited for, or was given, is for
+// everybody who reads the file, since whoever approves may apply nothing.
 export function ApplyNote({ tile, applies }: { tile: Tile; applies: boolean }) {
   const { language, t } = useI18n();
   const lit = attentionOf(tile) !== null;

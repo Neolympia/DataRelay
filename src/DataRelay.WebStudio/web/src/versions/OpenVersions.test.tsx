@@ -70,10 +70,10 @@ function open(applies: boolean, compared: unknown = { online: [], offline: [] })
 
 describe("OpenVersions", () => {
   // Each version is listed as the studio gives them, with why and by whom it
-  // was applied, the version it was made from, who approved it, and which one runs; one whose
-  // file will not open is listed too, says so, and opens nothing. Risk:
-  // somebody going back to the wrong version, or a damaged one vanishing from
-  // the history.
+  // was applied, the version it was made from, who approved it, and which one
+  // runs; one whose file will not open is listed too, says so, and opens
+  // nothing. Risk: somebody going back to the wrong version, or a damaged one
+  // vanishing from the history.
   it("lists every version, the one that runs and the one that will not open", async () => {
     open(true);
 

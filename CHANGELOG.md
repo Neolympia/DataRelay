@@ -15,12 +15,13 @@ not read; each such change is listed under **Changed** with what to do.
 
 - Every time a station is applied, its text is kept as a numbered version, with
   who applied it, when and why, and a station can be taken back to any of them:
-  from its page, under **Versions**, where each is first compared with what runs
-  or with the saved file; from the terminal with `DataRelay stations versions`;
-  from the API and through MCP. Going back leaves the saved file as it is, makes a new
-  version, and has an entry of its own in the audit trail. Versions start with
-  the first time a station is applied after updating. Details in
-  [the studio](docs/studio.md#changing-stations-while-running).
+  from its page, under **Versions**, where each is first compared with what
+  runs or with the saved file; from the terminal, with
+  `DataRelay stations versions`; from the API and through MCP. Going back
+  leaves the saved file as it is, makes a new version, and has an entry of its
+  own in the audit trail.
+  Versions start with the first time a station is applied after updating.
+  Details in [the studio](docs/studio.md#changing-stations-while-running).
 
 - **Four eyes**, off until an owner turns them on, on the **Users** page or with
   `DataRelay four-eyes on`: a station's saved file is then applied only once

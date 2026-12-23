@@ -30,11 +30,11 @@ type Props = {
   onChanged: () => void;
 };
 
-// Inside one station: its transactions, one of them, its settings or its
-// versions, each view taking what it needs of the station from the context given here.
-// Whoever may read the configuration sees the station as the file has it,
-// what runs included; anybody else sees only what runs. Drawn afresh for
-// each station, so nothing read for one is ever shown, or saved, as another's.
+// Inside one station: its transactions, one of them, its settings or its versions, each
+// view taking what it needs of the station from the context given here. Whoever may read
+// the configuration sees the station as the file has it, what runs included; anybody else
+// sees only what runs. Drawn afresh for each station, so nothing read for one is ever
+// shown, or saved, as another's.
 export function StationPage({ station, tile, loaded, readsFiles, editable, applies, approves, me, operates, revision, inside, go, onChanged }: Props) {
   const { t } = useI18n();
   // The versions only show, so they never hold the file as it was opened on.

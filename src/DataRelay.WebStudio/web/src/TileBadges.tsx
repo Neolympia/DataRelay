@@ -2,9 +2,9 @@ import { useI18n } from "./i18n";
 import { applyState, type Tile } from "./stations";
 import { badge } from "./ui";
 
-// What needs somebody's attention about a station besides its link: changes
-// saved but not applied, a file somebody else has to approve, a file deleted while its station still runs, and
-// problems in the file that would stop it from being applied.
+// What needs somebody's attention about a station besides its link: changes saved but not
+// applied, a file somebody else has to approve, a file deleted while its station still runs,
+// and problems in the file that would stop it from being applied.
 export function TileBadges({ tile, className = "" }: { tile: Tile; className?: string }) {
   const { t } = useI18n();
   const problems = tile.problems > 0 && (tile.state === "NotApplied" || tile.differs || tile.unreadable);

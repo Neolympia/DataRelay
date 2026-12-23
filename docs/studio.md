@@ -87,7 +87,7 @@ the saved file, and whoever may apply goes back to it from there. They are also
 reached from the terminal
 ([`stations versions`](command-line.md#going-back-to-a-version)), the API and
 MCP; a deleted station that does not run has no page any more, so its versions
-only from these.
+are reached only from these.
 
 ### Four eyes
 
@@ -113,10 +113,10 @@ What already ran needs nobody: going back to a version, or applying again the
 file as it was last applied, takes one person, so a line standing still at
 night does not wait. Neither does taking a station offline.
 
-After updating from a version that did not keep who saved a file, or if that
-record will not open, nobody can approve it: **Save it again**, on the
-station's page, saves it as it is under the name of whoever presses it, and
-somebody else can then approve.
+After updating from a version that did not keep who saved a file, after a file
+is replaced outside the studio, or if that record will not open, nobody can
+approve it: **Save it again**, on the station's page, saves it as it is under
+the name of whoever presses it, and somebody else can then approve.
 
 Four eyes guard against a mistake, and against one integrator acting alone. They
 do not guard against who manages accounts: an administrator can make themselves

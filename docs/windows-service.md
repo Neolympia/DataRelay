@@ -255,9 +255,10 @@ A snapshot is a file holding the data folder as it stands: the stations, with
 who saved and approved their files, whether [four eyes](studio.md#four-eyes) are
 on, the credentials of the databases, the accounts with their password hashes
 and API key hashes, where the audit log is copied to, DataRelay's own HTTPS
-certificate, and the OPC UA certificates under `protocols\opcUa`: its own, with their keys,
-and the PLCs' it trusts. The files go in as they are on disk, so what was
-encrypted stays encrypted, and the whole is sealed again with the data key.
+certificate, and the OPC UA certificates under `protocols\opcUa`: its own, with
+their keys, and the PLCs' it trusts. The files go in as they are on disk, so
+what was encrypted stays encrypted, and the whole is sealed again with the data
+key.
 
 The data key itself never goes in. A snapshot therefore opens only where that
 key does: on the computer that took it, or on one where the key was put back
@@ -311,8 +312,7 @@ At that start, before anything reads the data folder, the snapshot replaces what
 it holds: whatever it does not hold is deleted, and the stations start on what
 it held. Restored by an administrator, it leaves as they are now the accounts of
 owners, administrators and auditors, where the audit log is copied to and
-whether four eyes are on: a
-restore is no way around [who manages
+whether four eyes are on: a restore is no way around [who manages
 whom](access-and-audit.md#roles-and-permissions). Restored by an owner, it
 replaces them too. The audit log records who asked and what came in, and the log
 says so (event 6012). Every session open before it ends: whoever was signed in

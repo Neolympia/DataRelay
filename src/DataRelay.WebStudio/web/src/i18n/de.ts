@@ -653,7 +653,7 @@ const de: Messages = {
   "fourEyes.intro":
     "Freigeben dürfen Integratoren und höhere Rollen sowie Konten mit der Berechtigung „Stationen freigeben“. Die Rückkehr zu einer Version braucht keine Freigabe.",
   "fourEyes.approvers": { one: "{count} Person kann freigeben.", other: "{count} Personen können freigeben." },
-  "fourEyes.few": "Sind es weniger als zwei, hat niemand die Freigabe für das, was eine von ihnen speichert.",
+  "fourEyes.few": "Sind es weniger als zwei, kann niemand freigeben, was eine von ihnen speichert.",
   "fourEyes.ownersOnly": "Nur ein Eigentümer aktiviert oder deaktiviert das Vier-Augen-Prinzip.",
   "fourEyes.turnOn": "Vier-Augen-Prinzip aktivieren",
   "fourEyes.turnOff": "Vier-Augen-Prinzip deaktivieren",

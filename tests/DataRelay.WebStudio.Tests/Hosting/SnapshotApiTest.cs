@@ -213,11 +213,11 @@ public sealed class SnapshotApiTest : SignedInAdministrator
     // each yes or no as it is: an export says whether the file is under a
     // password, and both say whether the audit log is copied elsewhere,
     // whether four eyes are on and whether DataRelay's own HTTPS certificate
-    // is in. Tried with none kept
-    // and no password, then with all kept and a password. An entry that
-    // said otherwise would be false for good in a log that cannot be changed,
-    // and tell an auditor a file was protected that was not. (The import's
-    // entry does not say whether its file was under a password.)
+    // is in. Tried with none kept and no password, then with all kept and a
+    // password. An entry that said otherwise would be false for good in a log
+    // that cannot be changed, and tell an auditor a file was protected that
+    // was not. (The import's entry does not say whether its file was under a
+    // password.)
     [Fact]
     public async Task TheEntries_SayWhatTheSnapshotHolds_YesOrNo()
     {

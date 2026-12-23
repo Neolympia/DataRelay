@@ -8,10 +8,9 @@ namespace DataRelay.WebStudio.Stations;
 
 public static class StationsSetup
 {
-    // Every part of the stations reads the folder the engine was started
-    // from, sealed with the same key; the versions, who saved and
-    // approved each file, and whether that takes two people are in the data
-    // folder.
+    // Every part of the stations reads the folder the engine was started from,
+    // sealed with the same key; the versions, who saved and approved each file,
+    // and whether that takes two people are in the data folder.
     public static IServiceCollection AddStations(this IServiceCollection services, string dataDirectory)
     {
         ArgumentNullException.ThrowIfNull(services);
