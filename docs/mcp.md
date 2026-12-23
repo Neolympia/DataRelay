@@ -99,7 +99,7 @@ comparison.
 Give Administrator only to an AI meant to manage accounts: it holds everything
 an Integrator does too.
 
-An AI saves a station with the version it read: when somebody has changed the
+An AI saves a station with the stamp of the file it read: when somebody has changed the
 file since, the save is refused and the AI reads the station again, as a
 person does on the page.
 

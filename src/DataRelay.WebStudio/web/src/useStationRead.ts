@@ -14,8 +14,8 @@ export function useStationRead(key: string, readsFiles: boolean, revision: strin
   // The count of saves the file shown was read after.
   const [readAfter, setReadAfter] = useState(-1);
   const shownAfter = useRef(-1);
-  // The version of the file what is on the page was made from.
-  const version = useRef<string | null>(null);
+  // The stamp of the file what is on the page was made from.
+  const stamp = useRef<string | null>(null);
   const open = useRef(editing);
   const [closed, setClosed] = useState(0);
 
@@ -43,12 +43,12 @@ export function useStationRead(key: string, readsFiles: boolean, revision: strin
       if (cancelled || read === null) {
         return;
       }
-      const others = open.current && version.current !== null && read.version !== version.current;
+      const others = open.current && stamp.current !== null && read.stamp !== stamp.current;
       if (others && saves === shownAfter.current) {
         return;
       }
       if (!others) {
-        version.current = read.version;
+        stamp.current = read.stamp;
       }
       shownAfter.current = saves;
       setDetail(read);
@@ -63,9 +63,9 @@ export function useStationRead(key: string, readsFiles: boolean, revision: strin
   // Outside an editor nothing is lost by reading the file again when somebody
   // else has changed it, so trying again is made on what it holds now.
   const save = async (next: object): Promise<Outcome<Saved>> => {
-    const outcome = await stations.save(key, next, version.current ?? "");
+    const outcome = await stations.save(key, next, stamp.current ?? "");
     if (outcome.ok) {
-      version.current = outcome.data.version;
+      stamp.current = outcome.data.stamp;
       changed();
     } else if (outcome.status === 409 && !open.current) {
       changed();

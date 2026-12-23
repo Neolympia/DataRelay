@@ -21,12 +21,12 @@ public sealed record StationSummary(
     bool OnDisk);
 
 // Warnings do not stop the station from being applied: a datum read and never
-// used, one credential spelt two ways. Version is the offline text's, which a
+// used, one credential spelt two ways. Stamp is the offline text's, which a
 // save made from it names.
 public sealed record StationDetail(
     string Id,
     string? Offline,
-    string? Version,
+    string? Stamp,
     IReadOnlyList<ConfigurationError> Errors,
     IReadOnlyList<ConfigurationError> Warnings,
     string? Online);

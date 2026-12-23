@@ -17,8 +17,8 @@ public sealed class McpLineToolsTest : McpToolTest
     public static TheoryData<string, string, string, string, string?> Refused => new()
     {
         { "create_station", "{}", "POST", "/api/stations", "{}" },
-        { "save_station", """{"id":"line1","station":"not a station","version":null}""", "PUT", "/api/stations/line1", "\"not a station\"" },
-        { "save_station", $$"""{"id":"line1","station":{{Station()}},"version":"of another file"}""", "PUT", "/api/stations/line1?version=of%20another%20file", Station() },
+        { "save_station", """{"id":"line1","station":"not a station","stamp":null}""", "PUT", "/api/stations/line1", "\"not a station\"" },
+        { "save_station", $$"""{"id":"line1","station":{{Station()}},"stamp":"of another file"}""", "PUT", "/api/stations/line1?stamp=of%20another%20file", Station() },
         { "delete_station", """{"id":"line1"}""", "POST", "/api/stations/line1/delete", "{}" },
         { "delete_station", """{"id":"nowhere","reason":"gone"}""", "POST", "/api/stations/nowhere/delete", """{"reason":"gone"}""" },
         { "apply_station", """{"id":"line1"}""", "POST", "/api/stations/line1/apply", "{}" },
@@ -40,7 +40,7 @@ public sealed class McpLineToolsTest : McpToolTest
     public static TheoryData<string, string, string, string, string> Repeatable => new()
     {
         { "stop_device_search", "{}", "POST", "/api/search/stop", "{}" },
-        { "save_station", $$"""{"id":"line1","station":{{Station()}},"version":null}""", "PUT", "/api/stations/line1", Station() },
+        { "save_station", $$"""{"id":"line1","station":{{Station()}},"stamp":null}""", "PUT", "/api/stations/line1", Station() },
     };
 
     // Where the route says no, the tool answers with an error that carries

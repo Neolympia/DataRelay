@@ -198,7 +198,7 @@ public static class StationAnswers
             _ => StatusCodes.Status500InternalServerError
         };
 
-        return Reply.Answer(new { id = outcome.Id, version = outcome.Version, errors = outcome.Errors, warnings = outcome.Warnings }, status);
+        return Reply.Answer(new { id = outcome.Id, stamp = outcome.Stamp, errors = outcome.Errors, warnings = outcome.Warnings }, status);
     }
 
     private static Reply Refuse(BrowseStatus status, string? detail)

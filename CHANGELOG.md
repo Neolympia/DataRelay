@@ -25,6 +25,11 @@ not read; each such change is listed under **Changed** with what to do.
   yet: until then every station is offline. The same goes for a snapshot taken
   by an earlier version. Before updating, check that no station has changes
   saved and not applied, since applying puts those online too.
+- What tells one text of a station's file from another, `version` until now, is
+  called `stamp`: in what `GET` and `PUT /api/stations/{id}` answer, in the
+  parameter `?stamp=…` of the save, and in the tools `read_station` and
+  `save_station`. A client that still sends `?version=…` saves over whatever is
+  there, since the old name is no longer read: change it before updating.
 
 ### Fixed
 

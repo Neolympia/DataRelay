@@ -170,17 +170,17 @@ export function listStations(): Promise<StationList | null> {
 
 export type Created = { id: string; errors: Problem[] };
 
-// Version is the one of the file as saved, for the next save to name.
-export type Saved = { version: string; errors: Problem[] };
+// Stamp is the one of the file as saved, for the next save to name.
+export type Saved = { stamp: string; errors: Problem[] };
 
 export const stations = {
   // The address goes as typed: the server completes it as the protocol does.
   // Fields are the protocol's choices, by their keys.
   create: (name: string, endpoint: string, controller: string, fields: Record<string, string>) =>
     send<Created>("/api/stations", { name, endpoint, controller, fields }),
-  // Version is the one of the file the change was made from: the studio
+  // Stamp is the one of the file the change was made from: the studio
   // refuses the save if the file has changed since.
-  save: (id: string, station: object, version: string) => send<Saved>(`${stationPath(id)}?version=${encodeURIComponent(version)}`, station, "PUT"),
+  save: (id: string, station: object, stamp: string) => send<Saved>(`${stationPath(id)}?stamp=${encodeURIComponent(stamp)}`, station, "PUT"),
   // Read through send() rather than read(), so a refusal arrives with the
   // code that says why: no credential, no procedure, no database.
   signature: (id: string, procedure: string) => send<Signature>(`${stationPath(id)}/signature?procedure=${encodeURIComponent(procedure)}`, undefined, "GET"),
@@ -216,7 +216,7 @@ export type StationDetail = {
   id: string;
   offline: string | null;
   // The offline text's; null without one.
-  version: string | null;
+  stamp: string | null;
   errors: Problem[];
   warnings: Problem[];
   online: string | null;

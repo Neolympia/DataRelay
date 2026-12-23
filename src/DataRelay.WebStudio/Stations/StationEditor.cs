@@ -95,7 +95,7 @@ public sealed class StationEditor(
                     new AuditRecord(AuditAction.StationSaved, by, id, Changes: Differences(null, text)),
                     () => folder.WriteAsync(id, text, CancellationToken.None),
                     ct);
-                return EditOutcome.Done(_checks.Problems(text)) with { Id = id, Version = StationVersion.Of(text) };
+                return EditOutcome.Done(_checks.Problems(text)) with { Id = id, Stamp = StationStamp.Of(text) };
             },
             ct);
     }
@@ -103,10 +103,10 @@ public sealed class StationEditor(
     // The body is kept even when it would not run: a half-finished station
     // is still worth saving, and its problems come back with the outcome. Only
     // something that is not a station at all is refused.
-    // Version is the one of the file the body was made from: a file that has
+    // Stamp is the one of the file the body was made from: a file that has
     // changed since, or is gone, is left as it is and the save refused. Null
     // is for whoever means to replace whatever is there, as an import does.
-    public async Task<EditOutcome> SaveAsync(string id, JsonElement body, string? version, AuditActor by, CancellationToken ct)
+    public async Task<EditOutcome> SaveAsync(string id, JsonElement body, string? stamp, AuditActor by, CancellationToken ct)
     {
         if ((EditRefusals.ForId(id) ?? CannotSeal()) is { } refused)
         {
@@ -155,7 +155,7 @@ public sealed class StationEditor(
                     return EditRefusals.Unreadable(id);
                 }
 
-                if (version is not null && (before is null || StationVersion.Of(before) != version))
+                if (stamp is not null && (before is null || StationStamp.Of(before) != stamp))
                 {
                     return EditRefusals.ChangedMeanwhile;
                 }
@@ -166,7 +166,7 @@ public sealed class StationEditor(
                     ct);
 
                 Dictionary<string, string?> names = await _checks.NamesAsync(ct);
-                return EditOutcome.Done([.. _checks.Problems(text), .. StationChecks.Clashes(id, config.Name, names)]) with { Version = StationVersion.Of(text) };
+                return EditOutcome.Done([.. _checks.Problems(text), .. StationChecks.Clashes(id, config.Name, names)]) with { Stamp = StationStamp.Of(text) };
             },
             ct);
     }

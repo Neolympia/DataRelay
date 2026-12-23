@@ -63,7 +63,7 @@ public sealed class StationOverview(StationFolder folder, OnlineStations online,
         return new StationDetail(
             id,
             text,
-            text is null ? null : StationVersion.Of(text),
+            text is null ? null : StationStamp.Of(text),
             [.. parsed?.Errors ?? _checks.UnreadableIf(id), .. StationChecks.Clashes(id, StationReader.NameIn(text), StationChecks.NamesIn(texts))],
             [.. parsed?.Warnings ?? [], .. StationChecks.OtherSpellings(id, StationReader.Read(text)?.Database?.Credential, texts)],
             running?.Json);

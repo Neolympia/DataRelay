@@ -22,7 +22,7 @@ public static class LineTools
     private const string Reason = "Why, in at most 1000 characters: the audit log keeps it with the change, and the change is refused without it.";
 
     [McpServerTool(Name = "create_station", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("A new station's saved (offline) file, holding only its name, the kind of controller and its PLC's address, with the rest of its protocol's section as the protocol advises; the credential, the timeouts and the transactions are then filled with save_station, and show as the file's errors until they are. The answer gives the new station's id and its file's version.")]
+    [Description("A new station's saved (offline) file, holding only its name, the kind of controller and its PLC's address, with the rest of its protocol's section as the protocol advises; the credential, the timeouts and the transactions are then filled with save_station, and show as the file's errors until they are. The answer gives the new station's id and its file's stamp.")]
     [Authorize(Policy = nameof(Capability.EditConfiguration))]
     [Mirrors("POST", "/api/stations")]
     public static Task<CallToolResult> CreateStation(
@@ -37,17 +37,17 @@ public static class LineTools
         EditAsync(editor, each => each.CreateAsync(name, endpoint, controller, fields, ToolRequest.Actor(http), ct));
 
     [McpServerTool(Name = "save_station", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
-    [Description("Replaces a station's saved (offline) file with the one given, or creates it, kept even when incomplete; the answer lists its errors and warnings, and the version the file now has. What runs (online) changes only with apply_station.")]
+    [Description("Replaces a station's saved (offline) file with the one given, or creates it, kept even when incomplete; the answer lists its errors and warnings, and the stamp the file now has. What runs (online) changes only with apply_station.")]
     [Authorize(Policy = nameof(Capability.EditConfiguration))]
     [Mirrors("PUT", "/api/stations/{id}")]
     public static Task<CallToolResult> SaveStation(
         [Description(StationId)] string id,
         [Description("The whole station as JSON, in the shape read_station gives its saved file; read_transaction_schema says what a transaction may hold.")] JsonElement station,
-        [Description("The version read_station gave with the saved file this one was made from, or the last save or create_station answered: refused if somebody has changed the file since, so read it again and make the change on what it holds now. Null replaces whatever is there: only for a new file, or when a person asked for that.")] string? version,
+        [Description("The stamp read_station gave with the saved file this one was made from, or the last save or create_station answered: refused if somebody has changed the file since, so read it again and make the change on what it holds now. Null replaces whatever is there: only for a new file, or when a person asked for that.")] string? stamp,
         IHttpContextAccessor http,
         StationEditor editor,
         CancellationToken ct) =>
-        EditAsync(editor, each => each.SaveAsync(id, station, version, ToolRequest.Actor(http), ct));
+        EditAsync(editor, each => each.SaveAsync(id, station, stamp, ToolRequest.Actor(http), ct));
 
     [McpServerTool(Name = "delete_station", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
     [Description("Deletes a station's saved (offline) file for good; the audit log keeps what it held. A station running (online) from it keeps running until take_station_offline stops it.")]

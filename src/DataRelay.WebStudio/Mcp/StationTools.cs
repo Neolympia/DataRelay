@@ -33,7 +33,7 @@ public static class StationTools
         StationAnswers.ListAsync(overview, ct);
 
     [McpServerTool(Name = "read_station", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("One station's saved (offline) file and the one running (online), as JSON, with the saved file's version, which save_station asks for, and its errors and warnings.")]
+    [Description("One station's saved (offline) file and the one running (online), as JSON, with the saved file's stamp, which save_station asks for, and its errors and warnings.")]
     [Authorize(Policy = nameof(Capability.ViewConfiguration))]
     [Mirrors("GET", "/api/stations/{id}")]
     public static async Task<CallToolResult> ReadStation([Description(StationId)] string id, StationOverview overview, CancellationToken ct)

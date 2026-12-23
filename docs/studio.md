@@ -81,11 +81,11 @@ is lost. The station API:
 | Method and path | What it does |
 | --- | --- |
 | `GET /api/stations` | every file with its errors, whether it runs and whether it differs from what runs |
-| `GET /api/stations/{id}` | the file, its version, its errors and the text of the online version |
+| `GET /api/stations/{id}` | the file, its stamp, its errors and the text of the online version |
 | `GET /api/stations/{id}/compare` | the online/offline differences, field by field |
 | `GET /api/stations/{id}/signature?procedure=…` | a stored procedure's parameters (name, type, `OUTPUT`, whether DataRelay can pass the type), read with the credential of the saved file; needs the right to edit, and waits at most 5 s for SQL Server |
 | `POST /api/stations` | creates a draft from `{"name", "endpoint", "controller"}`; the server chooses the file name and returns it in `id` |
-| `PUT /api/stations/{id}` | saves offline; a draft with errors is kept, and the errors come back with the file's new version. With `?version=…`, the version of the file the change was made from, a file somebody has changed or deleted since is left as it is and the save refused (409, `config.edit.changedMeanwhile`); without it, whatever is there is replaced |
+| `PUT /api/stations/{id}` | saves offline; a draft with errors is kept, and the errors come back with the file's new stamp. With `?stamp=…`, the stamp of the file the change was made from, a file somebody has changed or deleted since is left as it is and the save refused (409, `config.edit.changedMeanwhile`); without it, whatever is there is replaced |
 | `POST /api/stations/{id}/delete` | deletes the file; the station running from it stays online; body `{"reason": "…"}` required |
 | `POST /api/stations/{id}/apply` | applies: only a file without errors and with its credential present; body `{"reason": "…"}` required |
 | `POST /api/online/{name}/take-offline` | stops a station and removes it from the engine; body `{"reason": "…"}` required |

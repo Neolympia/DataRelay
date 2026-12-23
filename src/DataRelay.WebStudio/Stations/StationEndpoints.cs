@@ -70,8 +70,8 @@ public static class StationEndpoints
         app.MapPost("/api/stations", async (NewStation body, HttpContext context, StationEditor editor, CancellationToken ct) =>
             StationAnswers.Edit(await editor.CreateAsync(body.Name, body.Endpoint, body.Controller, body.Fields, AuditActor.Of(context), ct)).ToResult()).Requires(Capability.EditConfiguration);
 
-        app.MapPut("/api/stations/{id}", async (string id, JsonElement body, string? version, HttpContext context, StationEditor editor, CancellationToken ct) =>
-            StationAnswers.Edit(await editor.SaveAsync(id, body, version, AuditActor.Of(context), ct)).ToResult()).Requires(Capability.EditConfiguration);
+        app.MapPut("/api/stations/{id}", async (string id, JsonElement body, string? stamp, HttpContext context, StationEditor editor, CancellationToken ct) =>
+            StationAnswers.Edit(await editor.SaveAsync(id, body, stamp, AuditActor.Of(context), ct)).ToResult()).Requires(Capability.EditConfiguration);
 
         // A POST rather than a DELETE, for the reason it carries, as taking
         // a station offline below.

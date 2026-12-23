@@ -131,14 +131,14 @@ public sealed class StationEditorTest : IAsyncDisposable
     // A save made from a file that somebody has changed since, or deleted, is
     // refused as a conflict and leaves the file and the audit log as they
     // are; one made from the file as it is goes in, and so does the next,
-    // made from the version the save answered. Risk: two people with the same
+    // made from the stamp the save answered. Risk: two people with the same
     // station open, and the last to save undoes the other's work without
     // either of them knowing.
     [Fact]
     public async Task Save_MadeFromAFileChangedSince_IsRefused()
     {
-        string opened = (await SaveAsync("line1", TestStation.Config())).Version!;
-        Assert.Equal(opened, (await _overview.GetAsync("line1", Ct))!.Version);
+        string opened = (await SaveAsync("line1", TestStation.Config())).Stamp!;
+        Assert.Equal(opened, (await _overview.GetAsync("line1", Ct))!.Stamp);
 
         EditOutcome first = await SaveAsync("line1", TestStation.Config("First"), opened);
         int logged = LoggedLines();
@@ -149,11 +149,11 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.Equal("First", Assert.Single(await _overview.ListAsync(Ct)).Name);
         Assert.Equal(logged, LoggedLines());
 
-        EditOutcome again = await SaveAsync("line1", TestStation.Config("Again"), first.Version);
+        EditOutcome again = await SaveAsync("line1", TestStation.Config("Again"), first.Stamp);
         Assert.Equal(EditStatus.Done, again.Status);
 
         await _editor.DeleteAsync("line1", By, Because, Ct);
-        Assert.Equal(EditStatus.Conflict, (await SaveAsync("line1", TestStation.Config(), again.Version)).Status);
+        Assert.Equal(EditStatus.Conflict, (await SaveAsync("line1", TestStation.Config(), again.Stamp)).Status);
         Assert.Empty(await _overview.ListAsync(Ct));
     }
 
@@ -1002,9 +1002,9 @@ public sealed class StationEditorTest : IAsyncDisposable
         TestCatalog.With(signatures: reader),
         new LogAliases());
 
-    private async Task<EditOutcome> SaveAsync(string id, StationConfig config, string? version = null)
+    private async Task<EditOutcome> SaveAsync(string id, StationConfig config, string? stamp = null)
     {
         using JsonDocument body = JsonDocument.Parse(StationConfigJson.Serialize(config));
-        return await _editor.SaveAsync(id, body.RootElement, version, By, Ct);
+        return await _editor.SaveAsync(id, body.RootElement, stamp, By, Ct);
     }
 }

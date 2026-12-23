@@ -31,7 +31,7 @@ describe("StationPage", () => {
     const detail: StationDetail = {
       id: "press-4",
       offline: JSON.stringify({ name: "Press 4", transactions: [] }),
-      version: "v1",
+      stamp: "v1",
       errors: [],
       warnings: [
         { path: "Name", code: "test.unknown", message: "Nobody reads this station." },

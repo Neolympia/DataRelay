@@ -25,8 +25,8 @@ public sealed record EditOutcome(EditStatus Status, IReadOnlyList<ConfigurationE
 {
     public IReadOnlyList<ConfigurationError> Warnings { get; init; } = [];
 
-    // The version of the file the change wrote, for the next save to name.
-    public string? Version { get; init; }
+    // The stamp of the file the change wrote, for the next save to name.
+    public string? Stamp { get; init; }
 
     public static EditOutcome Done(IReadOnlyList<ConfigurationError>? errors = null) => new(EditStatus.Done, errors ?? []);
 
