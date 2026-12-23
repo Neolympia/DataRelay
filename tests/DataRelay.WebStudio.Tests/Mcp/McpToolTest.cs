@@ -24,7 +24,7 @@ public abstract class McpToolTest : AdminSessionTest
         JsonElement key = await StudioHost.NewServiceKeyAsync(Admin, "Assistant", Everything);
         HttpResponseMessage save = await RouteAsync(key, "PUT", "/api/stations/line1", StationConfigJson.Serialize(TestStation.Config().UsingCredential("McpUnset")));
         Assert.Equal(HttpStatusCode.OK, save.StatusCode);
-        Host.Service<VersionFolder>().Write("line1", 1, new StationVersion(new VersionOrigin(DateTimeOffset.UnixEpoch, "Ada", "First run", null), StationConfigJson.Serialize(TestStation.Config())));
+        Host.Service<VersionFolder>().Write("line1", 1, new StationVersion(new VersionOrigin(DateTimeOffset.UnixEpoch, "Ada", "First run", null, "Bo"), StationConfigJson.Serialize(TestStation.Config())));
         return key;
     }
 

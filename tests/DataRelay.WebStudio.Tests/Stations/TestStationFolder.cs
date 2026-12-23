@@ -17,5 +17,14 @@ internal static class TestStationFolder
     // The versions of the stations applied from there.
     public static VersionFolder VersionsIn(string directory) => new(directory, SealOf(directory));
 
+    // In a folder of its own, as its file is no station's.
+    public static FourEyesSwitch FourEyesIn(string directory) => new(FourEyesFolderIn(directory), SealOf(directory));
+
+    public static string FourEyesFolderIn(string directory) => Path.Combine(directory, "own");
+
+    // Who saved and approved the stations of that folder, beside what runs.
+    public static DraftApprovals ApprovalsIn(string directory, OnlineStations online) =>
+        new(FourEyesIn(directory), new DraftFolder(directory, SealOf(directory)), VersionsIn(directory), online);
+
     public static DataSeal SealOf(string directory) => new(Path.Combine(directory, "secrets"), new PlainKeyKeeper(), directory);
 }

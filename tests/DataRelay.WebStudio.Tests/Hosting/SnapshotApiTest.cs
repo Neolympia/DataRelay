@@ -211,9 +211,10 @@ public sealed class SnapshotApiTest : SignedInAdministrator
 
     // The entries of an export and of an import say what the snapshot holds,
     // each yes or no as it is: an export says whether the file is under a
-    // password, and both say whether the audit log is copied elsewhere and
-    // whether DataRelay's own HTTPS certificate is in. Tried with neither
-    // kept and no password, then with both kept and a password. An entry that
+    // password, and both say whether the audit log is copied elsewhere,
+    // whether four eyes are on and whether DataRelay's own HTTPS certificate
+    // is in. Tried with none kept
+    // and no password, then with all kept and a password. An entry that
     // said otherwise would be false for good in a log that cannot be changed,
     // and tell an auditor a file was protected that was not. (The import's
     // entry does not say whether its file was under a password.)
@@ -229,22 +230,23 @@ public sealed class SnapshotApiTest : SignedInAdministrator
         string exported = await NewestDetailAsync(AuditAction.SnapshotExported);
         string imported = await NewestDetailAsync(AuditAction.SnapshotImported);
         Assert.EndsWith("under a password: no", exported, StringComparison.Ordinal);
-        Assert.Contains("audit log copied elsewhere: no, own HTTPS certificate: no,", exported, StringComparison.Ordinal);
-        Assert.Contains("audit log copied elsewhere: no, own HTTPS certificate: no,", imported, StringComparison.Ordinal);
+        Assert.Contains("audit log copied elsewhere: no, four eyes on: no, own HTTPS certificate: no,", exported, StringComparison.Ordinal);
+        Assert.Contains("audit log copied elsewhere: no, four eyes on: no, own HTTPS certificate: no,", imported, StringComparison.Ordinal);
         Assert.DoesNotContain("under a password", imported, StringComparison.Ordinal);
 
         Directory.CreateDirectory(Path.Combine(Host.Data, "https"));
         await File.WriteAllBytesAsync(Path.Combine(Host.Data, "https", "certificate.pfx"), [1], Ct);
         Directory.CreateDirectory(Path.Combine(Host.Data, "audit-copy"));
         await File.WriteAllBytesAsync(Path.Combine(Host.Data, "audit-copy", "target.sealed"), [1], Ct);
+        await File.WriteAllBytesAsync(Path.Combine(Host.Data, "four-eyes.sealed"), [1], Ct);
         byte[] locked = await ExportAsync(Admin, Password);
         Assert.Equal(HttpStatusCode.OK, (await ImportAsync(Admin, locked, Password)).StatusCode);
 
         exported = await NewestDetailAsync(AuditAction.SnapshotExported);
         imported = await NewestDetailAsync(AuditAction.SnapshotImported);
-        Assert.Contains("audit log copied elsewhere: yes, own HTTPS certificate: yes,", exported, StringComparison.Ordinal);
+        Assert.Contains("audit log copied elsewhere: yes, four eyes on: yes, own HTTPS certificate: yes,", exported, StringComparison.Ordinal);
         Assert.EndsWith("under a password: yes", exported, StringComparison.Ordinal);
-        Assert.Contains("audit log copied elsewhere: yes, own HTTPS certificate: yes,", imported, StringComparison.Ordinal);
+        Assert.Contains("audit log copied elsewhere: yes, four eyes on: yes, own HTTPS certificate: yes,", imported, StringComparison.Ordinal);
     }
 
     // A snapshot under a password opens only with it: without one it asks for

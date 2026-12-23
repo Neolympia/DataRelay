@@ -16,6 +16,14 @@ public enum AuditAction
     // A version of a station that ran before put to work again; Detail names
     // it and the number it runs under now.
     StationVersionApplied,
+
+    // A station's saved file let online by somebody who did not save it;
+    // Changes says what it would change of what ran then.
+    StationApproved,
+
+    // From here on a saved file needs that approval, or no longer does.
+    FourEyesOn,
+    FourEyesOff,
     AccountCreated,
     AccountRemoved,
     RolesChanged,

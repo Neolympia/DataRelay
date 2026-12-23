@@ -93,6 +93,9 @@ public static class StationEndpoints
         app.MapPost("/api/stations/{id}/apply", async (string id, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
             StationAnswers.Edit(await editor.ApplyAsync(id, AuditActor.Of(context), body?.Reason, ct)).ToResult()).Requires(Capability.ApplyConfiguration);
 
+        app.MapPost("/api/stations/{id}/approve", async (string id, ApproveRequest? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
+            StationAnswers.Edit(await editor.ApproveAsync(id, body?.Stamp, AuditActor.Of(context), ct)).ToResult()).Requires(Capability.ApproveStations);
+
         app.MapPost("/api/stations/{id}/versions/{number}/apply", async (string id, int number, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
             StationAnswers.Edit(await editor.ApplyVersionAsync(id, number, AuditActor.Of(context), body?.Reason, ct)).ToResult()).Requires(Capability.ApplyConfiguration);
 
@@ -118,6 +121,9 @@ public static class StationEndpoints
     // Fields holds the protocol's fields a person chose, by their keys; the
     // others are as the protocol advises.
     public sealed record NewStation(string? Name, string? Endpoint, string? Controller, IReadOnlyDictionary<string, string?>? Fields = null);
+
+    // Stamp is the saved file's that was looked at, as the comparison gives it.
+    public sealed record ApproveRequest(string? Stamp);
 
     public sealed record LengthRequest(string? Address);
 }

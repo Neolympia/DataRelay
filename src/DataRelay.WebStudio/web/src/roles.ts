@@ -7,7 +7,7 @@ const roles = ["Observer", "Operator", "Maintainer", "Integrator", "Administrato
 export type Role = (typeof roles)[number];
 
 // Powers given to one account on top of its role.
-const grants = ["TakeSnapshots", "ManageCertificates", "TranslateLogs"] as const;
+const grants = ["TakeSnapshots", "ManageCertificates", "TranslateLogs", "ApproveStations"] as const;
 
 export type Grant = (typeof grants)[number];
 
@@ -46,6 +46,7 @@ export const grantTexts: Record<Grant, { name: Key; hint: Key }> = {
   TakeSnapshots: { name: "grant.TakeSnapshots", hint: "grantHint.TakeSnapshots" },
   ManageCertificates: { name: "grant.ManageCertificates", hint: "grantHint.ManageCertificates" },
   TranslateLogs: { name: "grant.TranslateLogs", hint: "grantHint.TranslateLogs" },
+  ApproveStations: { name: "grant.ApproveStations", hint: "grantHint.ApproveStations" },
 };
 
 export function isRole(value: unknown): value is Role {

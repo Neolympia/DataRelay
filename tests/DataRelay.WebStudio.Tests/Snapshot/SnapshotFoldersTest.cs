@@ -16,6 +16,8 @@ public sealed class SnapshotFoldersTest : IDisposable
     private static readonly (string Part, string Path)[] Taken =
     [
         ("stations", "Line1.sealed"),
+        ("drafts", "Line1.sealed"),
+        ("four-eyes", "four-eyes.sealed"),
         ("credentials", "credential-LINE1DB.sealed"),
         ("accounts", "users.sealed"),
         ("audit-copy", "target.sealed"),
@@ -124,14 +126,15 @@ public sealed class SnapshotFoldersTest : IDisposable
     // An administrator's restore brings back from the snapshot only the
     // accounts below them, and keeps as they are now the owners, the
     // administrators, the auditors, any account of the snapshot named as one
-    // of those, and where the audit log is copied to; done twice, it ends the
-    // same. An owner's brings back everything. Tried with an owner whose
+    // of those, where the audit log is copied to, and whether four eyes are
+    // on; done twice, it ends the same. An owner's brings back everything. Tried with an owner whose
     // stamp changed since, an administrator and an auditor of each time, an
     // operator of each time, a maintainer only in the snapshot, an integrator
     // only now, and an integrator in the snapshot named as today's
     // administrator in another case. Without it, an administrator's restore
     // would bring back an owner's old password or an administrator removed
-    // since, remove an auditor, or stop the copy of the log that checks them.
+    // since, remove an auditor, stop the copy of the log that checks them, or
+    // do away with the second person an owner asked for.
     [Fact]
     public void AnAdministratorsRestore_KeepsWhatIsAboveThem()
     {
@@ -144,12 +147,15 @@ public sealed class SnapshotFoldersTest : IDisposable
 
         Assert.Equal([("Ada", "now"), ("Eve", "now"), ("Ivo", "now"), ("Bob", "then"), ("Max", "then")], AccountsOnDisk());
         Assert.Equal("now target.sealed", File.ReadAllText(OnDisk("audit-copy", "target.sealed")));
+        Assert.Equal("now four-eyes.sealed", File.ReadAllText(OnDisk("four-eyes", "four-eyes.sealed")));
+        Assert.Equal("then Line1.sealed", File.ReadAllText(OnDisk("drafts", "Line1.sealed")));
         Assert.Equal("then Line1.sealed", File.ReadAllText(OnDisk("stations", "Line1.sealed")));
 
         _folders.ReplaceWith(snapshot, Role.Owner);
 
         Assert.Equal([("Ada", "then"), ("Old", "then"), ("Aud", "then"), ("Bob", "then"), ("Max", "then"), ("eve", "then")], AccountsOnDisk());
         Assert.Equal("then target.sealed", File.ReadAllText(OnDisk("audit-copy", "target.sealed")));
+        Assert.Equal("then four-eyes.sealed", File.ReadAllText(OnDisk("four-eyes", "four-eyes.sealed")));
     }
 
     // A restore that keeps some accounts of now, and finds them unreadable,
@@ -168,8 +174,8 @@ public sealed class SnapshotFoldersTest : IDisposable
         Assert.Equal([1, 2, 3], File.ReadAllBytes(Accounts.PathOf(UserStore.FileName)));
     }
 
-    // A snapshot takes exactly the files its parts name - stations,
-    // credentials, the accounts, the syslog target, the HTTPS certificate, the
+    // A snapshot takes exactly the files its parts name - stations, who saved
+    // and approved each, whether four eyes are on, credentials, the accounts, the syslog target, the HTTPS certificate, the
     // engine's own keys with the mark of their password, and the PLCs and
     // issuers it trusts - with the bytes on the disk, and leaves out the data
     // key, the sessions' state, the start-over code, the audit log and its
@@ -340,7 +346,7 @@ public sealed class SnapshotFoldersTest : IDisposable
 
     // The summary names the stations and credentials by their files, counts
     // the accounts inside the sealed users file and the protocols' files, and says
-    // whether a syslog target and the HTTPS certificate came along, with
+    // whether four eyes, a syslog target and the HTTPS certificate came along, with
     // nothing of any file's content: tried on the laid-out folder. A summary
     // that showed a value would put it in the audit log, copied to syslog.
     [Fact]
@@ -354,6 +360,7 @@ public sealed class SnapshotFoldersTest : IDisposable
         Assert.Equal(["LINE1DB"], summary.Credentials);
         Assert.Equal(1, summary.Accounts);
         Assert.True(summary.CopiesAuditLog);
+        Assert.True(summary.FourEyes);
         Assert.True(summary.HttpsCertificate);
         Assert.Equal(5, summary.ProtocolFiles);
         Assert.Equal("PLANT-PC", summary.Computer);
@@ -373,6 +380,7 @@ public sealed class SnapshotFoldersTest : IDisposable
         Assert.Equal(["Line1"], summary.Stations);
         Assert.Equal(0, summary.Accounts);
         Assert.False(summary.CopiesAuditLog);
+        Assert.False(summary.FourEyes);
         Assert.False(summary.HttpsCertificate);
         Assert.Equal(0, summary.ProtocolFiles);
     }

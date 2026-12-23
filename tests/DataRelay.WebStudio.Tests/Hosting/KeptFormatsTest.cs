@@ -67,7 +67,7 @@ public sealed class KeptFormatsTest : IDisposable
     {
         (string Folder, string Kind)[] expected =
         [
-            ("stations", "station"), (Path.Combine("stations", "online"), "online station"), ("versions", "station version"), ("secrets", "credential"), ("", "access"), ("audit-copy", "audit copy"),
+            ("stations", "station"), (Path.Combine("stations", "online"), "online station"), ("versions", "station version"), ("drafts", "station draft"), ("", "four eyes"), ("secrets", "credential"), ("", "access"), ("audit-copy", "audit copy"),
             ("snapshot", "snapshot"), ("keys", "session-key"), ("", "log-aliases"),
         ];
         IReadOnlyList<SealedFolder> kept = StudioSeal.KeptIn(Path.Combine(_data, "stations"), Path.Combine(_data, "secrets"), _data, Seal);
@@ -111,12 +111,31 @@ public sealed class KeptFormatsTest : IDisposable
     [Fact]
     public void AVersion_IsReadAsItWasKept()
     {
-        Keep("versions/line1.3.sealed", "DataRelay station version LINE1.3", """{"Origin":{"At":"2026-11-25T08:00:00+00:00","By":"Mario","Reason":"Scrap","From":1},"Text":"{}"}""");
-        Keep("versions/line1.2.sealed", "DataRelay station version LINE1.2", """{"Origin":{"At":"2026-11-25T08:00:00+00:00","By":"Mario","Reason":"Scrap","From":null}}""");
+        Keep("versions/line1.3.sealed", "DataRelay station version LINE1.3", """{"Origin":{"At":"2026-11-25T08:00:00+00:00","By":"Mario","Reason":"Scrap","From":1,"ApprovedBy":"Anna"},"Text":"{}"}""");
+        Keep("versions/line1.2.sealed", "DataRelay station version LINE1.2", """{"Origin":{"At":"2026-11-25T08:00:00+00:00","By":"Mario","Reason":"Scrap","From":null,"ApprovedBy":null}}""");
         var versions = new VersionFolder(_data, Seal);
 
-        Assert.Equal(new StationVersion(new VersionOrigin(At, "Mario", "Scrap", 1), "{}"), versions.Open("line1", 3).Version);
+        Assert.Equal(new StationVersion(new VersionOrigin(At, "Mario", "Scrap", 1, "Anna"), "{}"), versions.Open("line1", 3).Version);
         Assert.Equal((SealedState.Unreadable, null as StationVersion), versions.Open("line1", 2));
+    }
+
+    // Who saved a station's file, who approved it and which text that was,
+    // and four eyes turned on, read as written. Read otherwise, an update
+    // would ask for every approval again, or take the second person away.
+    [Fact]
+    public void ADraftsApproval_AndFourEyes_AreReadAsTheyWereKept()
+    {
+        Keep("drafts/line1.sealed", "DataRelay station draft LINE1", """{"Stamp":"ab","SavedBy":["Mario"],"Approval":{"By":"Anna","At":"2026-11-25T08:00:00+00:00"}}""");
+        Keep("drafts/line2.sealed", "DataRelay station draft LINE2", """{"Stamp":"ab","Approval":null}""");
+        Keep("four-eyes.sealed", "DataRelay four eyes FOUR-EYES", "on");
+        var drafts = new DraftFolder(_data, Seal);
+
+        DraftRecord? draft = drafts.Read("line1");
+
+        Assert.Equal(("ab", new Approval("Anna", At)), (draft?.Stamp, draft?.Approval));
+        Assert.Equal(["Mario"], draft!.SavedBy);
+        Assert.Null(drafts.Read("line2"));
+        Assert.True(new FourEyesSwitch(_data, Seal).On);
     }
 
     // A credential file holds the provider and the connection. Read

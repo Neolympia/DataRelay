@@ -20,7 +20,7 @@ public sealed class StationOverviewTest : IDisposable
     public StationOverviewTest()
     {
         _folder = TestStationFolder.In(_directory);
-        _overview = new StationOverview(_folder, _online, TestCatalog.Instance);
+        _overview = new StationOverview(_folder, _online, TestStationFolder.ApprovalsIn(_directory, _online), TestCatalog.Instance);
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

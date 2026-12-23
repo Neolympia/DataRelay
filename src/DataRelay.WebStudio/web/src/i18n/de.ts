@@ -600,9 +600,11 @@ const de: Messages = {
   "grant.TakeSnapshots": "Snapshots erstellen",
   "grant.ManageCertificates": "SPS-Zertifikate verwalten",
   "grant.TranslateLogs": "Logs übersetzen",
+  "grant.ApproveStations": "Stationen freigeben",
   "grantHint.TakeSnapshots": "Speichert den Datenordner als Snapshot-Datei.",
   "grantHint.ManageCertificates": "Vertraut den Zertifikaten der SPS, entzieht ihnen das Vertrauen und verwirft sie.",
   "grantHint.TranslateLogs": "Sagt, wofür die Aliase in den Prozess-Logs stehen; jede Übersetzung wird im Audit-Log festgehalten.",
+  "grantHint.ApproveStations": "Gibt eine Station frei, die jemand anderes geändert hat, damit die Änderung beim Vier-Augen-Prinzip übernommen werden kann.",
   "users.name": "Name",
   "users.person": "Person",
   "users.service": "Dienstkonto",
@@ -803,6 +805,16 @@ const de: Messages = {
   "config.edit.cannotSeal": "Der Datenschlüssel lässt sich hier nicht öffnen, oder dieser Computer hat keinen: Es kann nichts gespeichert werden.",
   "config.edit.noFile": "{file} existiert nicht.",
   "config.edit.noVersion": "Die Station '{id}' hat keine Version {number}.",
+  "config.edit.notApproved":
+    "Das Vier-Augen-Prinzip ist aktiviert: Die gespeicherte Datei kann erst übernommen werden, wenn jemand sie freigegeben hat, der sie nicht gespeichert hat. Die Rückkehr zu einer Version braucht keine Freigabe.",
+  "config.edit.stampRequired":
+    "Geben Sie an, welche gespeicherte Datei Sie freigeben: Vergleichen Sie sie mit der aktiven Konfiguration und nennen Sie den Stempel aus dem Vergleich.",
+  "config.edit.comparedMeanwhile": "Die Station wurde seit Ihrem Vergleich erneut gespeichert: Vergleichen Sie sie noch einmal, bevor Sie sie freigeben.",
+  "config.edit.approvedByAPerson": "Nur eine Person, die mit ihrem eigenen Konto angemeldet ist, kann eine Station freigeben, niemals ein Schlüssel.",
+  "config.edit.nothingToApprove": "Es gibt nichts freizugeben: Die gespeicherte Datei ist bereits freigegeben oder entspricht dem zuletzt übernommenen Stand.",
+  "config.edit.savedByUnknown":
+    "Es ist nicht bekannt, wer diese Datei gespeichert hat, daher kann niemand sie freigeben: Speichern Sie die Station erneut, dann kann es jemand anderes.",
+  "config.edit.ownChange": "Sie haben diese Station seit der letzten Übernahme gespeichert: Jemand anderes muss sie freigeben.",
   "config.edit.credentialSpellings":
     "'{credential}' und '{spelt}' in {file} sind dieselben Anmeldedaten, da Namen nicht nach Groß- und Kleinschreibung unterschieden werden; schreiben Sie sie gleich.",
   "config.signature.notFound":
@@ -935,6 +947,9 @@ const de: Messages = {
   "audit.action.StationApplied": "Station übernommen",
   "audit.action.StationTakenOffline": "Station offline geschaltet",
   "audit.action.StationVersionApplied": "Station auf eine Version zurückgesetzt",
+  "audit.action.StationApproved": "Station freigegeben",
+  "audit.action.FourEyesOn": "Vier-Augen-Prinzip aktiviert",
+  "audit.action.FourEyesOff": "Vier-Augen-Prinzip deaktiviert",
   "audit.action.AccountCreated": "Konto angelegt",
   "audit.action.AccountRemoved": "Konto entfernt",
   "audit.action.RolesChanged": "Rollen geändert",

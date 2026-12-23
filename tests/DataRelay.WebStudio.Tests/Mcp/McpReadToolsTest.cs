@@ -23,6 +23,7 @@ public sealed class McpReadToolsTest : McpToolTest
         { "list_station_versions", """{"id":"line1"}""", "/api/stations/line1/versions" },
         { "read_station_version", """{"id":"line1","number":1}""", "/api/stations/line1/versions/1" },
         { "compare_station_version", """{"id":"line1","number":1}""", "/api/stations/line1/versions/1/compare" },
+        { "read_four_eyes", "{}", "/api/four-eyes" },
         { "read_catalog", "{}", "/api/catalog" },
         { "read_transaction_schema", "{}", "/api/schema/transaction" },
         { "read_transaction_schema", """{"controller":"Test"}""", "/api/schema/transaction?controller=Test" },

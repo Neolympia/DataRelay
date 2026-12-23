@@ -7,7 +7,7 @@ namespace DataRelay.WebStudio.Stations;
 // The stations as the page shows them, offline and online: the list, one
 // station's detail, and what applying its file would change. It reads only;
 // every change goes through StationEditor.
-public sealed class StationOverview(StationFolder folder, OnlineStations online, PieceCatalog catalog)
+public sealed class StationOverview(StationFolder folder, OnlineStations online, DraftApprovals approvals, PieceCatalog catalog)
 {
     private readonly StationChecks _checks = new(folder, catalog);
 
@@ -31,7 +31,8 @@ public sealed class StationOverview(StationFolder folder, OnlineStations online,
                 [.. _checks.Problems(id, text), .. StationChecks.Clashes(id, names[id], names)],
                 running?.Name,
                 running is null || text is null ? null : ConfigurationDiff.Compare(running.Json, text, catalog).Count > 0,
-                OnDisk: true));
+                OnDisk: true,
+                approvals.ViewOf(id, text)));
         }
 
         // A running station whose file has since been deleted is still
@@ -40,7 +41,7 @@ public sealed class StationOverview(StationFolder folder, OnlineStations online,
         {
             StationConfig? config = StationReader.Read(running.Json);
             summaries.Add(new StationSummary(
-                running.Id, running.Name, PlcLinkParser.AddressWritten(config?.Plc, catalog), config?.Transactions?.Count ?? 0, Overclocked(config), [], running.Name, Differs: null, OnDisk: false));
+                running.Id, running.Name, PlcLinkParser.AddressWritten(config?.Plc, catalog), config?.Transactions?.Count ?? 0, Overclocked(config), [], running.Name, Differs: null, OnDisk: false, Approval: null));
         }
 
         return summaries;
@@ -66,7 +67,8 @@ public sealed class StationOverview(StationFolder folder, OnlineStations online,
             text is null ? null : StationStamp.Of(text),
             [.. parsed?.Errors ?? _checks.UnreadableIf(id), .. StationChecks.Clashes(id, StationReader.NameIn(text), StationChecks.NamesIn(texts))],
             [.. parsed?.Warnings ?? [], .. StationChecks.OtherSpellings(id, StationReader.Read(text)?.Database?.Credential, texts)],
-            running?.Json);
+            running?.Json,
+            approvals.ViewOf(id, text));
     }
 
     public async Task<StationComparison?> CompareAsync(string id, CancellationToken ct)
@@ -78,7 +80,7 @@ public sealed class StationOverview(StationFolder folder, OnlineStations online,
 
         // A side that does not exist is compared as one, so a station never
         // applied lists its whole file: everything applying it would change.
-        return new StationComparison(ConfigurationDiff.Compare(running?.Json, text, catalog));
+        return new StationComparison(ConfigurationDiff.Compare(running?.Json, text, catalog), text is null ? null : StationStamp.Of(text));
     }
 
     // Counted as written, an interval the engine refuses included: the tile

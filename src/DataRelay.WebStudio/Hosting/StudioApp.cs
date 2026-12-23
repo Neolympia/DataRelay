@@ -13,6 +13,7 @@ using DataRelay.WebStudio.Certificates;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.Credentials;
 using DataRelay.WebStudio.FirstStart;
+using DataRelay.WebStudio.FourEyes;
 using DataRelay.WebStudio.KeyCopy;
 using DataRelay.WebStudio.Live;
 using DataRelay.WebStudio.Mcp;
@@ -173,6 +174,7 @@ public static class StudioApp
         app.MapGet("/api/state", (EngineState state) => state.Snapshot()).Requires(Capability.ViewState);
 
         StationEndpoints.Map(app);
+        FourEyesEndpoints.Map(app);
         SearchEndpoints.Map(app);
         CertificateEndpoints.Map(app);
         KeyCopyEndpoints.Map(app);

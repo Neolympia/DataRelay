@@ -9,7 +9,9 @@ namespace DataRelay.WebStudio.Access;
 // The auditor reads the audit log, whether it is copied elsewhere and process
 // logs with their aliases told back, and nothing of the plant; administrators
 // and owners read the same. Where the log is copied to is the owner's alone:
-// an administrator must not stop the copy the auditor checks them against.
+// an administrator must not stop the copy the auditor checks them against. So
+// is whether a station's change takes two people, or one of the two could do
+// without the other.
 public static class RoleCapabilities
 {
     private static readonly Capability[] Observer = [Capability.ViewState, Capability.ViewConfiguration];
@@ -17,7 +19,7 @@ public static class RoleCapabilities
     private static readonly Capability[] Maintainer = [.. Operator, Capability.ManageCertificates, Capability.TakeSnapshots];
 
     private static readonly Capability[] Integrator =
-        [.. Maintainer, Capability.EditConfiguration, Capability.ApplyConfiguration, Capability.ManageCredentials];
+        [.. Maintainer, Capability.EditConfiguration, Capability.ApplyConfiguration, Capability.ApproveStations, Capability.ManageCredentials];
 
     private static readonly Capability[] Auditor = [Capability.ReadAudit, Capability.ViewAuditCopy, Capability.TranslateLogs];
 
@@ -27,7 +29,7 @@ public static class RoleCapabilities
         Capability.RestoreSnapshots
     ];
 
-    private static readonly Capability[] Owner = [.. Administrator, Capability.ManageAuditCopy];
+    private static readonly Capability[] Owner = [.. Administrator, Capability.ManageAuditCopy, Capability.ManageFourEyes];
 
     private static readonly Dictionary<Role, Capability[]> ByRole = new()
     {
@@ -44,7 +46,8 @@ public static class RoleCapabilities
     {
         [Grant.TakeSnapshots] = Capability.TakeSnapshots,
         [Grant.ManageCertificates] = Capability.ManageCertificates,
-        [Grant.TranslateLogs] = Capability.TranslateLogs
+        [Grant.TranslateLogs] = Capability.TranslateLogs,
+        [Grant.ApproveStations] = Capability.ApproveStations
     };
 
     public static IReadOnlySet<Capability> Of(Role role, IEnumerable<Grant> grants)

@@ -71,6 +71,49 @@ internal static class EditRefusals
         StationErrorCodes.ChangedMeanwhile,
         "The station has changed since it was opened: somebody else saved it, or another window did. Note down your change, go back and open the station again.");
 
+    public static EditOutcome NotApproved { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.NotApproved,
+        "Four eyes are on: the saved file can be applied once somebody who did not save it has approved it. Going back to a version needs no approval.");
+
+    public static EditOutcome StampRequired { get; } = EditOutcome.Of(
+        EditStatus.Rejected,
+        "Stamp",
+        StationErrorCodes.StampRequired,
+        "Say which saved file you approve: compare it with what runs, and give the stamp the comparison answers.");
+
+    // What was looked at is not what would be approved.
+    public static EditOutcome ComparedMeanwhile { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.ComparedMeanwhile,
+        "The station has been saved again since you compared it: compare it again before approving it.");
+
+    public static EditOutcome ApprovedByAPerson { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.ApprovedByAPerson,
+        "Only a person signed in with their own account can approve a station, never a key.");
+
+    public static EditOutcome NothingToApprove { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.NothingToApprove,
+        "There is nothing to approve: the saved file is approved already, or it is what was last applied.");
+
+    public static EditOutcome SavedByUnknown { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.SavedByUnknown,
+        "Who saved this file is not known, so nobody can approve it: save the station again, then somebody else can.");
+
+    public static EditOutcome OwnChange { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.OwnChange,
+        "You have saved this station since it was last applied: somebody else has to approve it.");
+
     public static EditOutcome NameTaken(string name, string takenBy) => EditOutcome.Of(
         EditStatus.Conflict,
         "Name",

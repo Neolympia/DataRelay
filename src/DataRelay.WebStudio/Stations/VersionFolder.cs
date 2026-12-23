@@ -34,6 +34,11 @@ public sealed class VersionFolder(string dataDirectory, DataSeal seal)
     public IReadOnlyList<(int Number, StationVersion? Version)> AllOf(string id) =>
         [.. FilesOf(id).OrderByDescending(file => file.Number).Select(file => (file.Number, Open(file.Name).Version))];
 
+    // The newest made from the station's saved file, rather than from another
+    // version: the file as it was last applied.
+    public StationVersion? LastApplied(string id) =>
+        FilesOf(id).OrderByDescending(file => file.Number).Select(file => Open(file.Name).Version).FirstOrDefault(version => version is { Origin.From: null });
+
     public (SealedState State, StationVersion? Version) Open(string id, int number) =>
         FilesOf(id).Where(file => file.Number == number).Select(file => file.Name).FirstOrDefault() is { } name
             ? Open(name)

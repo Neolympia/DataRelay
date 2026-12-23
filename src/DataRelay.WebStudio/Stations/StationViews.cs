@@ -8,7 +8,8 @@ namespace DataRelay.WebStudio.Stations;
 // start condition is read by Overclock) come from the file, or from what runs
 // when the file is gone; they are null and zero for a file that is not a
 // station at all. Differs is null when there is nothing to compare: the
-// station is not running, or its file is gone.
+// station is not running, or its file is gone. Approval is null when the file
+// can be applied without one.
 public sealed record StationSummary(
     string Id,
     string? Name,
@@ -18,7 +19,8 @@ public sealed record StationSummary(
     IReadOnlyList<ConfigurationError> Errors,
     string? Online,
     bool? Differs,
-    bool OnDisk);
+    bool OnDisk,
+    DraftApproval? Approval);
 
 // Warnings do not stop the station from being applied: a datum read and never
 // used, one credential spelt two ways. Stamp is the offline text's, which a
@@ -29,9 +31,17 @@ public sealed record StationDetail(
     string? Stamp,
     IReadOnlyList<ConfigurationError> Errors,
     IReadOnlyList<ConfigurationError> Warnings,
-    string? Online);
+    string? Online,
+    DraftApproval? Approval);
 
-public sealed record StationComparison(IReadOnlyList<ConfigurationDifference> Differences);
+// A saved file that needs a second person before it goes online: who saved it
+// since the station was last applied, null when that is not known, and the
+// approval, null while it waits for one.
+public sealed record DraftApproval(IReadOnlyList<string>? SavedBy, Approval? Given);
+
+// Stamp is the saved file's that was compared, null when there is none: an
+// approval names it, so it is for what was looked at.
+public sealed record StationComparison(IReadOnlyList<ConfigurationDifference> Differences, string? Stamp);
 
 // One version in the list. Origin is null for one whose file will not open;
 // Online is whether it is the one that runs.

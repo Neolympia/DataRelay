@@ -144,8 +144,8 @@ public sealed class UserManagementTest : AdminSessionTest
         Assert.Empty(refused);
         Assert.Equal(Enum.GetNames<Role>(), Roles(offer));
         Assert.Equal(["Observer", "Operator", "Maintainer", "Integrator"], Roles(await OfferAsync(boss)));
-        Assert.Equal(["TakeSnapshots", "ManageCertificates", "TranslateLogs"], offer[1].GetProperty("grants").EnumerateArray().Select(grant => grant.GetString()));
-        Assert.Equal(["TranslateLogs"], offer[2].GetProperty("grants").EnumerateArray().Select(grant => grant.GetString()));
+        Assert.Equal(["TakeSnapshots", "ManageCertificates", "TranslateLogs", "ApproveStations"], offer[1].GetProperty("grants").EnumerateArray().Select(grant => grant.GetString()));
+        Assert.Equal(["TranslateLogs", "ApproveStations"], offer[2].GetProperty("grants").EnumerateArray().Select(grant => grant.GetString()));
         Assert.Empty((await OfferAsync(watcher)).EnumerateArray());
     }
 

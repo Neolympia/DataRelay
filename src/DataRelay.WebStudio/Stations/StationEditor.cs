@@ -15,7 +15,7 @@ namespace DataRelay.WebStudio.Stations;
 
 // Every change to a plant's configuration goes through here, the way a PLC's
 // engineering tool works: saving writes the file and nothing else (offline),
-// applying hands a sound file to the engine (online), keeps it as what the
+// approving lets a saved file go online where that takes two people, applying hands a sound file to the engine (online), keeps it as what the
 // next start runs and as a new version of the station, and StationOverview
 // compares the two before anyone applies anything. Keeping it in one place is
 // also what lets the audit log hear about every change from a single spot:
@@ -26,6 +26,8 @@ public sealed class StationEditor(
     OnlineFolder kept,
     VersionFolder versions,
     OnlineStations online,
+    FourEyesSwitch fourEyes,
+    DraftApprovals approvals,
     StationSupervisor supervisor,
     ISecretResolver secrets,
     SignatureCheck signatures,
@@ -96,7 +98,7 @@ public sealed class StationEditor(
 
                 await audit.RecordAsync(
                     new AuditRecord(AuditAction.StationSaved, by, id, Changes: Differences(null, text)),
-                    () => folder.WriteAsync(id, text, CancellationToken.None),
+                    () => approvals.SavingAsync(id, null, text, by, () => folder.WriteAsync(id, text, CancellationToken.None)),
                     ct);
                 return EditOutcome.Done(_checks.Problems(text)) with { Id = id, Stamp = StationStamp.Of(text) };
             },
@@ -165,7 +167,7 @@ public sealed class StationEditor(
 
                 await audit.RecordAsync(
                     new AuditRecord(AuditAction.StationSaved, by, id, Changes: Differences(before, text)),
-                    () => folder.WriteAsync(id, text, CancellationToken.None),
+                    () => approvals.SavingAsync(id, before, text, by, () => folder.WriteAsync(id, text, CancellationToken.None)),
                     ct);
 
                 Dictionary<string, string?> names = await _checks.NamesAsync(ct);
@@ -212,7 +214,9 @@ public sealed class StationEditor(
                             kept.Delete(id);
                         }
 
-                        return Task.FromResult(folder.Delete(id));
+                        folder.Delete(id);
+                        approvals.Forget(id);
+                        return Task.CompletedTask;
                     },
                     ct);
                 return EditOutcome.Done();
@@ -220,12 +224,79 @@ public sealed class StationEditor(
             ct);
     }
 
+    // Lets the saved file with this stamp go online; applying it stays an act
+    // of its own, whose moment is for whoever is at the line to choose. The
+    // stamp says which text was looked at, and the log keeps what it would
+    // have changed then.
+    public async Task<EditOutcome> ApproveAsync(string id, string? stamp, AuditActor by, CancellationToken ct)
+    {
+        if ((EditRefusals.ForId(id) ?? (string.IsNullOrWhiteSpace(stamp) ? EditRefusals.StampRequired : null)) is { } refused)
+        {
+            return refused;
+        }
+
+        return await OneAtATimeAsync(
+            async () =>
+            {
+                if (await folder.ReadAsync(id, ct) is not { } text)
+                {
+                    return NotReadable(id);
+                }
+
+                if (StationStamp.Of(text) != stamp)
+                {
+                    return EditRefusals.ComparedMeanwhile;
+                }
+
+                DraftApprovals.Standing standing = approvals.Of(id, text);
+                if (DraftApprovals.RefusedTo(by, standing) is { } notTheirs)
+                {
+                    return notTheirs;
+                }
+
+                await audit.RecordAsync(
+                    new AuditRecord(AuditAction.StationApproved, by, id, Changes: Differences(online.ById(id)?.Json, text), Detail: StationReader.NameIn(text)),
+                    entry =>
+                    {
+                        approvals.Approve(id, text, standing, new Approval(by.Name!, entry.Time));
+                        return Task.CompletedTask;
+                    },
+                    ct);
+                return EditOutcome.Done() with { Stamp = stamp };
+            },
+            ct);
+    }
+
+    // Turned with the changes held, so no station goes online without an
+    // approval after the entry that says four eyes are on. Asking for what is
+    // already so records nothing.
+    public Task SetFourEyesAsync(bool on, AuditActor by, CancellationToken ct) => OneAtATimeAsync(
+        async () =>
+        {
+            if (fourEyes.On != on)
+            {
+                await audit.RecordAsync(
+                    new AuditRecord(on ? AuditAction.FourEyesOn : AuditAction.FourEyesOff, by),
+                    () =>
+                    {
+                        fourEyes.Set(on);
+                        return Task.CompletedTask;
+                    },
+                    ct);
+            }
+
+            return EditOutcome.Done();
+        },
+        ct);
+
     public Task<EditOutcome> ApplyAsync(string id, AuditActor by, string? reason, CancellationToken ct) =>
         PutOnlineAsync(id, null, by, reason, ct);
 
     // Going back to a version is applying it, with the checks of any other
     // text, and makes a new version. The saved file is left as it is: it may
-    // hold somebody's work half done.
+    // hold somebody's work half done. It takes one person even with four eyes
+    // on: the text ran before, and a line that stands still at night must not
+    // wait for a second one.
     public Task<EditOutcome> ApplyVersionAsync(string id, int number, AuditActor by, string? reason, CancellationToken ct) =>
         PutOnlineAsync(id, number, by, reason, ct);
 
@@ -260,14 +331,14 @@ public sealed class StationEditor(
                         id,
                         because,
                         Differences(previous?.Json, ready.Text),
-                        Detail(station.Name, number, from, ready.Unchecked)),
+                        Detail(station.Name, number, from, ready.ApprovedBy, ready.Unchecked)),
                     async entry =>
                     {
                         // Both before the engine hears of it: a disk that
                         // refuses either file leaves what runs as it was,
                         // rather than something the next start would not run,
                         // or that nobody could come back to.
-                        versions.Write(id, number, new StationVersion(new VersionOrigin(entry.Time, by.Name, because, from), ready.Text));
+                        versions.Write(id, number, new StationVersion(new VersionOrigin(entry.Time, by.Name, because, from, ready.ApprovedBy), ready.Text));
                         try
                         {
                             kept.Keep(id, station.Name, ready.Text);
@@ -329,13 +400,15 @@ public sealed class StationEditor(
             ct);
     }
 
-    private static string Detail(string name, int number, int? from, string? notChecked)
+    private static string Detail(string name, int number, int? from, string? approvedBy, string? notChecked)
     {
         string version = from is null
             ? string.Create(CultureInfo.InvariantCulture, $"{name}; version {number}")
             : string.Create(CultureInfo.InvariantCulture, $"{name}; version {number}, from version {from}");
-        return notChecked is null ? version : $"{version}; {notChecked}";
+        return string.Join("; ", new[] { version, approvedBy is null ? null : $"approved by {approvedBy}", notChecked }.OfType<string>());
     }
+
+    private EditOutcome NotReadable(string id) => folder.Holds(id) ? EditRefusals.Unreadable(id) : EditRefusals.NoFile(id);
 
     // Whether the saved file, or the version named, can go online now. Called
     // with the changes held, so nothing moves between the check and the change.
@@ -347,9 +420,21 @@ public sealed class StationEditor(
             return version is null ? new ApplyCheck.Refused(EditRefusals.ForVersion(id, number, state)) : await CheckTextAsync(id, version.Text, ct);
         }
 
-        return await folder.ReadAsync(id, ct) is { } text
-            ? await CheckTextAsync(id, text, ct)
-            : new ApplyCheck.Refused(folder.Holds(id) ? EditRefusals.Unreadable(id) : EditRefusals.NoFile(id));
+        if (await folder.ReadAsync(id, ct) is not { } text)
+        {
+            return new ApplyCheck.Refused(NotReadable(id));
+        }
+
+        // The text's own problems come first: mending one makes another text,
+        // which would need its approval again.
+        ApplyCheck check = await CheckTextAsync(id, text, ct);
+        if (check is not ApplyCheck.Ready ready)
+        {
+            return check;
+        }
+
+        DraftApprovals.Standing standing = approvals.Of(id, text);
+        return approvals.Withheld(standing) is { } withheld ? new ApplyCheck.Refused(withheld) : ready with { ApprovedBy = standing.Approval?.By };
     }
 
     // The text is valid, its name is free among the files and the running
@@ -408,7 +493,8 @@ public sealed class StationEditor(
 
     // What the check before applying decides: the outcome that refuses, or
     // the station ready with its text, what the log says of procedures that
-    // went unchecked (null for none) and the warnings that did not stop it.
+    // went unchecked (null for none), the warnings that did not stop it and
+    // who approved the text, null for nobody.
     private abstract record ApplyCheck
     {
         private ApplyCheck()
@@ -417,6 +503,6 @@ public sealed class StationEditor(
 
         public sealed record Refused(EditOutcome Outcome) : ApplyCheck;
 
-        public sealed record Ready(Station Station, string Text, string? Unchecked, IReadOnlyList<ConfigurationError> Warnings) : ApplyCheck;
+        public sealed record Ready(Station Station, string Text, string? Unchecked, IReadOnlyList<ConfigurationError> Warnings, string? ApprovedBy = null) : ApplyCheck;
     }
 }

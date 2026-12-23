@@ -79,8 +79,8 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
     // case apart a Line1 of before would otherwise run beside the snapshot's
     // line1. A restorer who may not give every role gets the accounts
     // RoleHierarchy.Restores allows and keeps the others as they are now, and
-    // one who may not choose where the audit log is copied leaves that as it
-    // is: a restore is no way around the rules of who manages whom. Each step
+    // one who may not choose where the audit log is copied, or whether a
+    // station's change takes two people, leaves that as it is: a restore is no way around the rules of who manages whom. Each step
     // can be done again, so a start cut short does the whole of it over: the
     // accounts kept are read from the file the step before wrote, which
     // holds them unchanged. The rules are held here too, before anything is
@@ -93,11 +93,12 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         }
 
         byte[]? accountsAfter = RoleHierarchy.RestoresEveryone(restorer) ? null : AccountsAfter(content, restorer);
-        bool auditCopy = RoleCapabilities.Of(restorer, []).Contains(Capability.ManageAuditCopy);
+        IReadOnlySet<Capability> may = RoleCapabilities.Of(restorer, []);
         foreach (SnapshotPart part in parts.Where(part => part.Name switch
         {
             SnapshotPart.Accounts => accountsAfter is null,
-            SnapshotPart.AuditCopy => auditCopy,
+            SnapshotPart.AuditCopy => may.Contains(Capability.ManageAuditCopy),
+            SnapshotPart.FourEyes => may.Contains(Capability.ManageFourEyes),
             _ => true
         }))
         {
@@ -178,6 +179,7 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
             NamesIn(content, SnapshotPart.Credentials, SealedSecrets.NameIn),
             text is null ? 0 : UserStore.AccountsIn(text)?.Count ?? 0,
             content.Files.Any(file => file.Part == SnapshotPart.AuditCopy),
+            content.Files.Any(file => file.Part == SnapshotPart.FourEyes),
             content.Files.Any(file => file.Part == SnapshotPart.Https),
             content.Files.Count(file => file.Part == SnapshotPart.Protocols));
     }

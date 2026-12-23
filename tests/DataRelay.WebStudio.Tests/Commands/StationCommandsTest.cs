@@ -249,6 +249,47 @@ public sealed class StationCommandsTest : IDisposable
         Assert.Contains("has no version 9", nowhere.Error, StringComparison.Ordinal);
     }
 
+    // With four eyes on, turned from the terminal by an owner, a saved file
+    // is refused until somebody else approves it with the stamp the
+    // comparison shows; the list and the versions say who did. Risk: an
+    // installation run from the terminal where nobody could approve, or where
+    // an approval is given to a file nobody compared.
+    [Fact]
+    public async Task ASavedFile_WaitsForASecondPerson()
+    {
+        await using StudioHost host = await IntegratorAsync();
+        await host.SignedInAsync("Olga", Password, Role.Owner);
+        await ImportAndApplyAsync(host);
+        Run on = await RunAsync(host, ["four-eyes", "on", "--account", "Olga"], Password);
+        string file = Path.Combine(_incoming, "line1.json");
+        await File.WriteAllTextAsync(file, StationFile.Json("Line1 renamed"), Ct);
+        await RunAsync(host, ["stations", "import", file, "--account", Integrator], Password);
+
+        Run alone = await RunAsync(host, ["stations", "apply", "line1", "--reason", "new name", "--account", Integrator], Password);
+        Run waiting = await RunAsync(host, ["stations", "list", "--account", Integrator], Password);
+        Run compared = await RunAsync(host, ["stations", "compare", "line1", "--account", "Olga"], Password);
+        string stamp = compared.Out.Split("stamp: ")[1].Trim();
+        Run unseen = await RunAsync(host, ["stations", "approve", "line1", "--account", "Olga"], Password);
+        Run own = await RunAsync(host, ["stations", "approve", "line1", "--stamp", stamp, "--account", Integrator], Password);
+        Run approved = await RunAsync(host, ["stations", "approve", "line1", "--stamp", stamp, "--account", "Olga"], Password);
+        Run listed = await RunAsync(host, ["stations", "list", "--account", Integrator], Password);
+        await RunAsync(host, ["stations", "apply", "line1", "--reason", "new name", "--account", Integrator], Password);
+        Run versions = await RunAsync(host, ["stations", "versions", "list", "line1", "--account", Integrator], Password);
+        Run off = await RunAsync(host, ["four-eyes", "off", "--account", "Olga"], Password);
+        Run shown = await RunAsync(host, ["four-eyes", "show", "--account", Integrator], Password);
+
+        Assert.Contains("Four eyes are on", on.Out, StringComparison.Ordinal);
+        Assert.Equal(ExitCode.Declined, alone.Exit);
+        Assert.Contains("Four eyes are on", alone.Error, StringComparison.Ordinal);
+        Assert.Contains("waits for approval", waiting.Out, StringComparison.Ordinal);
+        Assert.Equal((ExitCode.Declined, ExitCode.Declined, ExitCode.Done), (unseen.Exit, own.Exit, approved.Exit));
+        Assert.Contains("line1 is approved.", approved.Out, StringComparison.Ordinal);
+        Assert.Contains("approved by Olga", listed.Out, StringComparison.Ordinal);
+        Assert.Matches("^2  .*  Ivo  new name  approved by Olga  online", versions.Out);
+        Assert.Contains("Four eyes are off", off.Out, StringComparison.Ordinal);
+        Assert.Contains("Four eyes are off", shown.Out, StringComparison.Ordinal);
+    }
+
     // A running station is asked from the terminal to try to reach its PLC
     // again now, by whoever operates the stations, with no reason asked; a
     // name nothing runs under is refused. Risk: a station waiting out its

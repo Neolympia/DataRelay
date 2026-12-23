@@ -236,17 +236,23 @@ public sealed partial class ConfigurationTextsTest
         var audit = new AuditLog(Path.Combine(directory, "audit"), TestSeal.In(directory), TimeProvider.System);
         try
         {
-            StationEditor Editor(StationFolder folder, ISecretResolver secrets) => new(
-                folder,
-                TestStationFolder.OnlineIn(directory),
-                TestStationFolder.VersionsIn(directory),
-                new OnlineStations(new Dictionary<string, StationSource>()),
-                supervisor,
-                secrets,
-                new SignatureCheck(),
-                audit,
-                TestCatalog.With(signatures: new StandInReader(new SignatureFound(TestStation.Signature)), fields: [new SectionField("policy", "label", null, ["Strong"], "None")]),
-                new LogAliases());
+            StationEditor Editor(StationFolder folder, ISecretResolver secrets)
+            {
+                var online = new OnlineStations(new Dictionary<string, StationSource>());
+                return new StationEditor(
+                    folder,
+                    TestStationFolder.OnlineIn(directory),
+                    TestStationFolder.VersionsIn(directory),
+                    online,
+                    TestStationFolder.FourEyesIn(directory),
+                    TestStationFolder.ApprovalsIn(directory, online),
+                    supervisor,
+                    secrets,
+                    new SignatureCheck(),
+                    audit,
+                    TestCatalog.With(signatures: new StandInReader(new SignatureFound(TestStation.Signature)), fields: [new SectionField("policy", "label", null, ["Strong"], "None")]),
+                    new LogAliases());
+            }
 
             using StationEditor editor = Editor(TestStationFolder.In(directory), new OneSecret(TestStation.Credential));
             List<ConfigurationError> errors = [];
@@ -302,7 +308,25 @@ public sealed partial class ConfigurationTextsTest
 
             await Save("spelt1", TestStation.Config("Fourth").UsingCredential("PlantDb"));
             await Save("spelt2", TestStation.Config("Fifth").UsingCredential("PLANTDB"));
-            errors.AddRange((await new StationOverview(TestStationFolder.In(directory), new OnlineStations(new Dictionary<string, StationSource>()), TestCatalog.With()).GetAsync("spelt1", Ct))!.Warnings);
+            var none = new OnlineStations(new Dictionary<string, StationSource>());
+            var overview = new StationOverview(TestStationFolder.In(directory), none, TestStationFolder.ApprovalsIn(directory, none), TestCatalog.With());
+            errors.AddRange((await overview.GetAsync("spelt1", Ct))!.Warnings);
+
+            // A file that waits for a second person, and every approval refused.
+            await editor.SetFourEyesAsync(true, By, Ct);
+            await Save("eyes", TestStation.Config("Sixth"));
+            errors.AddRange((await editor.ApplyAsync("eyes", By, "Commissioning", Ct)).Errors);
+            async Task<string?> StampAsync() => (await overview.CompareAsync("eyes", Ct))!.Stamp;
+            string? eyes = await StampAsync();
+            AuditActor second = By with { Name = "second" };
+            foreach ((string? stamp, AuditActor who) in new (string?, AuditActor)[] { (null, second), ("of another text", second), (eyes, By), (eyes, second with { Via = AuditActor.Key("0a1b") }), (eyes, second), (eyes, second) })
+            {
+                errors.AddRange((await editor.ApproveAsync("eyes", stamp, who, Ct)).Errors);
+            }
+
+            await Save("eyes", TestStation.Config("Seventh"));
+            File.Delete(Path.Combine(DraftFolder.DirectoryIn(directory), "eyes.sealed"));
+            errors.AddRange((await editor.ApproveAsync("eyes", await StampAsync(), second, Ct)).Errors);
 
             // A computer that has nothing to keep the data key with.
             using StationEditor keyless = Editor(new StationFolder(directory, new DataSeal(Path.Combine(directory, "keys"), null)), new OneSecret(TestStation.Credential));

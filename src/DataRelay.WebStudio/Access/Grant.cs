@@ -8,5 +8,6 @@ public enum Grant
 {
     TakeSnapshots,
     ManageCertificates,
-    TranslateLogs
+    TranslateLogs,
+    ApproveStations
 }

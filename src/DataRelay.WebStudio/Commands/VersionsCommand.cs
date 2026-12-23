@@ -54,6 +54,11 @@ public static class VersionsCommand
             text.Append(CultureInfo.InvariantCulture, $"  from version {origin.GetProperty("from").GetInt32()}");
         }
 
+        if (origin.GetProperty("approvedBy").GetString() is { } approver)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"  approved by {approver}");
+        }
+
         return text.AppendLine(CommandKit.Yes(version, "online") ? "  online" : string.Empty).ToString();
     }
 

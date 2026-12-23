@@ -20,7 +20,8 @@ public static class RoleHierarchy
     {
         [Grant.TakeSnapshots] = Role.Operator,
         [Grant.ManageCertificates] = Role.Operator,
-        [Grant.TranslateLogs] = Role.Observer
+        [Grant.TranslateLogs] = Role.Observer,
+        [Grant.ApproveStations] = Role.Observer
     };
 
     public static bool Manages(UserAccount actor, UserAccount target)

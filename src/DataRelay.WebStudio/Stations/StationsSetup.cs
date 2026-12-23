@@ -9,7 +9,9 @@ namespace DataRelay.WebStudio.Stations;
 public static class StationsSetup
 {
     // Every part of the stations reads the folder the engine was started
-    // from, sealed with the same key; the versions are in the data folder.
+    // from, sealed with the same key; the versions, who saved and
+    // approved each file, and whether that takes two people are in the data
+    // folder.
     public static IServiceCollection AddStations(this IServiceCollection services, string dataDirectory)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -22,6 +24,9 @@ public static class StationsSetup
             return new StationFolder(startup.ConfigurationPath, startup.Seal);
         });
         services.AddSingleton(provider => new VersionFolder(dataDirectory, provider.GetRequiredService<EngineStartup>().Seal));
+        services.AddSingleton(provider => new FourEyesSwitch(dataDirectory, provider.GetRequiredService<EngineStartup>().Seal));
+        services.AddSingleton(provider => new DraftFolder(dataDirectory, provider.GetRequiredService<EngineStartup>().Seal));
+        services.AddSingleton<DraftApprovals>();
         services.AddSingleton(provider =>
         {
             EngineStartup startup = provider.GetRequiredService<EngineStartup>();
@@ -30,6 +35,8 @@ public static class StationsSetup
                 new OnlineFolder(startup.ConfigurationPath, startup.Seal),
                 provider.GetRequiredService<VersionFolder>(),
                 provider.GetRequiredService<OnlineStations>(),
+                provider.GetRequiredService<FourEyesSwitch>(),
+                provider.GetRequiredService<DraftApprovals>(),
                 provider.GetRequiredService<StationSupervisor>(),
                 startup.Secrets,
                 new SignatureCheck(),
@@ -40,6 +47,7 @@ public static class StationsSetup
         services.AddSingleton(provider => new StationOverview(
             provider.GetRequiredService<StationFolder>(),
             provider.GetRequiredService<OnlineStations>(),
+            provider.GetRequiredService<DraftApprovals>(),
             provider.GetRequiredService<EngineStartup>().Catalog));
         services.AddSingleton(provider => new StationVersions(
             provider.GetRequiredService<VersionFolder>(),

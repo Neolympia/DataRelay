@@ -17,8 +17,8 @@ public sealed class StudioSealTest : IDisposable
     // With the key gone, a sealed file in any folder the studio keeps one in
     // makes the key unreadable rather than absent, so no new key is made over
     // it: tried with one file each in the data folder, the audit copy's, the
-    // snapshot's, that of the stations applied and that of their versions. A
-    // folder left out would let the next save make a key with nobody having
+    // snapshot's, that of the stations applied, that of their versions and
+    // that of who saved and approved each. A folder left out would let the next save make a key with nobody having
     // asked, losing that file for good.
     [Theory]
     [InlineData("data")]
@@ -26,6 +26,7 @@ public sealed class StudioSealTest : IDisposable
     [InlineData("snapshot")]
     [InlineData("online")]
     [InlineData("versions")]
+    [InlineData("drafts")]
     public void ASealedFileInAnyStudioFolder_KeepsALostKeyFromBeingRemade(string where)
     {
         string folder = where switch
@@ -34,6 +35,7 @@ public sealed class StudioSealTest : IDisposable
             "audit copy" => AuditCopySetup.DirectoryIn(_root),
             "online" => StationFile.OnlineIn(Path.Combine(_root, "stations")),
             "versions" => VersionFolder.DirectoryIn(_root),
+            "drafts" => DraftFolder.DirectoryIn(_root),
             _ => SnapshotPlace.FolderIn(_root),
         };
         string secrets = Path.Combine(_root, "secrets");

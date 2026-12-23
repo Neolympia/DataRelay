@@ -14,7 +14,7 @@ public static class ClientCommands
         [
             SetupCommand.Make(kit), UnlockCommand.Make(kit), StateCommand.Make(kit), ConfigurationCommand.Make(kit),
             AccountsCommand.Make(kit), KeysCommand.Make(kit), PasswordCommand.Make(kit), KeyPasswordsCommand.Make(kit),
-            StationsCommand.Make(kit), CredentialsCommand.Make(kit), CertificatesCommand.Make(kit), PlcsCommand.Make(kit),
+            StationsCommand.Make(kit), FourEyesCommand.Make(kit), CredentialsCommand.Make(kit), CertificatesCommand.Make(kit), PlcsCommand.Make(kit),
             SnapshotCommand.Make(kit), KeyCopyCommand.Make(kit), StartOverCommand.Make(kit),
             AuditCommand.Make(kit), AuditCopyCommand.Make(kit), AliasesCommand.Make(kit)
         ];

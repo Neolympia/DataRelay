@@ -62,7 +62,7 @@ public static class LineTools
         EditAsync(editor, each => each.DeleteAsync(id, ToolRequest.Actor(http), reason, ct));
 
     [McpServerTool(Name = "apply_station", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
-    [Description("Makes a station's saved (offline) file the one that runs (online) on the plant, in place of what ran; refused, with the errors, while the saved file cannot run. compare_station says first what it would change.")]
+    [Description("Makes a station's saved (offline) file the one that runs (online) on the plant, in place of what ran; refused, with the errors, while the saved file cannot run, or, with four eyes on (read_four_eyes), while no second person has approved it. compare_station says first what it would change.")]
     [Authorize(Policy = nameof(Capability.ApplyConfiguration))]
     [Mirrors("POST", "/api/stations/{id}/apply")]
     public static Task<CallToolResult> ApplyStation(

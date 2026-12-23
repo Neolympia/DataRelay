@@ -42,6 +42,8 @@ public sealed class StationVersionsTest : IAsyncDisposable
             TestStationFolder.OnlineIn(_directory),
             _files,
             _online,
+            TestStationFolder.FourEyesIn(_directory),
+            TestStationFolder.ApprovalsIn(_directory, _online),
             _supervisor,
             new OneSecret(TestStation.Credential),
             new SignatureCheck(),
@@ -79,7 +81,7 @@ public sealed class StationVersionsTest : IAsyncDisposable
         Assert.Equal((1, 2), (first.Version, second.Version));
         Assert.Equal([2, 1], _files.AllOf("line1").Select(version => version.Number));
         AuditEntry entry = (await _audit.FindAsync(new AuditQuery(), Ct)).Last(each => each.Action == AuditAction.StationApplied);
-        Assert.Equal(new StationVersion(new VersionOrigin(entry.Time, "mario", "First run", null), ran), _files.Open("line1", 1).Version);
+        Assert.Equal(new StationVersion(new VersionOrigin(entry.Time, "mario", "First run", null, null), ran), _files.Open("line1", 1).Version);
         Assert.Equal("Linea1; version 1", entry.Detail);
     }
 

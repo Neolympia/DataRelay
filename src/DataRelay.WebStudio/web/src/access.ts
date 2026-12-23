@@ -34,6 +34,7 @@ export type Capability =
   | "ViewConfiguration"
   | "EditConfiguration"
   | "ApplyConfiguration"
+  | "ApproveStations"
   | "OperateStations"
   | "ManageCertificates"
   | "ManageUsers"
@@ -45,6 +46,7 @@ export type Capability =
   | "ReadAudit"
   | "ViewAuditCopy"
   | "ManageAuditCopy"
+  | "ManageFourEyes"
   | "TranslateLogs";
 
 // LostKeyView on the server: there only while DataRelay runs with a data key

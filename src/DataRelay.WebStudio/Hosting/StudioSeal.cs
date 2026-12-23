@@ -27,6 +27,7 @@ public static class StudioSeal
         AuditLog.DirectoryIn(dataDirectory),
         AuditCopySetup.DirectoryIn(dataDirectory),
         VersionFolder.DirectoryIn(dataDirectory),
+        DraftFolder.DirectoryIn(dataDirectory),
         SnapshotPlace.FolderIn(dataDirectory),
         SessionKeyRing.DirectoryIn(dataDirectory),
     ];
@@ -38,6 +39,8 @@ public static class StudioSeal
         StationFile.SealedIn(configurationPath, seal),
         StationFile.OnlineSealedIn(configurationPath, seal),
         VersionFolder.SealedIn(dataDirectory, seal),
+        DraftFolder.SealedIn(dataDirectory, seal),
+        FourEyesSwitch.SealedIn(dataDirectory, seal),
         SealedSecrets.SealedIn(secretsFolder, seal),
         AccessSetup.FolderIn(dataDirectory, seal),
         AuditCopySetup.FolderIn(dataDirectory, seal),

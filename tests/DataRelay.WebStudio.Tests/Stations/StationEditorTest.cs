@@ -37,12 +37,14 @@ public sealed class StationEditorTest : IAsyncDisposable
         _audit = new AuditLog(Path.Combine(_directory, "audit"), TestSeal.In(_directory), TimeProvider.System);
         StationFolder folder = TestStationFolder.In(_directory);
         var online = new OnlineStations(new Dictionary<string, StationSource>());
-        _overview = new StationOverview(folder, online, Matching);
+        _overview = new StationOverview(folder, online, TestStationFolder.ApprovalsIn(_directory, online), Matching);
         _editor = new StationEditor(
             folder,
             TestStationFolder.OnlineIn(_directory),
             TestStationFolder.VersionsIn(_directory),
             online,
+            TestStationFolder.FourEyesIn(_directory),
+            TestStationFolder.ApprovalsIn(_directory, online),
             _supervisor,
             new OneSecret(TestStation.Credential),
             new SignatureCheck(),
@@ -361,11 +363,14 @@ public sealed class StationEditorTest : IAsyncDisposable
     [Fact]
     public async Task Apply_CredentialOfAnotherProvider_IsRefused()
     {
+        var online = new OnlineStations(new Dictionary<string, StationSource>());
         using var editor = new StationEditor(
             TestStationFolder.In(_directory),
             TestStationFolder.OnlineIn(_directory),
             TestStationFolder.VersionsIn(_directory),
-            new OnlineStations(new Dictionary<string, StationSource>()),
+            online,
+            TestStationFolder.FourEyesIn(_directory),
+            TestStationFolder.ApprovalsIn(_directory, online),
             _supervisor,
             new OneSecret(TestStation.Credential, "Other"),
             new SignatureCheck(),
@@ -560,7 +565,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         using var audit = new AuditLog(blocked, TestSeal.In(_directory), TimeProvider.System);
         var online = new OnlineStations(new Dictionary<string, StationSource>());
         online.Set(new OnlineStation("Linea1", "line1", StationConfigJson.Serialize(TestStation.Config())));
-        using var editor = new StationEditor(TestStationFolder.In(_directory), TestStationFolder.OnlineIn(_directory), TestStationFolder.VersionsIn(_directory), online, _supervisor, new OneSecret(TestStation.Credential), new SignatureCheck(), audit, Matching, new LogAliases());
+        using var editor = new StationEditor(TestStationFolder.In(_directory), TestStationFolder.OnlineIn(_directory), TestStationFolder.VersionsIn(_directory), online, TestStationFolder.FourEyesIn(_directory), TestStationFolder.ApprovalsIn(_directory, online), _supervisor, new OneSecret(TestStation.Credential), new SignatureCheck(), audit, Matching, new LogAliases());
         byte[] before = File.ReadAllBytes(Path.Combine(_directory, "line1.sealed"));
         using JsonDocument changed = JsonDocument.Parse(StationConfigJson.Serialize(TestStation.Config("Linea1Bis")));
 
@@ -963,11 +968,14 @@ public sealed class StationEditorTest : IAsyncDisposable
             TestCatalog.Instance.Providers,
             [],
             []);
+        var online = new OnlineStations(new Dictionary<string, StationSource>());
         using var editor = new StationEditor(
             TestStationFolder.In(_directory),
             TestStationFolder.OnlineIn(_directory),
             TestStationFolder.VersionsIn(_directory),
-            new OnlineStations(new Dictionary<string, StationSource>()),
+            online,
+            TestStationFolder.FourEyesIn(_directory),
+            TestStationFolder.ApprovalsIn(_directory, online),
             _supervisor,
             new OneSecret(TestStation.Credential),
             new SignatureCheck(),
@@ -997,17 +1005,23 @@ public sealed class StationEditorTest : IAsyncDisposable
         Directory.Delete(_directory, recursive: true);
     }
 
-    private StationEditor EditorReading(IProcedureSignatureReader? reader) => new(
-        TestStationFolder.In(_directory),
-        TestStationFolder.OnlineIn(_directory),
-        TestStationFolder.VersionsIn(_directory),
-        new OnlineStations(new Dictionary<string, StationSource>()),
-        _supervisor,
-        new OneSecret(TestStation.Credential),
-        new SignatureCheck(),
-        _audit,
-        TestCatalog.With(signatures: reader),
-        new LogAliases());
+    private StationEditor EditorReading(IProcedureSignatureReader? reader)
+    {
+        var online = new OnlineStations(new Dictionary<string, StationSource>());
+        return new StationEditor(
+            TestStationFolder.In(_directory),
+            TestStationFolder.OnlineIn(_directory),
+            TestStationFolder.VersionsIn(_directory),
+            online,
+            TestStationFolder.FourEyesIn(_directory),
+            TestStationFolder.ApprovalsIn(_directory, online),
+            _supervisor,
+            new OneSecret(TestStation.Credential),
+            new SignatureCheck(),
+            _audit,
+            TestCatalog.With(signatures: reader),
+            new LogAliases());
+    }
 
     private async Task<EditOutcome> SaveAsync(string id, StationConfig config, string? stamp = null)
     {

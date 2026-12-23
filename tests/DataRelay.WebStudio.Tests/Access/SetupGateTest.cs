@@ -102,7 +102,9 @@ public sealed class SetupGateTest : IDisposable
 
         Assert.DoesNotContain(Capability.EditConfiguration, RoleCapabilities.Of(Role.Maintainer, []));
         Assert.DoesNotContain(Capability.ManageUsers, RoleCapabilities.Of(Role.Integrator, []));
+        Assert.DoesNotContain(Capability.ApproveStations, RoleCapabilities.Of(Role.Maintainer, []));
         Assert.DoesNotContain(Capability.ManageAuditCopy, RoleCapabilities.Of(Role.Administrator, []));
+        Assert.DoesNotContain(Capability.ManageFourEyes, RoleCapabilities.Of(Role.Administrator, []));
         Assert.Equal([Capability.ReadAudit, Capability.ViewAuditCopy, Capability.TranslateLogs], RoleCapabilities.Of(Role.Auditor, []));
     }
 

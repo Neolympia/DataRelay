@@ -32,6 +32,7 @@ public sealed class RequestFuzzTest : AdminSessionTest
         ("PUT /api/stations/{id}", "/api/stations/line1", DataRelay.Testing.TestStation.Json()),
         ("POST /api/stations", "/api/stations", """{"name":"Line9","endpoint":"opc.tcp://10.9.0.1:4840","controller":"Test"}"""),
         ("POST /api/plcs/{id}/length", "/api/plcs/line1/length", """{"address":"Plc/Text"}"""),
+        ("POST /api/stations/{id}/approve", "/api/stations/line1/approve", """{"stamp":"0123456789abcdef"}"""),
         ("POST /api/stations/{id}/apply", "/api/stations/line1/apply", Reason),
         ("POST /api/stations/{id}/versions/{number}/apply", "/api/stations/line1/versions/1/apply", Reason),
         ("POST /api/online/{name}/take-offline", "/api/online/Line1/take-offline", Reason),

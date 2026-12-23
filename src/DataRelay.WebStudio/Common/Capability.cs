@@ -10,6 +10,10 @@ public enum Capability
     ViewConfiguration,
     EditConfiguration,
     ApplyConfiguration,
+
+    // Let a saved file somebody else wrote go online, where that takes two
+    // people. Applying it is ApplyConfiguration still.
+    ApproveStations,
     OperateStations,
     ManageCertificates,
     ManageUsers,
@@ -43,6 +47,9 @@ public enum Capability
     // tells an auditor how far to trust it, and where the copy goes.
     ViewAuditCopy,
     ManageAuditCopy,
+
+    // Decide whether a saved file needs a second person before it is applied.
+    ManageFourEyes,
 
     // Read pasted process logs with each alias's value beside it: the names
     // of the plant the aliases kept out of the logs, stations, PLCs and SQL

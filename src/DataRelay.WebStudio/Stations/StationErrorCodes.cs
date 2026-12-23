@@ -20,6 +20,13 @@ public static class StationErrorCodes
     public const string ReasonRequired = "config.edit.reasonRequired";
     public const string NoFile = "config.edit.noFile";
     public const string NoVersion = "config.edit.noVersion";
+    public const string NotApproved = "config.edit.notApproved";
+    public const string StampRequired = "config.edit.stampRequired";
+    public const string ComparedMeanwhile = "config.edit.comparedMeanwhile";
+    public const string ApprovedByAPerson = "config.edit.approvedByAPerson";
+    public const string NothingToApprove = "config.edit.nothingToApprove";
+    public const string SavedByUnknown = "config.edit.savedByUnknown";
+    public const string OwnChange = "config.edit.ownChange";
     public const string CannotSeal = "config.edit.cannotSeal";
     public const string CredentialSpellings = "config.edit.credentialSpellings";
     public const string SignatureNotFound = "config.signature.notFound";

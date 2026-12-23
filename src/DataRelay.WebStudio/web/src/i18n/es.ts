@@ -587,9 +587,11 @@ const es: Messages = {
   "grant.TakeSnapshots": "Hacer snapshots",
   "grant.ManageCertificates": "Gestionar los certificados de PLC",
   "grant.TranslateLogs": "Traducir los registros",
+  "grant.ApproveStations": "Aprobar estaciones",
   "grantHint.TakeSnapshots": "Guarda la carpeta de datos en un archivo de snapshot.",
   "grantHint.ManageCertificates": "Confía en los certificados de los PLC, les retira la confianza y los descarta.",
   "grantHint.TranslateLogs": "Dice qué representan los alias de los registros del proceso; cada traducción queda en el registro de auditoría.",
+  "grantHint.ApproveStations": "Aprueba una estación que otra persona ha modificado, para que el cambio pueda aplicarse con los cuatro ojos activados.",
   "users.name": "Nombre",
   "users.person": "Persona",
   "users.service": "Cuenta de servicio",
@@ -787,6 +789,15 @@ const es: Messages = {
   "config.edit.cannotSeal": "No se puede abrir la clave de datos aquí, o este equipo no tiene ninguna: no se puede guardar nada.",
   "config.edit.noFile": "No existe {file}.",
   "config.edit.noVersion": "La estación '{id}' no tiene la versión {number}.",
+  "config.edit.notApproved":
+    "Los cuatro ojos están activados: el archivo guardado puede aplicarse cuando lo haya aprobado alguien que no lo guardó. Volver a una versión no necesita aprobación.",
+  "config.edit.stampRequired": "Indique qué archivo guardado aprueba: compárelo con lo que está en ejecución y dé el sello que muestra la comparación.",
+  "config.edit.comparedMeanwhile": "La estación se ha vuelto a guardar desde que la comparó: compárela de nuevo antes de aprobarla.",
+  "config.edit.approvedByAPerson": "Solo una persona que ha iniciado sesión con su propia cuenta puede aprobar una estación, nunca una clave.",
+  "config.edit.nothingToApprove": "No hay nada que aprobar: el archivo guardado ya está aprobado, o es lo último que se aplicó.",
+  "config.edit.savedByUnknown":
+    "No se sabe quién guardó este archivo, así que nadie puede aprobarlo: guarde de nuevo la estación y otra persona podrá hacerlo.",
+  "config.edit.ownChange": "Usted ha guardado esta estación desde la última vez que se aplicó: tiene que aprobarla otra persona.",
   "config.edit.credentialSpellings":
     "'{credential}' y '{spelt}' en {file} son la misma credencial, ya que los nombres no distinguen mayúsculas de minúsculas; escríbalos igual.",
   "config.signature.notFound":
@@ -917,6 +928,9 @@ const es: Messages = {
   "audit.action.StationApplied": "Estación aplicada",
   "audit.action.StationTakenOffline": "Estación puesta fuera de línea",
   "audit.action.StationVersionApplied": "Estación devuelta a una versión",
+  "audit.action.StationApproved": "Estación aprobada",
+  "audit.action.FourEyesOn": "Cuatro ojos activados",
+  "audit.action.FourEyesOff": "Cuatro ojos desactivados",
   "audit.action.AccountCreated": "Cuenta creada",
   "audit.action.AccountRemoved": "Cuenta eliminada",
   "audit.action.RolesChanged": "Roles modificados",

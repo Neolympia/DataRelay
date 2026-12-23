@@ -18,6 +18,7 @@ public static class StationsCommand
     private const string CompareRoute = "/api/stations/{id}/compare";
     private const string SignatureRoute = "/api/stations/{id}/signature";
     private const string DeleteRoute = "/api/stations/{id}/delete";
+    private const string ApproveRoute = "/api/stations/{id}/approve";
     private const string ApplyRoute = "/api/stations/{id}/apply";
     private const string OfflineRoute = "/api/online/{name}/take-offline";
     private const string RetryRoute = "/api/online/{name}/retry";
@@ -33,10 +34,10 @@ public static class StationsCommand
     public static RouteCommand Make(CommandKit kit)
     {
         ArgumentNullException.ThrowIfNull(kit);
-        return new RouteCommand("stations", "List the stations, show or compare one, save a new one as a draft, import station files, apply or delete one, list its versions and go back to one, read a procedure's signature, have one try to reach its PLC again now, take a station offline, or search for devices to make one for.")
+        return new RouteCommand("stations", "List the stations, show or compare one, save a new one as a draft, import station files, approve, apply or delete one, list its versions and go back to one, read a procedure's signature, have one try to reach its PLC again now, take a station offline, or search for devices to make one for.")
         {
             kit.Reads("list", "List the stations: each saved file, whether it runs and whether what runs differs from it.", Path, answer => string.Concat(answer.GetProperty("stations").EnumerateArray().Select(Line))),
-            Show(kit), Compare(kit), Signature(kit), New(kit), Import(kit), Apply(kit), VersionsCommand.Make(kit), Delete(kit), Retry(kit), TakeOffline(kit), SearchCommand.Make(kit)
+            Show(kit), Compare(kit), Signature(kit), New(kit), Import(kit), Approve(kit), Apply(kit), VersionsCommand.Make(kit), Delete(kit), Retry(kit), TakeOffline(kit), SearchCommand.Make(kit)
         };
     }
 
@@ -49,6 +50,13 @@ public static class StationsCommand
         if (station.GetProperty("differs").ValueKind == JsonValueKind.True)
         {
             text.Append(", differs from its file");
+        }
+
+        if (station.GetProperty("approval") is { ValueKind: JsonValueKind.Object } approval)
+        {
+            text.Append(approval.GetProperty("given") is { ValueKind: JsonValueKind.Object } given
+                ? $"  approved by {given.GetProperty("by").GetString()}"
+                : "  waits for approval");
         }
 
         if (!station.GetProperty("onDisk").GetBoolean())
@@ -121,7 +129,17 @@ public static class StationsCommand
             text.AppendLine(CultureInfo.InvariantCulture, $"  saved:  {CommandKit.TextOf(difference, "offline")}");
         }
 
-        return text.Length > 0 ? text.ToString() : $"The saved file and what runs are the same.{Environment.NewLine}";
+        if (text.Length == 0)
+        {
+            text.AppendLine("The saved file and what runs are the same.");
+        }
+
+        if (answer.GetProperty("stamp").GetString() is { } stamp)
+        {
+            text.AppendLine(CultureInfo.InvariantCulture, $"The saved file's stamp: {stamp}");
+        }
+
+        return text.ToString();
     }
 
     private static RouteCommand Signature(CommandKit kit)
@@ -297,6 +315,23 @@ public static class StationsCommand
         {
             return exception.Message;
         }
+    }
+
+    // The stamp is asked for rather than read here: read here, it would be
+    // that of a file nobody looked at.
+    private static RouteCommand Approve(CommandKit kit)
+    {
+        var id = IdArgument();
+        var stamp = new Option<string>("--stamp") { Description = "The stamp of the saved file you looked at, as DataRelay stations compare shows it." };
+        RouteCommand command = kit.Answers(kit.SignsIn(new RouteCommand("approve", "Approve a saved file somebody else saved, so it can be applied while four eyes are on.", $"POST {ApproveRoute}") { id, stamp }));
+        kit.Runs(command, async (parsed, cancel) =>
+        {
+            await using StudioClient client = await kit.SignedInAsync(parsed, cancel);
+            string named = parsed.GetValue(id)!;
+            string answer = await client.PostAsync(StudioClient.PathOf(ApproveRoute, named), new StationEndpoints.ApproveRequest(parsed.GetValue(stamp)), cancel);
+            await kit.WriteAsync(parsed, answer, _ => $"{named} is approved.{Environment.NewLine}");
+        });
+        return command;
     }
 
     private static RouteCommand Apply(CommandKit kit) =>

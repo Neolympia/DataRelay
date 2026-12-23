@@ -2,7 +2,9 @@ using System.ComponentModel;
 using DataRelay.Engine.Dispatch;
 using DataRelay.Engine.Hosting;
 using DataRelay.Engine.Pieces;
+using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Common;
+using DataRelay.WebStudio.FourEyes;
 using DataRelay.WebStudio.Stations;
 using Microsoft.AspNetCore.Authorization;
 using ModelContextProtocol.Protocol;
@@ -27,14 +29,14 @@ public static class StationTools
         StationAnswers.Configuration(configuration);
 
     [McpServerTool(Name = "list_stations", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Every station: its name, endpoint and transactions from the saved (offline) file, what is wrong with that file, whether the station is running (online) and whether the running one differs from the saved one.")]
+    [Description("Every station: its name, endpoint and transactions from the saved (offline) file, what is wrong with that file, whether the station is running (online) whether the running one differs from the saved one, and, with four eyes on (read_four_eyes), whether the saved file waits for somebody's approval before it can be applied (approval, null when it needs none).")]
     [Authorize(Policy = nameof(Capability.ViewConfiguration))]
     [Mirrors("GET", "/api/stations")]
     public static Task<object> ListStations(StationOverview overview, CancellationToken ct) =>
         StationAnswers.ListAsync(overview, ct);
 
     [McpServerTool(Name = "read_station", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("One station's saved (offline) file and the one running (online), as JSON, with the saved file's stamp, which save_station asks for, and its errors and warnings.")]
+    [Description("One station's saved (offline) file and the one running (online), as JSON, with the saved file's stamp, which save_station asks for, its errors and warnings, and, with four eyes on (read_four_eyes), who saved it since it was last applied and who approved it (approval, null when it needs none).")]
     [Authorize(Policy = nameof(Capability.ViewConfiguration))]
     [Mirrors("GET", "/api/stations/{id}")]
     public static async Task<CallToolResult> ReadStation([Description(StationId)] string id, StationOverview overview, CancellationToken ct)
@@ -53,8 +55,14 @@ public static class StationTools
         return ToolReply.Of(Reply.OkOrNotFound(await overview.CompareAsync(id, ct)));
     }
 
+    [McpServerTool(Name = "read_four_eyes", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [Description("Whether four eyes are on, so that a saved file can be applied only once a person who did not save it has approved it, and how many people can approve. The approval is given by a person signed in to the studio, never through a key, and so never by an AI: once save_station has kept a change, tell the person which station waits for approval. Going back to a version (apply_station_version) needs none.")]
+    [Authorize(Policy = nameof(Capability.ViewConfiguration))]
+    [Mirrors("GET", "/api/four-eyes")]
+    public static FourEyesView ReadFourEyes(FourEyesSwitch fourEyes, UserStore users) => FourEyesView.Of(fourEyes, users);
+
     [McpServerTool(Name = "list_station_versions", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Every version of a station, the newest first: one for each time it was applied, with its number, who applied it, when, why and the version it was made from when somebody went back to one (origin, null when the version's file will not open), and whether it is the one running (online). A deleted station keeps its versions.")]
+    [Description("Every version of a station, the newest first: one for each time it was applied, with its number, who applied it, when, why, who approved it and the version it was made from when somebody went back to one (origin, null when the version's file will not open), and whether it is the one running (online). A deleted station keeps its versions.")]
     [Authorize(Policy = nameof(Capability.ViewConfiguration))]
     [Mirrors("GET", "/api/stations/{id}/versions")]
     public static CallToolResult ListStationVersions([Description(StationId)] string id, StationVersions versions) =>

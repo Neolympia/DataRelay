@@ -105,12 +105,16 @@ public sealed class ModuleMapTests
         // A station names a credential, and its changes are recorded.
         ["Stations"] = ["Audit", "Common", "Credentials"],
 
+        // Whether a station's change takes two people is the stations' to
+        // keep; how many people there are for it is the accounts'.
+        ["FourEyes"] = ["Access", "Audit", "Common", "Stations"],
+
         // A device found is told by the station made for it.
         ["Search"] = ["Audit", "Common", "Stations"],
 
-        // A snapshot takes the accounts, the key copy's rules and where the
-        // log is copied to.
-        ["Snapshot"] = ["Access", "Audit", "AuditCopy", "Common", "KeyCopy"],
+        // A snapshot takes the accounts, the key copy's rules, where the log
+        // is copied to, and who saved and approved each station.
+        ["Snapshot"] = ["Access", "Audit", "AuditCopy", "Common", "KeyCopy", "Stations"],
 
         // The key passwords are the administrators', and a locked key can
         // still be put back from a key copy or started over.
@@ -127,11 +131,11 @@ public sealed class ModuleMapTests
 
         // Each tool does the work of one route, calling what the modules
         // offer; none of them knows it.
-        ["Mcp"] = ["Access", "Aliases", "Audit", "AuditCopy", "Certificates", "Common", "Credentials", "KeyCopy", "Search", "Snapshot", "Stations", "Unlock"],
+        ["Mcp"] = ["Access", "Aliases", "Audit", "AuditCopy", "Certificates", "Common", "Credentials", "FourEyes", "KeyCopy", "Search", "Snapshot", "Stations", "Unlock"],
 
         // The start registers and maps every module, and nothing else knows
         // it.
-        ["Hosting"] = ["Access", "Aliases", "Audit", "AuditCopy", "Certificates", "Commands", "Common", "Credentials", "FirstStart", "KeyCopy", "Live", "Mcp", "Search", "Snapshot", "StartOver", "Stations", "Unlock"],
+        ["Hosting"] = ["Access", "Aliases", "Audit", "AuditCopy", "Certificates", "Commands", "Common", "Credentials", "FirstStart", "FourEyes", "KeyCopy", "Live", "Mcp", "Search", "Snapshot", "StartOver", "Stations", "Unlock"],
     };
 
     // Each part of the engine and each module of the studio names, in its
