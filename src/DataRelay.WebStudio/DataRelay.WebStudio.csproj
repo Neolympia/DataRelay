@@ -63,10 +63,17 @@
        publish always rebuilds it so a package can never ship a stale page.
        It runs before the build rather than before publishing, because the
        SDK takes its list of files to ship from wwwroot during the build and
-       Vite replaces that folder's contents. -->
+       Vite replaces that folder's contents. The project's own list was made
+       before all this, empty where the page was never built: it is made
+       again, or the program would ship the page's files and serve none of
+       its scripts. -->
   <Target Name="BuildDashboard" BeforeTargets="BeforeBuild" Condition="'$(_IsPublishing)' == 'true'">
     <Exec Command="npm ci" WorkingDirectory="$(SpaRoot)" Condition="!Exists('$(SpaRoot)node_modules')" />
     <Exec Command="npm run build" WorkingDirectory="$(SpaRoot)" />
+    <ItemGroup>
+      <Content Remove="wwwroot/**" />
+      <Content Include="wwwroot/**" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
   </Target>
 
 </Project>

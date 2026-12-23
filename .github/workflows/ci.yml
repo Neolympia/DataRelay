@@ -45,7 +45,9 @@ jobs:
         run: scripts/coverage.sh
 
   # The container image, which no other check builds: built and started as
-  # docs/container.md says, until the studio's page answers over HTTPS. A base
+  # docs/container.md says, until the studio's page answers over HTTPS and
+  # so does its script. It is also the one publish from a clean checkout, which
+  # once built shows a blank page if the page's files are not served. A base
   # image that is gone, or a program that does not start on it, fails here.
   image:
     runs-on: ubuntu-latest
@@ -63,8 +65,11 @@ jobs:
           (umask 077 && head -c 32 /dev/urandom > datarelay-key-protector)
           sudo chown 1654 datarelay-key-protector
           docker compose up -d
-          curl --insecure --fail --silent --show-error --output /dev/null \
+          curl --insecure --fail --silent --show-error --output page.html \
             --retry 30 --retry-delay 2 --retry-all-errors https://localhost:5443/
+          script="$(grep --only-matching --extended-regexp 'assets/index-[^"]+\.js' page.html | head -1)"
+          test -n "$script"
+          curl --insecure --fail --silent --show-error --output /dev/null "https://localhost:5443/$script"
 
       - name: Logs
         if: failure()
