@@ -29,9 +29,9 @@ export const test = base.extend<{ uncaught: void }>({
   ],
 });
 
-export async function signIn(page: Page, password = founder.password) {
+export async function signIn(page: Page, password = founder.password, name = founder.name) {
   await page.goto("/");
-  await page.getByLabel(text("access.name")).fill(founder.name);
+  await page.getByLabel(text("access.name")).fill(name);
   await page.getByLabel(text("access.password")).fill(password);
   await page.getByRole("button", { name: text("access.signIn") }).click();
 }

@@ -1,0 +1,32 @@
+import { useState } from "react";
+import type { Outcome, Refused } from "./access";
+import { ChangeRefusal } from "./ChangeRefusal";
+import { useI18n } from "./i18n";
+import { primary } from "./ui";
+
+type Props = { onSave: () => Promise<Outcome> };
+
+// A file nobody is known to have saved can be approved by nobody. Saved again as it is, it
+// takes this person's name, and somebody else can approve it; the page reads it again by
+// itself, so only a refusal is said here.
+export function SaveAgain({ onSave }: Props) {
+  const { t } = useI18n();
+  const [refused, setRefused] = useState<Refused | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    setBusy(true);
+    const outcome = await onSave();
+    setBusy(false);
+    setRefused(outcome.ok ? null : outcome);
+  }
+
+  return (
+    <>
+      <button type="button" className={primary} disabled={busy} onClick={() => void save()}>
+        {t("approval.saveAgain")}
+      </button>
+      {refused && <ChangeRefusal refused={refused} />}
+    </>
+  );
+}

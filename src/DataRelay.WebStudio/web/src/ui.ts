@@ -48,9 +48,11 @@ export const windowAnswers = "flex flex-col-reverse gap-2 sm:flex-row sm:justify
 // The title of every window over the page, from a new station to a confirmation.
 export const windowTitle = "font-display text-window-title font-extrabold uppercase text-text";
 // The badges a station's tile and a transaction's tile share, in mono beside their name.
+const quietBadge = "bg-plate-raised px-2 py-0.5 text-text";
 export const badge = {
   differs: "border border-cyan bg-ground px-2 py-0.5 text-cyan",
-  fileGone: "bg-plate-raised px-2 py-0.5 text-text",
+  unapproved: quietBadge,
+  fileGone: quietBadge,
   problems: "bg-ground px-2 py-0.5 text-hot",
   overclock: "border border-acid bg-ground px-2 py-0.5 text-acid",
 };

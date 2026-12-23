@@ -15,13 +15,14 @@ const tile: Tile = {
   hasFile: true,
   unreadable: false,
   problems: 0,
+  approval: null,
   transactions: 2,
   overclocked: 1,
   failures: 0,
   live: null,
 };
 
-describe("StationTile and a browser's translator", () => {
+describe("StationTile", () => {
   // The short counts on a tile, "2 TX" and "1 OC", are marked never to be
   // translated, since TX and OC are the abbreviations of transaction and
   // Overclock in every language; the whole words shown on pointing at them
@@ -35,6 +36,17 @@ describe("StationTile and a browser's translator", () => {
     show(<StationTile tile={tile} />);
     expect(screen.getByText(short).closest('[translate="no"]')).not.toBeNull();
     expect(screen.getByTitle(whole).closest('[translate="no"]')).toBeNull();
+  });
+
+  // A station whose saved file waits for a second person says so on its tile,
+  // and stops once it is approved. Risk: whoever could approve it never
+  // knowing there is something to approve.
+  it("says that its file waits for an approval", () => {
+    const { unmount } = show(<StationTile tile={{ ...tile, approval: { savedBy: ["ada"], given: null } }} />);
+    expect(screen.getByText("Waiting for approval")).toBeTruthy();
+    unmount();
+    show(<StationTile tile={{ ...tile, approval: { savedBy: ["ada"], given: { by: "grace", at: "2026-12-23T10:00:00Z" } } }} />);
+    expect(screen.queryByText("Waiting for approval")).toBeNull();
   });
 
   // The station's name on its tile is the name its integrator gave, never

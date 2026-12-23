@@ -29,7 +29,7 @@ public static class StationTools
         StationAnswers.Configuration(configuration);
 
     [McpServerTool(Name = "list_stations", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("Every station: its name, endpoint and transactions from the saved (offline) file, what is wrong with that file, whether the station is running (online) whether the running one differs from the saved one, and, with four eyes on (read_four_eyes), whether the saved file waits for somebody's approval before it can be applied (approval, null when it needs none).")]
+    [Description("Every station: its name, endpoint and transactions from the saved (offline) file, what is wrong with that file, whether the station is running (online), whether the running one differs from the saved one, and, with four eyes on (read_four_eyes), whether the saved file waits for somebody's approval before it can be applied (approval, null when it needs none).")]
     [Authorize(Policy = nameof(Capability.ViewConfiguration))]
     [Mirrors("GET", "/api/stations")]
     public static Task<object> ListStations(StationOverview overview, CancellationToken ct) =>

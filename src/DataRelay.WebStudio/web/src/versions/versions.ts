@@ -5,8 +5,8 @@ import { parseStation, type StationFile } from "../transactions";
 
 // How a version came to run, mirroring VersionOrigin: from is the version it
 // was made from when somebody went back to one, null when the station's file
-// was applied.
-type VersionOrigin = { at: string; by: string | null; reason: string; from: number | null };
+// was applied; approvedBy is who approved that file, null for nobody.
+type VersionOrigin = { at: string; by: string | null; reason: string; from: number | null; approvedBy: string | null };
 
 // One version in the list, the newest first, mirroring VersionSummary. Its
 // origin is null when its file will not open; online is whether it is the

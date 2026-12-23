@@ -15,6 +15,7 @@ const tile: Tile = {
   hasFile: true,
   unreadable: false,
   problems: 0,
+  approval: null,
   transactions: 0,
   overclocked: 0,
   failures: 0,
@@ -51,6 +52,8 @@ describe("StationPage", () => {
         readsFiles
         editable={false}
         applies={false}
+        approves={false}
+        me="ada"
         operates={false}
         revision="1"
         inside={null}

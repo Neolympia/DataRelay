@@ -25,9 +25,9 @@ those below it:
 | Observer | Sees the state and the stations' configuration |
 | Operator | Has a station that waits for its PLC try again now |
 | Maintenance technician (`Maintainer`) | Trusts, distrusts and discards the PLCs' certificates; takes snapshots |
-| Integrator | Creates, edits, applies, takes offline and deletes stations; searches for devices; sets the databases' credentials |
+| Integrator | Creates, edits, applies, takes offline and deletes stations; approves what somebody else saved, with [four eyes](studio.md#four-eyes) on; searches for devices; sets the databases' credentials |
 | Administrator | Manages the accounts below their own; restores snapshots; makes the key copy; turns the key passwords on or off; reads the audit log; resolves log aliases |
-| Owner | Manages administrators, auditors and the other owners; decides where the audit log is copied |
+| Owner | Manages administrators, auditors and the other owners; decides where the audit log is copied and whether four eyes are on |
 
 The **Auditor** stands apart from the ladder: they read the audit log, see
 where it is copied and resolve log aliases, and see nothing of the plant.
@@ -39,6 +39,7 @@ A **permission** gives one account a single power more than its role holds:
 | Take snapshots | `TakeSnapshots` | Operator |
 | Manage PLC certificates | `ManageCertificates` | Operator |
 | Translate logs | `TranslateLogs` | Observer |
+| Approve stations | `ApproveStations` | Observer |
 
 An auditor takes none.
 
@@ -51,8 +52,10 @@ terminal, the API or an AI):
   and remove one another, but never themselves, so there is always an owner;
 - only owners manage auditors, so the people the audit log checks do not
   choose who reads it, and only owners decide where it is copied;
-- a snapshot an administrator restores leaves every account not below their own
-  [as it is now](windows-service.md#restoring-it-on-this-computer).
+- only owners turn [four eyes](studio.md#four-eyes) on or off;
+- a snapshot an administrator restores leaves every account not below their
+  own, where the audit log is copied and four eyes
+  [as they are now](windows-service.md#restoring-it-on-this-computer).
 
 A **service account** is for a system: it has API keys instead of a password,
 and a role like anybody's, at most Administrator, or Auditor. Only an owner can
@@ -123,7 +126,8 @@ the startup.
 Every change to stations and accounts, every sign-in, every wrong password and
 every time the Log aliases page or `DataRelay aliases` tells an alias back goes
 into the **audit trail**, in `audit/` in the data folder: who, when, from where,
-what changed field by field and, to apply a station or take it offline, why. The
+what changed field by field and, to apply a station or take it offline, why.
+An approval, and turning four eyes on or off, have entries of their own. The
 entry is written before the change, and if the audit trail cannot be written the
 change is refused. Only what brings the data key itself back (unlocking it,
 putting it back from a copy, starting over, a restore at the first start) is

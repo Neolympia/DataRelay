@@ -52,7 +52,10 @@ sound file to the engine (online) and keeps it as what the next start runs
 (`OnlineFolder`) and as a new version of the station (`VersionFolder`): both on
 the disk before the engine hears of it, so what runs is never something a
 restart would lose or nobody could come back to. Going back to a version takes
-the same way, with the same checks. Every change is written to the audit log
+the same way, with the same checks. With four eyes on, it hands over a saved
+text only if it is approved or already ran: `DraftApprovals` holds that rule, on
+who saved the text and who approved it (`DraftFolder`), whichever way the
+request came. Every change is written to the audit log
 before it is made, and is not made if it cannot be written.
 
 ## A station at work

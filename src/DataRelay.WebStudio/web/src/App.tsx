@@ -169,6 +169,7 @@ export default function App() {
         <Suspense fallback={<Loading>{t("page.loading")}</Loading>}>
           {shown === "stations" ? (
             <StationsView
+              me={user.name}
               can={can}
               station={route.station}
               inside={route.inside}
@@ -177,7 +178,7 @@ export default function App() {
               notices={notices}
             />
           ) : shown === "users" ? (
-            <UsersView me={user.name} offer={user.offer}>
+            <UsersView me={user.name} offer={user.offer} switchesFourEyes={can("ManageFourEyes")}>
               {notices}
             </UsersView>
           ) : shown === "audit" ? (

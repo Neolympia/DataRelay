@@ -4,15 +4,24 @@ import { Comparison } from "./Comparison";
 import { useI18n } from "./i18n";
 import type { Difference } from "./stations";
 
-type Props = { title: ReactNode; differences: Difference[]; station: unknown; onClose: () => void };
+type Props = {
+  title: ReactNode;
+  differences: Difference[];
+  // The file, which names the steps.
+  station: unknown;
+  // An approval, for whoever may give one, and why it was refused.
+  answer?: ReactNode;
+  refusal?: ReactNode;
+  onClose: () => void;
+};
 
-// What differs between what runs and the file. Only to read: applying stays beside it on
-// the station's page, in one place. Station is the file, which names the steps.
-export function CompareDialog({ title, differences, station, onClose }: Props) {
+// What differs between what runs and the file. Applying stays beside it on the station's
+// page, in one place; approving is done here alone, with what it lets through in sight.
+export function CompareDialog({ title, differences, station, answer, refusal, onClose }: Props) {
   const { t } = useI18n();
 
   return (
-    <CompareWindow title={title} count={differences.length} onClose={onClose}>
+    <CompareWindow title={title} count={differences.length} answer={answer} onClose={onClose}>
       <Comparison
         labelledBy={compareTitle}
         sides={{ before: t("compare.online"), after: t("compare.offline") }}
@@ -20,6 +29,7 @@ export function CompareDialog({ title, differences, station, onClose }: Props) {
         same={t("compare.none")}
         station={station}
       />
+      {refusal}
     </CompareWindow>
   );
 }

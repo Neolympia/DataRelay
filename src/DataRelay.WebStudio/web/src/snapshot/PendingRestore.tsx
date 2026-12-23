@@ -39,6 +39,9 @@ export function PendingRestore({ snapshot, date, onCancelled }: Props) {
             <dd className="text-text">{snapshot.protocolFiles}</dd>
           </dl>
           <p className={hint}>{t(snapshot.copiesAuditLog ? "snapshot.setsAuditCopy" : "snapshot.stopsAuditCopy")}</p>
+          <p className={hint}>{t(snapshot.fourEyes ? "snapshot.fourEyesOn" : "snapshot.fourEyesOff")}</p>
+          {/* Who asked for the restore is not told here, so what depends on it is said for both. */}
+          <p className={hint}>{t("snapshot.ownersOnly")}</p>
           {snapshot.httpsCertificate && <p className={hint}>{t("snapshot.bringsHttpsCertificate")}</p>}
         </>
       )}

@@ -21,12 +21,17 @@ export type OpenStation = {
   stationProblems: Problem[];
   stationWarnings: Problem[];
   differences: Difference[];
+  // The stamp of the file the differences are of, for an approval to name.
+  comparedStamp: string | null;
   cards: TransactionCard[];
   // The file on disk when this account may change it; null otherwise: only a
   // file on disk is changed from here, never what runs.
   changes: StationFile | null;
   editable: boolean;
   applies: boolean;
+  // Whether this account may approve what somebody else has saved, and its name.
+  approves: boolean;
+  me: string;
   // Whether this account may have a waiting station try to connect now.
   operates: boolean;
   // The count of saves the file shown was read after, and whether the last

@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
+import { ApplyNote } from "./ApplyNote";
 import { ApplyStation } from "./ApplyStation";
+import { ApproveStation } from "./ApproveStation";
 import { CompareDialog } from "./CompareDialog";
 import { DeleteStation } from "./DeleteStation";
 import { FindingList } from "./FindingList";
@@ -10,6 +12,7 @@ import { NewTransactionDialog } from "./NewTransactionDialog";
 import { useOpenStation } from "./openStation";
 import { RetryStation } from "./RetryStation";
 import { settings, versions } from "./route";
+import { SaveAgain } from "./SaveAgain";
 import { Loading } from "./Loading";
 import { StationHeader } from "./StationHeader";
 import { applyState, attentionOf, type Difference, isUnreadable } from "./stations";
@@ -29,10 +32,13 @@ export function StationTransactions() {
     detail,
     file,
     differences,
+    comparedStamp,
     cards,
     changes,
     editable,
     applies,
+    approves,
+    me,
     operates,
     stationWarnings,
     changeWarnings,
@@ -50,9 +56,14 @@ export function StationTransactions() {
 
   // A file that is what runs has nothing to apply: that is a state, said in the head,
   // not a button held off. Applying comes first where there is something to apply;
-  // trying the PLC again is the primary action only when it is not.
-  const state = applies ? applyState(tile) : null;
-  const offersApply = state === "ready" || state === "problems";
+  // trying the PLC again is the primary action only when it is not. A file waiting for an
+  // approval offers that instead, to whoever may give it and did not save it; one nobody is
+  // known to have saved has first to be saved again.
+  const state = applyState(tile);
+  const offersApply = applies && (state === "ready" || state === "problems");
+  const savedBy = tile.approval?.savedBy ?? null;
+  const offersApproval = state === "unapproved" && approves && savedBy !== null && !savedBy.includes(me);
+  const savedAgain = state === "unapproved" && savedBy === null ? changes : null;
   const waiting = operates && tile.live !== null && tile.live.status !== "Connected" ? tile.live.name : null;
   const lit = attentionOf(tile) !== null;
   const running = applies ? (tile.live?.name ?? null) : null;
@@ -60,13 +71,6 @@ export function StationTransactions() {
     setChangeWarnings(warnings);
     changed();
   };
-
-  const note =
-    state === "applied" ? (
-      <p className={`text-small ${lit ? "" : "text-text-muted"}`}>{t("apply.applied")}</p>
-    ) : state === "problems" ? (
-      <p className={`text-small font-semibold ${lit ? "" : "text-hot"}`}>{t("apply.problems")}</p>
-    ) : null;
 
   const actions = (
     <>
@@ -81,7 +85,8 @@ export function StationTransactions() {
           {t("versions.title")}
         </button>
       )}
-      {differences.length > 0 && (
+      {/* An approval opens on the same comparison. */}
+      {differences.length > 0 && !offersApproval && (
         <button
           type="button"
           className={secondary}
@@ -90,8 +95,12 @@ export function StationTransactions() {
           {t("compare.compare")}
         </button>
       )}
-      {waiting !== null && <RetryStation name={waiting} look={offersApply ? secondary : primary} />}
+      {waiting !== null && <RetryStation name={waiting} look={offersApply || offersApproval || savedAgain ? secondary : primary} />}
       {offersApply && <ApplyStation tile={tile} ready={state === "ready"} onChanged={afterChange} />}
+      {offersApproval && (
+        <ApproveStation tile={tile} compared={comparedStamp === null ? null : { differences, stamp: comparedStamp, station: file }} onChanged={changed} />
+      )}
+      {savedAgain && <SaveAgain onSave={() => save(savedAgain)} />}
       {editable && unreadable.length > 0 && (
         <DeleteStation
           tile={tile}
@@ -113,7 +122,7 @@ export function StationTransactions() {
   return (
     <StationHeader
       tile={tile}
-      note={note}
+      note={<ApplyNote tile={tile} applies={applies} />}
       actions={actions}
       intro={tile.state === "NotApplied" && ready ? t("stations.notApplied") : undefined}
       onBack={() => go(null)}

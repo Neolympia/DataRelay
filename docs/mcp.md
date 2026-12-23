@@ -33,12 +33,16 @@ Desktop or any other MCP client) to a DataRelay installation.
   person, not the AI.
 - **Everything else is a tool**: the state, the search of devices, the stations
   (read, create, save, compare, apply, retry, take offline, delete) and their
-  versions (listed, read, compared, gone back to), the PLCs'
+  versions (listed, read, compared, gone back to), whether four eyes are on, the PLCs'
   tags, the lengths of their texts and their certificates, the procedures'
   signatures, the credentials (listed and removed), the accounts and their keys,
   whether a key copy, a snapshot or the key passwords are in place, cancelling a
   snapshot waiting for the next start, the audit log and where it is copied, the
   process logs with their aliases resolved.
+
+No tool approves a station: with [four eyes](studio.md#four-eyes) on, a change
+an AI saves goes online only once a person has approved it. No tool turns them
+on or off either: that is an owner's.
 
 No tool signs in or out, changes one's own password, recovers an owner's,
 sets the page's language or makes the first account: these are a person's.
@@ -82,7 +86,7 @@ Auditor holds what the ones above it in this table do.
 | Observer | Read the state, the stations and their versions; change nothing |
 | Operator | Also have a running station that waits for its PLC try again now |
 | Maintenance technician (`Maintainer`) | Also trust, distrust or discard PLC certificates, and see when the last snapshot was made (a person takes one on the page) |
-| Integrator | Also search the networks for devices (start, read, stop), browse the PLCs, find a text's length, create, edit, apply, take offline and delete stations, go back to a version, list, check and remove credentials (a credential's value is typed on the page) |
+| Integrator | Also search the networks for devices (start, read, stop), browse the PLCs, find a text's length, create, edit, apply (with four eyes on, once a person has approved), take offline and delete stations, go back to a version, list, check and remove credentials (a credential's value is typed on the page) |
 | Administrator | Also list the accounts and, for those below its own, set role and permissions, remove them, add service accounts, create and revoke their keys; read and verify the audit log, see where it is copied; resolve aliases in the process logs; see whether a key copy or the key passwords are in place, and cancel a waiting snapshot (making the key copy, restoring a snapshot and the key passwords themselves are done on the page) |
 | Auditor | Read and verify the audit log, see where it is copied, resolve aliases in the process logs; nothing of the plant |
 

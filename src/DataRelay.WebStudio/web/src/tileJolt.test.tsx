@@ -18,6 +18,7 @@ const tile = (error: string | null): Tile => ({
   hasFile: true,
   unreadable: false,
   problems: 0,
+  approval: null,
   transactions: 2,
   overclocked: 0,
   failures: 0,

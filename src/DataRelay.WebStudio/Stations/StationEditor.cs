@@ -15,12 +15,13 @@ namespace DataRelay.WebStudio.Stations;
 
 // Every change to a plant's configuration goes through here, the way a PLC's
 // engineering tool works: saving writes the file and nothing else (offline),
-// approving lets a saved file go online where that takes two people, applying hands a sound file to the engine (online), keeps it as what the
-// next start runs and as a new version of the station, and StationOverview
-// compares the two before anyone applies anything. Keeping it in one place is
-// also what lets the audit log hear about every change from a single spot:
-// each is recorded before it is made, with what it changes, and not made if it
-// cannot be.
+// approving lets a saved file go online where that takes two people, applying
+// hands a sound file to the engine (online), keeps it as what the next start
+// runs and as a new version of the station, and StationOverview compares the
+// two before anyone applies anything. Keeping it in one place is also what
+// lets the audit log hear about every change from a single spot: each is
+// recorded before it is made, with what it changes, and not made if it cannot
+// be.
 public sealed class StationEditor(
     StationFolder folder,
     OnlineFolder kept,

@@ -9,6 +9,7 @@ export type SnapshotSummary = {
   credentials: string[];
   accounts: number;
   copiesAuditLog: boolean;
+  fourEyes: boolean;
   httpsCertificate: boolean;
   protocolFiles: number;
 };

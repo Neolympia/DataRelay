@@ -1,4 +1,4 @@
-import { addTransaction, expect, firstPieces, newStation, signIn, studioHeader, test, text, transactionRow, withStation } from "./studio";
+import { addTransaction, expect, firstPieces, founder, newStation, signIn, studioHeader, test, text, transactionRow, withStation } from "./studio";
 import { damageStation } from "./installation.mjs";
 
 // Rule: the grid shows a tile for each station of the stations folder, by
@@ -228,6 +228,61 @@ test("a station goes back to one of its versions", async ({ page }) => {
 
   // The file as the other tests find it: what runs again.
   expect((await save(saved)).ok()).toBe(true);
+});
+
+// Rule: with four eyes on, turned on by an owner on the page of the users, a
+// saved change offers whoever saved it no Apply; another person approves it
+// from the window that shows it, the page left open by the first offers Apply
+// by itself, and the version made says who approved. Risk: a change that goes
+// online on one person's word, or one approved that nobody is told of.
+test("with four eyes on, a change goes online once somebody else has approved it", async ({ page, browser, browserName }) => {
+  const approver = { name: `Approver-${browserName}`, password: "an approver's password long enough" };
+  await signIn(page);
+  await expect(page.getByRole("link", { name: "Linea1", exact: true })).toBeVisible();
+  await page.request.post("/api/users", { headers: studioHeader, data: { ...approver, role: "Observer", grants: ["ApproveStations"] } });
+  const { offline } = (await (await page.request.get("/api/stations/linea1", { headers: studioHeader })).json()) as { offline: string };
+  const saved = JSON.parse(offline) as { timeouts?: object };
+  const save = (station: object) => page.request.put("/api/stations/linea1", { headers: studioHeader, data: station });
+
+  await page.getByRole("button", { name: text("nav.users") }).click();
+  await page.getByRole("button", { name: text("fourEyes.turnOn") }).click();
+  const asking = page.getByRole("dialog", { name: text("fourEyes.turnOnTitle") });
+  await asking.getByRole("button", { name: text("fourEyes.turnOn") }).click();
+  const other = await browser.newContext();
+  try {
+    await expect(page.getByRole("button", { name: text("fourEyes.turnOff") })).toBeVisible();
+    expect((await save({ ...saved, timeouts: { ...saved.timeouts, readMs: 6543 } })).ok()).toBe(true);
+    await page.goto("/#/stations/linea1");
+    await expect(page.getByText(text("approval.waiting", { names: founder.name }))).toBeVisible();
+    await expect(page.getByRole("button", { name: text("apply.apply") })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: text("approval.review") })).toHaveCount(0);
+
+    const second = await other.newPage();
+    await signIn(second, approver.password, approver.name);
+    await expect(second.getByText(text("tile.unapproved"))).toBeVisible();
+    await second.getByRole("link", { name: "Linea1", exact: true }).click();
+    await second.getByRole("button", { name: text("approval.review") }).click();
+    const comparing = second.getByRole("dialog", { name: text("compare.title", { name: "Linea1" }) });
+    await expect(comparing.getByRole("cell", { name: "6543", exact: true })).toBeVisible();
+    await comparing.getByRole("button", { name: text("approval.approve") }).click();
+    await expect(comparing).toHaveCount(0);
+
+    const apply = page.getByRole("button", { name: text("apply.apply") });
+    await expect(apply).toBeVisible();
+    await apply.click();
+    const applying = page.getByRole("dialog", { name: text("apply.title", { name: "Linea1" }) });
+    await applying.getByLabel(text("change.reason")).fill("Seen by two");
+    await applying.getByRole("button", { name: text("apply.apply") }).click();
+    await expect(applying).toHaveCount(0);
+    await page.getByRole("button", { name: text("versions.title"), exact: true }).click();
+    await expect(page.getByRole("row").filter({ hasText: "Seen by two" }).first()).toContainText(text("versions.approvedBy", { name: approver.name }));
+  } finally {
+    await other.close();
+    // As the other tests find it: four eyes off, and the file as it was, running.
+    await page.request.post("/api/four-eyes/off", { headers: studioHeader });
+    await save(saved);
+    await page.request.post("/api/stations/linea1/apply", { headers: studioHeader, data: { reason: "Browser test over" } });
+  }
 });
 
 // Rule: a station saved but never applied offers the comparison too, its whole

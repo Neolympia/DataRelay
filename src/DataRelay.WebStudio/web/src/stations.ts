@@ -4,7 +4,13 @@ import type { PlcChildren, PlcEntry } from "./program/browse";
 import type { Signature } from "./program/signature";
 import type { Problem } from "./transactions";
 
-// A station file as the editor lists it, mirroring StationSummary.
+// A saved file that needs a second person before it goes online, mirroring
+// DraftApproval: who saved it since the station was last applied, null when
+// that is not known, and who approved it, null while it waits for one.
+export type DraftApproval = { savedBy: string[] | null; given: { by: string; at: string } | null };
+
+// A station file as the editor lists it, mirroring StationSummary. Its
+// approval is null when it can be applied without one.
 export type StationSummary = {
   id: string;
   name: string | null;
@@ -15,6 +21,7 @@ export type StationSummary = {
   online: string | null;
   differs: boolean | null;
   onDisk: boolean;
+  approval: DraftApproval | null;
 };
 
 export type StationList = { stations: StationSummary[] };
@@ -41,6 +48,7 @@ export type Tile = {
   // Its file will not open, so what it holds and any change to it are unknown.
   unreadable: boolean;
   problems: number;
+  approval: DraftApproval | null;
   transactions: number;
   // Those whose start condition is read by Overclock: what runs where the
   // station runs, as the transactions are counted, the file otherwise.
@@ -72,6 +80,7 @@ export function tiles(snapshot: EngineSnapshot | null, list: StationList | null)
       hasFile: summary.onDisk,
       unreadable: summary.errors.some(isUnreadable),
       problems: summary.errors.length,
+      approval: summary.approval,
       transactions: live?.transactions.length ?? summary.transactions,
       overclocked: live === null ? summary.overclocked : overclockedOf(live),
       failures: failuresOf(live),
@@ -91,6 +100,7 @@ export function tiles(snapshot: EngineSnapshot | null, list: StationList | null)
       hasFile: false,
       unreadable: false,
       problems: 0,
+      approval: null,
       transactions: live.transactions.length,
       overclocked: overclockedOf(live),
       failures: failuresOf(live),
@@ -132,9 +142,11 @@ export function attentionFirst(all: Tile[]): Tile[] {
 }
 
 // Whether a station's file can go online from its page: there is nothing to
-// apply where the file is what already runs, and a file with known problems
-// would only be refused. Null where there is no file to apply.
-export type ApplyState = "ready" | "problems" | "applied";
+// apply where the file is what already runs, and a file with known problems, or
+// one a second person has yet to approve, would only be refused. Problems come
+// first: mending one makes another text, to be approved again. Null where there
+// is no file to apply.
+export type ApplyState = "ready" | "problems" | "unapproved" | "applied";
 
 export function applyState(tile: Tile): ApplyState | null {
   if (!tile.hasFile) {
@@ -143,7 +155,10 @@ export function applyState(tile: Tile): ApplyState | null {
   if (tile.problems > 0) {
     return "problems";
   }
-  return tile.state === "NotApplied" || tile.differs ? "ready" : "applied";
+  if (tile.state !== "NotApplied" && !tile.differs) {
+    return "applied";
+  }
+  return tile.approval !== null && tile.approval.given === null ? "unapproved" : "ready";
 }
 
 function failuresOf(live: StationSnapshot | null): number {
@@ -187,6 +202,9 @@ export const stations = {
   // Only the file: what runs from it keeps running until taken offline.
   remove: (id: string, reason: string) => send<Changed>(`${stationPath(id)}/delete`, { reason }),
   apply: (id: string, reason: string) => send<Changed>(`${stationPath(id)}/apply`, { reason }),
+  // Stamp is the one the comparison came with, so the approval is for the file
+  // that was looked at and no other.
+  approve: (id: string, stamp: string) => send(`${stationPath(id)}/approve`, { stamp }),
   // By the name it runs under: what runs may have no file any more.
   takeOffline: (name: string, reason: string) => send<Changed>(`/api/online/${encodeURIComponent(name)}/take-offline`, { reason }),
   // Only when it tries changes, so no reason is asked.
@@ -226,7 +244,8 @@ export type StationDetail = {
 // written; null is a side that lacks the field.
 export type Difference = { path: string; online: string | null; offline: string | null };
 
-export type StationComparison = { differences: Difference[] };
+// Stamp is the compared file's, null without one.
+export type StationComparison = { differences: Difference[]; stamp: string | null };
 
 export const stationPath = (id: string) => `/api/stations/${encodeURIComponent(id)}`;
 

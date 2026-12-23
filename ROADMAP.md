@@ -5,13 +5,6 @@ are no dates: each item is done when it passes the same checks as the rest.
 To ask for something that is not here, open a request issue and describe the
 need.
 
-## Changes to the plant
-
-- **Four eyes.** A change to a station goes into service only once a second
-  account has approved it.
-- **A station's versions.** Every version a station was applied with, and
-  going back to one of them in a click.
-
 ## Compliance
 
 - The rest of the EU Cyber Resilience Act: a declared period of security

@@ -19,7 +19,7 @@ describe("UsersView", () => {
   // with a typing slip its owner can never sign in with.
   it("offers to create a person only with the password typed the same twice", async () => {
     serve({ "GET /api/users": () => json([]) });
-    show(<UsersView me="root" offer={offer} />);
+    show(<UsersView me="root" offer={offer} switchesFourEyes={false} />);
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "New user" }));
     const window = screen.getByRole("dialog", { name: "New user" });
@@ -46,7 +46,7 @@ describe("UsersView", () => {
       "GET /api/users": () => (++reads === 1 ? json([ada]) : new Response("", { status: 503 })),
       "POST /api/users/services": () => new Response(""),
     });
-    show(<UsersView me="root" offer={offer} />);
+    show(<UsersView me="root" offer={offer} switchesFourEyes={false} />);
     const user = userEvent.setup();
     await screen.findByText("ada");
 
@@ -71,7 +71,7 @@ describe("UsersView", () => {
           { ...ada, name: "bob", role: "Operator", grants: ["TakeSnapshots"] },
         ]),
     });
-    show(<UsersView me="root" offer={offer} />);
+    show(<UsersView me="root" offer={offer} switchesFourEyes={false} />);
     const bob = (await screen.findByRole("button", { name: "bob" })).closest("tr")!;
 
     expect(screen.queryByRole("button", { name: "ada" })).toBeNull();
@@ -87,7 +87,7 @@ describe("UsersView", () => {
   it("offers what the server offers and drops grants that no longer fit", async () => {
     const fetch = serve({ "GET /api/users": () => json([ada]), "PUT /api/users/ada/access": () => json(ada) });
     const sent = () => fetch.mock.calls.filter(([, init]) => init?.method === "PUT").map(([, init]) => JSON.parse(init?.body as string) as unknown);
-    show(<UsersView me="root" offer={offer} />);
+    show(<UsersView me="root" offer={offer} switchesFourEyes={false} />);
     const user = userEvent.setup();
     await user.click(await screen.findByRole("button", { name: "ada" }));
     const window = screen.getByRole("dialog", { name: "ada" });
@@ -117,7 +117,7 @@ describe("UsersView", () => {
       "GET /api/users": () => json(++reads === 1 ? [] : [line3]),
       "POST /api/users/services": () => new Response(""),
     });
-    show(<UsersView me="root" offer={offer} />);
+    show(<UsersView me="root" offer={offer} switchesFourEyes={false} />);
     const user = userEvent.setup();
 
     await user.click(screen.getByRole("button", { name: "New service account" }));
@@ -136,7 +136,7 @@ describe("UsersView", () => {
       "GET /api/users": () => json([ada]),
       "PUT /api/users/ada/access": () => json({ code: "users.notManaged", message: "" }, 403),
     });
-    show(<UsersView me="root" offer={offer} />);
+    show(<UsersView me="root" offer={offer} switchesFourEyes={false} />);
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole("button", { name: "ada" }));

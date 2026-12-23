@@ -89,24 +89,63 @@ reached from the terminal
 MCP; a deleted station that does not run has no page any more, so its versions
 only from these.
 
+### Four eyes
+
+With **four eyes** on, a saved file goes online only once somebody who did not
+save it has approved it. An owner turns them on or off for every station at
+once, on the **Users** page, with
+[`DataRelay four-eyes`](command-line.md#four-eyes) or from the API; they are
+off until then. That page also says how many people can approve: with fewer
+than two, whoever of them saves a station has nobody to ask.
+
+Whoever may approve (see
+[roles and permissions](access-and-audit.md#roles-and-permissions)) opens a
+station that waits, marked **Waiting for approval**, and chooses **Review and
+approve**: the approval is given in the window that shows what the file would
+change. It is for that exact text, so another save makes it fall, and it
+applies nothing: whoever is at the line chooses when. Whoever has saved the
+file since the station was last applied cannot approve it, however many saved
+it after them. A person approves, signed in with their own account: never a
+key, and so never an AI. The audit trail records each approval with what it
+let through, and the version made by applying says who approved it.
+
+What already ran needs nobody: going back to a version, or applying again the
+file as it was last applied, takes one person, so a line standing still at
+night does not wait. Neither does taking a station offline.
+
+After updating from a version that did not keep who saved a file, or if that
+record will not open, nobody can approve it: **Save it again**, on the
+station's page, saves it as it is under the name of whoever presses it, and
+somebody else can then approve.
+
+Four eyes guard against a mistake, and against one integrator acting alone. They
+do not guard against who manages accounts: an administrator can make themselves
+a second one. Nor do they cover the databases' credentials, which decide where a
+station's procedures run. The audit trail shows both.
+
+### Two people on one station
+
 When two people have the same station open, the second to save is refused and
 told that the station has changed meanwhile: nothing of the first one's work
 is lost. The station API:
 
 | Method and path | What it does |
 | --- | --- |
-| `GET /api/stations` | every file with its errors, whether it runs and whether it differs from what runs |
-| `GET /api/stations/{id}` | the file, its stamp, its errors and the text of the online version |
-| `GET /api/stations/{id}/compare` | the online/offline differences, field by field |
+| `GET /api/stations` | every file with its errors, whether it runs, whether it differs from what runs and, with four eyes on, its `approval`: who saved it since it was last applied (`savedBy`, null when not known) and who approved it (`given`, null while it waits); null when it needs none |
+| `GET /api/stations/{id}` | the file, its stamp, its errors, its `approval` and the text of the online version |
+| `GET /api/stations/{id}/compare` | the online/offline differences, field by field, and the `stamp` of the file compared |
 | `GET /api/stations/{id}/signature?procedure=…` | a stored procedure's parameters (name, type, `OUTPUT`, whether DataRelay can pass the type), read with the credential of the saved file; needs the right to edit, and waits at most 5 s for SQL Server |
 | `POST /api/stations` | creates a draft from `{"name", "endpoint", "controller"}`; the server chooses the file name and returns it in `id` |
 | `PUT /api/stations/{id}` | saves offline; a draft with errors is kept, and the errors come back with the file's new stamp. With `?stamp=…`, the stamp of the file the change was made from, a file somebody has changed or deleted since is left as it is and the save refused (409, `config.edit.changedMeanwhile`); without it, whatever is there is replaced |
 | `POST /api/stations/{id}/delete` | deletes the file; the station running from it stays online; body `{"reason": "…"}` required |
-| `POST /api/stations/{id}/apply` | applies: only a file without errors and with its credential present; body `{"reason": "…"}` required; the answer gives the number of the `version` it made |
-| `GET /api/stations/{id}/versions` | the versions, the newest first: number, who, when, why, the version it came from (`origin`, null when the file will not open) and whether it is the one that runs |
+| `POST /api/stations/{id}/approve` | approves the saved file for four eyes; body `{"stamp": "…"}`, the one the comparison gave: a file saved again since is refused (409, `config.edit.comparedMeanwhile`), and so are a key and whoever saved it |
+| `POST /api/stations/{id}/apply` | applies: only a file without errors, with its credential present and, with four eyes on, approved (409, `config.edit.notApproved`); body `{"reason": "…"}` required; the answer gives the number of the `version` it made |
+| `GET /api/stations/{id}/versions` | the versions, the newest first: number, who, when, why, the version it came from, who approved it (`origin`, null when the file will not open) and whether it is the one that runs |
 | `GET /api/stations/{id}/versions/{number}` | one version, with its text |
 | `GET /api/stations/{id}/versions/{number}/compare` | where it differs from what runs (`online`) and from the saved file (`offline`), field by field; null for a side there is not |
 | `POST /api/stations/{id}/versions/{number}/apply` | goes back to it: the station runs from its text, as a new version; body `{"reason": "…"}` required |
+| `GET /api/four-eyes` | whether four eyes are on, and how many people can approve |
+| `POST /api/four-eyes/on`, `/off` | turns them on or off; an owner's |
 | `POST /api/online/{name}/take-offline` | stops a station and removes it from the engine; body `{"reason": "…"}` required |
 | `POST /api/online/{name}/retry` | a running station waiting to reach its PLC tries again now instead of at the end of its wait (up to 30 s); needs the right to operate the stations, no body, and is not in the audit trail, since only the moment of the attempt changes |
 

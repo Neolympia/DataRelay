@@ -22,6 +22,13 @@ not read; each such change is listed under **Changed** with what to do.
   the first time a station is applied after updating. Details in
   [the studio](docs/studio.md#changing-stations-while-running).
 
+- **Four eyes**, off until an owner turns them on, on the **Users** page or with
+  `DataRelay four-eyes on`: a station's saved file is then applied only once
+  somebody who did not save it has approved it, in the window that shows what it
+  would change. Integrators and above approve, and whoever has the new **Approve
+  stations** permission; never a key, nor an AI. Going back to a version needs no
+  approval. Details in [the studio](docs/studio.md#four-eyes).
+
 ### Changed
 
 - Wrong passwords no longer lock an address for 15 minutes after the third.

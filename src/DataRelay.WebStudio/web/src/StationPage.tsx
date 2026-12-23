@@ -21,6 +21,8 @@ type Props = {
   readsFiles: boolean;
   editable: boolean;
   applies: boolean;
+  approves: boolean;
+  me: string;
   operates: boolean;
   revision: string | undefined;
   inside: Inside;
@@ -33,7 +35,7 @@ type Props = {
 // Whoever may read the configuration sees the station as the file has it,
 // what runs included; anybody else sees only what runs. Drawn afresh for
 // each station, so nothing read for one is ever shown, or saved, as another's.
-export function StationPage({ station, tile, loaded, readsFiles, editable, applies, operates, revision, inside, go, onChanged }: Props) {
+export function StationPage({ station, tile, loaded, readsFiles, editable, applies, approves, me, operates, revision, inside, go, onChanged }: Props) {
   const { t } = useI18n();
   // The versions only show, so they never hold the file as it was opened on.
   const editing = inside !== null && inside !== versions;
@@ -65,10 +67,13 @@ export function StationPage({ station, tile, loaded, readsFiles, editable, appli
     stationProblems: (detail?.errors ?? []).filter((error) => !within(error.path, "Transactions")),
     stationWarnings: (detail?.warnings ?? []).filter((warning) => !within(warning.path, "Transactions")),
     differences,
+    comparedStamp: comparison?.stamp ?? null,
     cards: ready ? transactionCards(file, tile.live, detail?.errors ?? [], differences, applied) : [],
     changes: editable && file !== null && detail !== null && detail.offline !== null ? file : null,
     editable,
     applies,
+    approves,
+    me,
     operates,
     readAfter,
     reading,

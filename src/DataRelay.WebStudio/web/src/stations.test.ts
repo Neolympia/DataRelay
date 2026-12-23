@@ -34,6 +34,7 @@ const file = (id: string, overrides: Partial<StationSummary> = {}): StationSumma
   online: null,
   differs: null,
   onDisk: true,
+  approval: null,
   ...overrides,
 });
 
@@ -172,7 +173,8 @@ describe("tiles", () => {
 
 // A station's page offers to apply its file only where that changes what
 // runs and the file is fit to run: a file never applied or different from
-// what runs, with no known problems. A file with problems is held back
+// what runs, with no known problems and approved where that takes a second
+// person. A file with problems is held back
 // whatever runs, one that is what runs has nothing to apply, and a station
 // with no file to apply - deleted, only running, or from a single-file
 // configuration - offers nothing. Risk: an operator restarting a station for
@@ -194,6 +196,23 @@ describe("applyState", () => {
   it("holds back a file with problems, applied or not", () => {
     expect(applyState(one(file("line1", problems)))).toBe("problems");
     expect(applyState(one(file("line1", { name: "Linea1", online: "Linea1", differs: true, ...problems }), [live("Linea1")]))).toBe("problems");
+  });
+
+  // A file that waits for a second person is held apart from one ready to
+  // apply, and is ready once somebody has approved it. Its problems come
+  // first, since mending one makes another text, and a file that is what runs
+  // has nothing to approve. Risk: an Apply that can only be refused, or an
+  // approval asked for a text about to change.
+  it("holds a file that waits for an approval until it is given", () => {
+    const waiting = { savedBy: ["ada"], given: null };
+    const approved = { savedBy: ["ada"], given: { by: "grace", at: "2026-12-23T10:00:00Z" } };
+    const running = { name: "Linea1", online: "Linea1" };
+
+    expect(applyState(one(file("line1", { approval: waiting })))).toBe("unapproved");
+    expect(applyState(one(file("line1", { ...running, differs: true, approval: waiting }), [live("Linea1")]))).toBe("unapproved");
+    expect(applyState(one(file("line1", { approval: approved })))).toBe("ready");
+    expect(applyState(one(file("line1", { approval: waiting, ...problems })))).toBe("problems");
+    expect(applyState(one(file("line1", { ...running, differs: false, approval: waiting }), [live("Linea1")]))).toBe("applied");
   });
 
   // A file that is what already runs has nothing to apply. Risk: a station

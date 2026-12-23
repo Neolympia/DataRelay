@@ -17,6 +17,7 @@ const tile: Tile = {
   hasFile: true,
   unreadable: false,
   problems: 0,
+  approval: null,
   transactions: 0,
   overclocked: 0,
   failures: 0,
@@ -26,9 +27,9 @@ const tile: Tile = {
 const detail: StationDetail = { id: "press-4", offline: '{"name":"Press 4"}', stamp: "v1", errors: [], warnings: [], online: '{"name":"Press 4"}' };
 
 const list: VersionSummary[] = [
-  { number: 3, origin: { at: "2026-12-23T10:00:00Z", by: "Elena", reason: "Back to the old recipe", from: 1 }, online: true },
+  { number: 3, origin: { at: "2026-12-23T10:00:00Z", by: "Elena", reason: "Back to the old recipe", from: 1, approvedBy: null }, online: true },
   { number: 2, origin: null, online: false },
-  { number: 1, origin: { at: "2026-12-22T10:00:00Z", by: "Marco", reason: "First start", from: null }, online: false },
+  { number: 1, origin: { at: "2026-12-22T10:00:00Z", by: "Marco", reason: "First start", from: null, approvedBy: "Paola" }, online: false },
 ];
 
 const readMs = (path: string, version: string, other: string) => ({ path, version, other });
@@ -55,6 +56,8 @@ function open(applies: boolean, compared: unknown = { online: [], offline: [] })
       readsFiles
       editable={false}
       applies={applies}
+      approves={false}
+      me="ada"
       operates={false}
       revision="1"
       inside={versions}
@@ -67,7 +70,7 @@ function open(applies: boolean, compared: unknown = { online: [], offline: [] })
 
 describe("OpenVersions", () => {
   // Each version is listed as the studio gives them, with why and by whom it
-  // was applied, the version it was made from, and which one runs; one whose
+  // was applied, the version it was made from, who approved it, and which one runs; one whose
   // file will not open is listed too, says so, and opens nothing. Risk:
   // somebody going back to the wrong version, or a damaged one vanishing from
   // the history.
@@ -81,6 +84,7 @@ describe("OpenVersions", () => {
     expect(within(running).getByText("Elena")).toBeTruthy();
     const first = screen.getByRole("button", { name: "Version 1" }).closest("tr")!;
     expect(within(first).queryByText("Running")).toBeNull();
+    expect(within(first).getByText("Approved by Paola")).toBeTruthy();
     expect(screen.getByText("This version's file cannot be opened.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Version 2" })).toBeNull();
   });

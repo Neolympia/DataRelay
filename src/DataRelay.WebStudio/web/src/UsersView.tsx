@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { AccountDialog } from "./AccountDialog";
 import { AccountRow } from "./AccountRow";
+import { FourEyesPlate } from "./fourEyes/FourEyesPlate";
 import { useI18n } from "./i18n";
 import { Ledger } from "./Ledger";
 import { NewPersonDialog } from "./NewPersonDialog";
@@ -15,10 +16,13 @@ const searchFrom = 8;
 
 type Opened = { name: string; fresh: boolean };
 
+type Props = { me: string; offer: OfferedRole[]; switchesFourEyes: boolean; children?: ReactNode };
+
 // Everybody who may use this installation, people first and the systems after them, each
 // with its role and grants; an account is changed in its own window, offering what the
-// person may give. Only offered to whoever may manage users.
-export function UsersView({ me, offer, children }: { me: string; offer: OfferedRole[]; children?: ReactNode }) {
+// person may give. Only offered to whoever may manage users. Whether a station's change
+// takes two of them is said above, and changed there by an owner.
+export function UsersView({ me, offer, switchesFourEyes, children }: Props) {
   const { t } = useI18n();
   const [list, setList] = useState<Account[]>([]);
   const [search, setSearch] = useState("");
@@ -74,6 +78,7 @@ export function UsersView({ me, offer, children }: { me: string; offer: OfferedR
       }
     >
       {children}
+      {list.length > 0 && <FourEyesPlate accounts={list} changes={switchesFourEyes} />}
       {list.length >= searchFrom && (
         <label className={`${fieldLabel} max-w-xs`}>
           <span>{t("users.find")}</span>

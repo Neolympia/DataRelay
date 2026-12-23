@@ -46,6 +46,7 @@ export function VersionRow({ version, onOpen }: Props) {
           <>
             <p className="[overflow-wrap:anywhere]">{origin.reason}</p>
             {origin.from !== null && <p className="text-label text-text-muted">{t("versions.from", { number: origin.from })}</p>}
+            {origin.approvedBy !== null && <p className="text-label text-text-muted">{t("versions.approvedBy", { name: origin.approvedBy })}</p>}
           </>
         )}
       </td>

@@ -86,7 +86,8 @@ administrators and the system can read it.
 | `keys` | Makes a service account's API key, shown or written once, or revokes one |
 | `password` | Changes one's own password |
 | `key-passwords` | Turns the key passwords on or off |
-| `stations` | Lists, shows, compares, imports, applies, deletes or takes offline a station; lists its versions and goes back to one; saves a new one as a draft; has one waiting for its PLC try again now; reads a procedure's signature; searches for devices to make one for |
+| `four-eyes` | Says whether a station's saved file needs a second person's approval, and how many people can give it; turns that on or off |
+| `stations` | Lists, shows, compares, imports, approves, applies, deletes or takes offline a station; lists its versions and goes back to one; saves a new one as a draft; has one waiting for its PLC try again now; reads a procedure's signature; searches for devices to make one for |
 | `credentials` | Lists the databases' credentials, says whether their databases answer, checks one now, sets one, asked without echo, or removes one |
 | `certificates` | Lists the PLCs' certificates and DataRelay's own; trusts, distrusts or discards a PLC's |
 | `plcs` | Lists the PLCs, browses one's tags, finds a text's declared length |
@@ -125,6 +126,16 @@ writes its text. `DataRelay stations versions apply <id> <number> --reason "…"
 goes back to it: the station runs from that text, as a new version, and its
 saved file stays as it is. That needs the integrator's role or a higher one;
 the others need only the observer's.
+
+### Four eyes
+
+`DataRelay four-eyes show` says whether [four eyes](studio.md#four-eyes) are on
+and how many people can approve; `four-eyes on` and `four-eyes off` take an
+owner. With them on, `stations list` marks each station that waits for an
+approval. `stations compare <id>` shows what the saved file would change and its
+stamp, and `stations approve <id> --stamp <stamp>` approves that text and no
+other: it takes a person allowed to approve who has not saved the file since the
+station was last applied, signed in with their own account.
 
 ### The audit log
 

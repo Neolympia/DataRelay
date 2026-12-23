@@ -21,7 +21,12 @@ const NewStationDialog = lazy(() => import("./NewStationDialog").then((module) =
 // Only for whoever may manage the databases, so the others never fetch it.
 const DatabasesPanel = lazy(() => import("./databases/DatabasesPanel").then((module) => ({ default: module.DatabasesPanel })));
 
+// How often the files are read again while one waits for an approval: whoever saved it
+// has the page open on it, and somebody else approves it from another.
+const approvalMs = 10_000;
+
 type Props = {
+  me: string;
   can: (capability: Capability) => boolean;
   station: string | null;
   inside: Inside;
@@ -34,7 +39,7 @@ type Props = {
 // Every station as a tile, and one station opened. The live state and the
 // list of files are held here, above both, so opening a station and coming
 // back never waits for either again.
-export function StationsView({ can, station, inside, open, onLost, notices }: Props) {
+export function StationsView({ me, can, station, inside, open, onLost, notices }: Props) {
   const { t } = useI18n();
   const { snapshot, online } = useEngine(onLost);
   const [list, setList] = useState<StationList | null>(null);
@@ -64,6 +69,22 @@ export function StationsView({ can, station, inside, open, onLost, notices }: Pr
     }
   }, [reload, cue]);
 
+  // Others save and approve without a word to this page, so the files are read again as
+  // somebody comes back to it, and on their own while one waits for an approval.
+  const answers = cue !== undefined;
+  const waits = list?.stations.some((each) => each.approval !== null && each.approval.given === null) ?? false;
+  useEffect(() => {
+    if (!answers) {
+      return;
+    }
+    window.addEventListener("focus", reload);
+    const timer = waits ? setInterval(reload, approvalMs) : undefined;
+    return () => {
+      window.removeEventListener("focus", reload);
+      clearInterval(timer);
+    };
+  }, [reload, answers, waits]);
+
   const all = tiles(snapshot, list);
   const loaded = snapshot !== null && (!readsFiles || list !== null);
   const addable = can("EditConfiguration") && list !== null;
@@ -89,8 +110,11 @@ export function StationsView({ can, station, inside, open, onLost, notices }: Pr
           readsFiles={readsFiles}
           editable={addable}
           applies={can("ApplyConfiguration")}
+          approves={can("ApproveStations")}
+          me={me}
           operates={can("OperateStations")}
-          revision={cue}
+          // Another's save or approval is a file to read again as much as a start is.
+          revision={cue === undefined ? undefined : `${cue}\n${JSON.stringify(opened?.approval ?? null)}`}
           inside={inside}
           go={open}
           onChanged={reload}

@@ -24,6 +24,10 @@ and do whatever the page does ([docs/command-line.md](command-line.md)):
   with, one file each, named by the station's id and the version's number. Like
   the audit trail it only grows, DataRelay deletes none, and it is not in a
   snapshot: a copy of the data folder keeps both;
+- `drafts/` in the data folder holds, for each station, who saved its file since
+  it was last applied and who approved it, and the `four-eyes.sealed` file is
+  there while [four eyes](studio.md#four-eyes) are on, whatever it holds: a
+  damaged one does not turn them off;
 - a station gets there from the page, or from a JSON file with
   `DataRelay stations import <file | folder>`, signed in with an account that
   may edit the configuration: each file is saved as the page saves a station,

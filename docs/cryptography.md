@@ -28,7 +28,7 @@ A key drawn with HKDF gives away neither the data key nor another drawn key.
 
 | What | Algorithm | Key |
 | --- | --- | --- |
-| Stations and their versions, credentials, accounts, sign-in locks, closed sessions, the audit copy's settings, the alias dictionary, session keys | AES-256-GCM, a new random 96-bit nonce at each save, 128-bit tag | Data key |
+| Stations, their versions and their approvals, whether four eyes are on, credentials, accounts, sign-in locks, closed sessions, the audit copy's settings, the alias dictionary, session keys | AES-256-GCM, a new random 96-bit nonce at each save, 128-bit tag | Data key |
 | Audit log | Each line AES-256-GCM as above, carrying the SHA-256 hash of the entry before | Data key |
 | Data key, on Windows | DPAPI for the account DataRelay runs as | Windows' own |
 | Data key, on Linux | AES-256-GCM | The 32 bytes handed over at each start |

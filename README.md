@@ -94,6 +94,9 @@ It is not the tool for:
   own and gives only lower roles. The auditor stands apart, managed by owners
   alone, and the maintenance technician called at night cannot change what a
   line does.
+- **Four eyes, if you want them.** A station's change then goes online only once
+  somebody who did not make it has approved it, with what it changes in sight.
+  Every version applied is kept, and one person can go back to any of them.
 - **Logs that keep the plant's names back.** Stations, transactions, PLCs,
   servers, databases, logins and procedures are aliases in the process logs,
   which an auditor resolves when needed; the PLC's tags are written as they
