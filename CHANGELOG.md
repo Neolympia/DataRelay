@@ -11,11 +11,21 @@ not read; each such change is listed under **Changed** with what to do.
 
 ## [Unreleased]
 
+## [0.1.1]
+
+### Fixed
+
+- Published from a clean checkout, or built as a container image, DataRelay
+  opened a blank page: the page's scripts were in the folder but not served.
+  Whoever built 0.1.0 and sees it builds 0.1.1 and installs it over; the data
+  folder is not touched.
+
 ## [0.1.0]
 
 The first public release: the engine, the web studio, the terminal commands
 and the MCP server the [README](README.md) describes, running as a Windows
 service, under systemd or in a container.
 
-[Unreleased]: https://github.com/Neolympia/DataRelay/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Neolympia/DataRelay/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Neolympia/DataRelay/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Neolympia/DataRelay/releases/tag/v0.1.0

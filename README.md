@@ -55,7 +55,7 @@ It is not the tool for:
 | Driven from | A web studio in six languages, a terminal, an HTTP API, an MCP server for AI assistants |
 | Security | Encrypted at rest, OPC UA signed and encrypted, HTTPS, seven roles, a sealed and chained audit log |
 | Licence | Apache 2.0, commercial use included |
-| Status | 0.1.0, the first release, as source to build; integration tests against an S7-1500's OPC UA server and a real SQL Server |
+| Status | Its first releases, as source to build; integration tests against an S7-1500's OPC UA server and a real SQL Server |
 
 ## Words
 
@@ -283,7 +283,7 @@ Yes, under the Apache License 2.0, closed derivative works included.
 
 ## Status
 
-0.1.0 is DataRelay's first release. The pieces available are the
+DataRelay is at its first releases. The pieces available are the
 Siemens controller (S7-1500), OPC UA, SQL Server, and the SNMP and PROFINET
 probes; the integration tests run against an S7-1500's OPC UA server
 and a real SQL Server. A release carries the source, the list of what it is
