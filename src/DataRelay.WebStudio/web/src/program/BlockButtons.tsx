@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { list } from "../format";
 import { useI18n } from "../i18n";
-import { note, notice, secondary } from "../ui";
+import { Button } from "../Button";
+import { note, notice } from "../ui";
 import { useConfirm } from "../useConfirm";
 import { useRefusal } from "../useRefusal";
 import type { Linked } from "./link";
@@ -54,6 +55,7 @@ export function SignatureButton({ execute, read, onChange }: { execute: Execute;
         title: t("prog.signature.lostTitle"),
         consequence: t("prog.signature.lostConsequence", { names: list(filled.lost, language) }),
         confirm: t("prog.signature.use"),
+        sign: "execute",
       },
       take,
     );
@@ -61,9 +63,9 @@ export function SignatureButton({ execute, read, onChange }: { execute: Execute;
 
   return (
     <div className="flex flex-col gap-1 self-end">
-      <button type="button" className={secondary} disabled={reading || procedure === ""} onClick={() => void fill()}>
+      <Button type="button" look="secondary" sign="execute" disabled={reading || procedure === ""} onClick={() => void fill()}>
         {reading ? t("prog.signature.reading") : t("prog.signature.read")}
-      </button>
+      </Button>
       {said && <SaidLine said={said} />}
       {asking}
     </div>
@@ -111,6 +113,7 @@ export function LinkButton<T>({ link, onChange }: { link: () => Linked<T>; onCha
         title: t("prog.link.title"),
         consequence: t("prog.link.consequence", { names: list(linked.changed, language) }),
         confirm: t("prog.link.button"),
+        sign: "link",
         danger: false,
       },
       take,
@@ -119,9 +122,9 @@ export function LinkButton<T>({ link, onChange }: { link: () => Linked<T>; onCha
 
   return (
     <div className="flex flex-col gap-1 self-end">
-      <button type="button" className={secondary} onClick={linkAll}>
+      <Button type="button" look="secondary" sign="link" onClick={linkAll}>
         {t("prog.link.button")}
-      </button>
+      </Button>
       {said && (
         <p role="status" className={said.look}>
           {said.text}

@@ -4,7 +4,8 @@ import { ListTitle } from "../Ledger";
 import { Loading } from "../Loading";
 import { Problem } from "../Problem";
 import { StatusMark } from "../StatusMark";
-import { addButton, hint } from "../ui";
+import { Button } from "../Button";
+import { hint } from "../ui";
 import { DatabaseDialog } from "./DatabaseDialog";
 import { DatabaseRow } from "./DatabaseRow";
 import { keyWritable } from "./databases";
@@ -46,12 +47,9 @@ export function DatabasesPanel() {
               ))}
             </ul>
           )}
-          <button type="button" className={`${addButton} w-full disabled:opacity-40`} disabled={!writable} onClick={() => setAdding(true)}>
-            <span aria-hidden="true" className="font-mono text-acid">
-              +
-            </span>
+          <Button type="button" look="add" sign="add" className="w-full disabled:opacity-40" disabled={!writable} onClick={() => setAdding(true)}>
             {t("databases.add")}
-          </button>
+          </Button>
         </>
       )}
 

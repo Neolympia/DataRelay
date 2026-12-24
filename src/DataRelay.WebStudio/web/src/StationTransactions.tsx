@@ -19,7 +19,8 @@ import { applyState, attentionOf, type Difference, isUnreadable } from "./statio
 import { TakeOffline } from "./TakeOffline";
 import { withTransaction } from "./transactions";
 import { TransactionRow } from "./TransactionRow";
-import { hint, notice, primary, secondary } from "./ui";
+import { Button } from "./Button";
+import { hint, notice } from "./ui";
 
 // The open station: its head, with one primary action at a time, and its transactions
 // in a ledger across the page's width.
@@ -75,27 +76,28 @@ export function StationTransactions() {
   const actions = (
     <>
       {readsFiles && file !== null && (
-        <button type="button" className={secondary} onClick={() => go(tile.key, settings)}>
+        <Button type="button" look="secondary" sign="settings" onClick={() => go(tile.key, settings)}>
           {t("settings.open")}
-        </button>
+        </Button>
       )}
       {/* Offered for a file that will not open too: going back to a version needs none. */}
       {readsFiles && (
-        <button type="button" className={secondary} onClick={() => go(tile.key, versions)}>
+        <Button type="button" look="secondary" sign="versions" onClick={() => go(tile.key, versions)}>
           {t("versions.title")}
-        </button>
+        </Button>
       )}
       {/* An approval opens on the same comparison. */}
       {differences.length > 0 && !offersApproval && (
-        <button
+        <Button
           type="button"
-          className={secondary}
+          look="secondary"
+          sign="compare"
           onClick={() => setComparing({ title: tn("compare.title", { name: <GivenName name={tile.name} named={tile.named} /> }), differences })}
         >
           {t("compare.compare")}
-        </button>
+        </Button>
       )}
-      {waiting !== null && <RetryStation name={waiting} look={offersApply || offersApproval || savedAgain ? secondary : primary} />}
+      {waiting !== null && <RetryStation name={waiting} look={offersApply || offersApproval || savedAgain ? "secondary" : "primary"} />}
       {offersApply && <ApplyStation tile={tile} ready={state === "ready"} onChanged={afterChange} />}
       {offersApproval && (
         <ApproveStation tile={tile} compared={comparedStamp === null ? null : { differences, stamp: comparedStamp, station: file }} onChanged={changed} />

@@ -13,7 +13,8 @@ import { useSearch } from "./search/useSearch";
 import { stations } from "./stations";
 import { Back } from "./Back";
 import { FloatingField } from "./SignInFields";
-import { choice, iconButton, primary, tab, windowFull, windowTitle } from "./ui";
+import { Button } from "./Button";
+import { choice, iconButton, tab, windowFull, windowTitle } from "./ui";
 import { Modal } from "./Modal";
 import { useFinding } from "./useFinding";
 import { useRefusal } from "./useRefusal";
@@ -181,9 +182,9 @@ export function NewStationDialog({ onCreated, onClose }: Props) {
             </div>
             <div className="space-y-4 lg:col-start-3">
               {formRefusal && <Problem>{formRefusal}</Problem>}
-              <button type="submit" className={`${primary} min-h-12 w-full`} disabled={busy || name.trim() === "" || controller === ""}>
+              <Button type="submit" look="primary" sign="add" className="min-h-12 w-full" disabled={busy || name.trim() === "" || controller === ""}>
                 {t("stations.create")}
-              </button>
+              </Button>
             </div>
           </div>
         </form>

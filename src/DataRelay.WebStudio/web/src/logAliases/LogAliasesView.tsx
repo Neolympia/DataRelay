@@ -5,7 +5,8 @@ import { useI18n } from "../i18n";
 import { PageFrame } from "../PageFrame";
 import { ScrollBox } from "../ScrollBox";
 import { StatusMark } from "../StatusMark";
-import { field, fieldLabel, hint, primary, secondary } from "../ui";
+import { Button } from "../Button";
+import { field, fieldLabel, hint } from "../ui";
 import { useRefusal } from "../useRefusal";
 import { translateLogs, type Translated } from "./logAliases";
 import { Problem } from "../Problem";
@@ -71,9 +72,9 @@ export function LogAliasesView({ children }: { children?: ReactNode }) {
         </label>
         {/* The warning stands beside the one button it is about. */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <button type="submit" className={primary} disabled={busy || text.trim() === ""}>
+          <Button type="submit" look="primary" sign="reveal" disabled={busy || text.trim() === ""}>
             {busy ? t("logAliases.translating") : t("logAliases.translate")}
-          </button>
+          </Button>
           <p className={hint}>{t("logAliases.recorded")}</p>
         </div>
         {error && <Problem>{explain(error)}</Problem>}
@@ -88,9 +89,9 @@ export function LogAliasesView({ children }: { children?: ReactNode }) {
               <StatusMark shape={result.toldBack > 0 ? "filled" : "hollow"} className={result.toldBack > 0 ? "" : "text-text-dim"} />
               {result.toldBack > 0 ? t("logAliases.toldBack", { count: result.toldBack }) : t("logAliases.noneToldBack")}
             </p>
-            <button type="button" className={secondary} onClick={() => void copy(result.text)}>
+            <Button type="button" look="secondary" sign={copied ? "tick" : "copy"} onClick={() => void copy(result.text)}>
               {copied ? t("logAliases.copied") : t("logAliases.copy")}
-            </button>
+            </Button>
           </div>
           <ScrollBox className="max-h-[60vh] border border-line bg-plate p-4">
             <pre className="whitespace-pre-wrap font-mono text-label text-text [overflow-wrap:anywhere]">{result.text}</pre>

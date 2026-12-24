@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useI18n } from "../i18n";
 import { useConfirm } from "../useConfirm";
-import { cell, cellButton, secondary } from "../ui";
+import { Button } from "../Button";
+import { cell, cellButton } from "../ui";
 import { type ConditionKind, conditionKind, conditionKindTexts, lostBy, newCondition, startTexts, withKind } from "./condition";
 import { textField, withoutRow, withRow } from "./edit";
 import type { Comparison, Condition, EventKind, Tag } from "./model";
@@ -52,7 +53,10 @@ function Block({
       change();
       return;
     }
-    ask({ title: t("prog.cond.kindTitle"), consequence: t("prog.cond.kindConsequence", { count: lost }), confirm: t("prog.cond.kindChange") }, change);
+    ask(
+      { title: t("prog.cond.kindTitle"), consequence: t("prog.cond.kindConsequence", { count: lost }), confirm: t("prog.cond.kindChange"), sign: "compare" },
+      change,
+    );
   };
   return (
     <div className="space-y-2 border-l-2 border-line-strong pl-2">
@@ -153,9 +157,9 @@ function Parts({ condition, onChange }: { condition: Condition; onChange: (condi
           onRemove={() => onChange(rebuilt(withoutRow(parts, index)))}
         />
       ))}
-      <button type="button" className={secondary} onClick={() => onChange(rebuilt([...parts, newCondition("compare")]))}>
+      <Button type="button" look="secondary" sign="add" onClick={() => onChange(rebuilt([...parts, newCondition("compare")]))}>
         {t("prog.cond.add")}
-      </button>
+      </Button>
     </Inside>
   );
 }

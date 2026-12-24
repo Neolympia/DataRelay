@@ -7,7 +7,7 @@ import { ConditionTree } from "./ConditionTree";
 import { startKey } from "./condition";
 import { openMoved, openWithout, type StepKind, withEnd, withMovedStep, withNewStep, withoutStep, withStep } from "./edit";
 import { EndForm } from "./EndForm";
-import { Glyph, type GlyphName } from "./Glyph";
+import { Glyph, type GlyphName } from "../Glyph";
 import { dataAbove } from "./link";
 import type { Program } from "./model";
 import { answers, answerTexts, blockTexts, conditionText, linePath, type Place, stepSummary } from "./outline";
@@ -95,7 +95,12 @@ export function StepList({ program, problems, warnings, within, readSignature, o
   // program unsaved, and a READ ALL may hold hundreds of tags.
   const remove = (index: number, block: string) =>
     ask(
-      { title: t("prog.step.removeTitle", { number: index + 1 }), consequence: t("prog.step.removeConsequence", { block }), confirm: t("prog.step.remove") },
+      {
+        title: t("prog.step.removeTitle", { number: index + 1 }),
+        consequence: t("prog.step.removeConsequence", { block }),
+        confirm: t("prog.step.remove"),
+        sign: "remove",
+      },
       () => {
         onChange?.(withoutStep(program, index));
         setOpen((now) => openWithout(now, index));

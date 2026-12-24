@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { Refused } from "../access";
 import type { Catalog } from "../catalog";
+import { Glyph } from "../Glyph";
 import { useI18n } from "../i18n";
 import { pieceText } from "../pieceLabel";
 import { field, fieldLabel, iconButton } from "../ui";
@@ -193,7 +194,7 @@ function RemoveRange({ onRemove }: { onRemove: () => void }) {
 }
 
 const dashed =
-  "min-h-11 border border-dashed border-line px-3.5 font-mono text-label uppercase text-text-muted hover:border-acid hover:text-acid disabled:border-line disabled:text-text-dim";
+  "inline-flex min-h-11 items-center gap-2 border border-dashed border-line px-3.5 font-mono text-label uppercase text-text-muted hover:border-acid hover:text-acid disabled:border-line disabled:text-text-dim";
 
 // A range the server refuses, backwards or too wide, is said under the fields it was typed in.
 function AddRange({ onAdd }: { onAdd: (first: string, last: string) => Promise<Refused | null> }) {
@@ -221,7 +222,8 @@ function AddRange({ onAdd }: { onAdd: (first: string, last: string) => Promise<R
   if (!open) {
     return (
       <button type="button" className={dashed} onClick={() => setOpen(true)}>
-        + {t("search.addRange")}
+        <Glyph name="add" className="h-4 w-4" />
+        {t("search.addRange")}
       </button>
     );
   }
@@ -245,6 +247,7 @@ function AddRange({ onAdd }: { onAdd: (first: string, last: string) => Promise<R
           </label>
         ))}
         <button type="submit" className={dashed} disabled={busy || first.trim() === "" || last.trim() === ""}>
+          <Glyph name="add" className="h-4 w-4" />
           {t("search.rangeAdd")}
         </button>
       </div>

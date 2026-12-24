@@ -7,7 +7,7 @@ function Asker({ yes }: { yes: () => void }) {
   const [ask, asking] = useConfirm();
   return (
     <>
-      <button type="button" onClick={() => ask({ title: "Remove step 2?", consequence: "It goes with its tags.", confirm: "Remove" }, yes)}>
+      <button type="button" onClick={() => ask({ title: "Remove step 2?", consequence: "It goes with its tags.", confirm: "Remove", sign: "remove" }, yes)}>
         Ask
       </button>
       {asking}

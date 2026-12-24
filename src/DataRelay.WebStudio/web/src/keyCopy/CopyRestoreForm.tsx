@@ -4,7 +4,8 @@ import { FormSection } from "../FormSection";
 import { useI18n } from "../i18n";
 import type { Outcome, Refused } from "../access";
 import { Modal } from "../Modal";
-import { field, fieldLabel, secondary, windowFrame, windowNarrow, windowTitle } from "../ui";
+import { Button, type ButtonLook } from "../Button";
+import { field, fieldLabel, windowFrame, windowNarrow, windowTitle } from "../ui";
 import { WindowAnswers } from "../WindowAnswers";
 import { useRefusal } from "../useRefusal";
 import { base64 } from "./keyCopy";
@@ -45,7 +46,7 @@ export function CopyRestoreForm<T>({
   onStart?: () => void;
   // A page of its own, before sign-in, passes its frame, heading and action; in the studio
   // it is a section of its page, restoring with a secondary button.
-  look?: { form: string; heading: string; hint: string; action: string };
+  look?: { form: string; heading: string; hint: string; action: { look: ButtonLook; className: string } };
   passwordOptional?: boolean;
 }) {
   const { t } = useI18n();
@@ -79,9 +80,15 @@ export function CopyRestoreForm<T>({
         <span>{passwordLabel}</span>
         <input className={field} type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
-      <button type="submit" className={look?.action ?? secondary} disabled={busy || file === null || isUnreadable || (!passwordOptional && password === "")}>
+      <Button
+        type="submit"
+        look={look?.action.look ?? "secondary"}
+        sign="restore"
+        className={look?.action.className}
+        disabled={busy || file === null || isUnreadable || (!passwordOptional && password === "")}
+      >
         {title}
-      </button>
+      </Button>
       {isUnreadable && <Problem>{unreadable}</Problem>}
       {error && <Problem>{explain(error)}</Problem>}
     </>
@@ -144,7 +151,7 @@ export function CopyRestoreForm<T>({
           </h2>
           <p className="text-small text-text-muted">{consequence}</p>
           {file !== null && <p className="break-all font-mono text-label text-text">{file.name}</p>}
-          <WindowAnswers confirm={busy ? busyLabel : title} disabled={busy} onCancel={() => setAsking(false)} focus="confirm" />
+          <WindowAnswers confirm={busy ? busyLabel : title} sign="restore" disabled={busy} onCancel={() => setAsking(false)} focus="confirm" />
         </Modal>
       )}
     </>

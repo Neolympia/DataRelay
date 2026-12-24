@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { bootDone, bootStart, bootStep, markPlaces, markText, type MarkPlace } from "./booting";
 import { useI18n } from "./i18n";
 import { ScreenState } from "./StandaloneFrame";
-import { primary } from "./ui";
+import { Button } from "./Button";
 import { useStill } from "./motion";
 
 const stepEvery = 32;
@@ -96,9 +96,9 @@ export function BootMark({
           </ScreenState>
           <p className="text-text-muted">{t("network.unreachable")}</p>
           <p className="font-mono text-label text-text-dim">{t("network.retryEvery", { seconds: retryEvery })}</p>
-          <button type="button" className={primary} onClick={onRetry}>
+          <Button type="button" look="primary" sign="again" onClick={onRetry}>
             {t("network.retryNow")}
-          </button>
+          </Button>
         </div>
       )}
     </div>

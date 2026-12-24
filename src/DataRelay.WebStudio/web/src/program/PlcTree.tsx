@@ -5,7 +5,7 @@ import { plcs } from "../stations";
 import { StatusMark } from "../StatusMark";
 import { useRefusal } from "../useRefusal";
 import { type Browsed, childOf, lengthUnknown, type PlcChildren, type PlcEntry, type PlcState, plcStateTexts } from "./browse";
-import { Glyph } from "./Glyph";
+import { Glyph } from "../Glyph";
 import { dragNode } from "./nodeDrop";
 import { usePieces } from "./pieces";
 import { Told } from "./Told";

@@ -1,6 +1,7 @@
 import { type ClipboardEvent, type ReactNode, useState } from "react";
 import { type Translate, useI18n } from "../i18n";
-import { addButton, cell, cellButton, note, notice } from "../ui";
+import { Button } from "../Button";
+import { cell, cellButton, note, notice } from "../ui";
 import { numberField, textField, withoutRow, withRow } from "./edit";
 import { type Appended, type Browsed, tagOf } from "./browse";
 import type { Tag } from "./model";
@@ -133,9 +134,9 @@ export function Rows<T>({
         </table>
       </div>
       <div className="flex flex-wrap items-start gap-2 pt-1">
-        <button type="button" className={addButton} onClick={() => onChange([...rows, empty])}>
+        <Button type="button" look="add" sign="add" onClick={() => onChange([...rows, empty])}>
           {t("prog.form.add")}
-        </button>
+        </Button>
         {actions}
       </div>
       {said && (

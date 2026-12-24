@@ -3,7 +3,7 @@ import { FieldName } from "../FieldName";
 import { StatusMark } from "../StatusMark";
 import type { Problem } from "../transactions";
 import { useFinding } from "../useFinding";
-import { Glyph, type GlyphName } from "./Glyph";
+import { Glyph, type GlyphName } from "../Glyph";
 
 // The vertical line that joins the blocks into one run, where it begins and
 // where it stops.

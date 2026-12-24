@@ -7,7 +7,7 @@ import { useI18n } from "./i18n";
 import { ledgerCell, ledgerRow } from "./Ledger";
 import { OpenSign } from "./OpenSign";
 import { StatusMark } from "./StatusMark";
-import { secondary } from "./ui";
+import { Button } from "./Button";
 
 // The columns of the trusted certificates' ledger, which the detail spans whole.
 const trustedColumns = 5;
@@ -60,9 +60,9 @@ export function TrustedRow({ certificate, now, onDistrust }: Props) {
           <Fingerprint hex={certificate.thumbprint} />
         </td>
         <td className={`${ledgerCell} text-right max-xl:basis-full max-xl:text-left`}>
-          <button type="button" className={`${secondary} relative max-sm:w-full`} onClick={onDistrust}>
+          <Button type="button" look="secondary" sign="distrust" className="relative max-sm:w-full" onClick={onDistrust}>
             {t("certificates.distrust")}
-          </button>
+          </Button>
         </td>
       </tr>
       {open && (

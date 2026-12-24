@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import type { Outcome, Refused } from "./access";
 import { ChangeRefusal } from "./ChangeRefusal";
+import type { GlyphName } from "./Glyph";
 import { useI18n } from "./i18n";
 import { Modal } from "./Modal";
 import { caption, field, fieldLabel, hint, windowFrame, windowNarrow, windowDanger, windowTitle } from "./ui";
@@ -15,6 +16,8 @@ type Props<T> = {
   // What the change does to the plant, said before it is made.
   consequence: string;
   confirm: string;
+  // The confirming button's, the same as on the button that asked.
+  sign: GlyphName;
   // A change whose effect is plain from what it acts on welcomes a reason
   // but does not ask for one.
   optional?: boolean;
@@ -34,7 +37,7 @@ type Props<T> = {
 // plant at risk. A change to a PLC certificate uses the same dialog with the
 // reason optional. A refusal stays in the dialog with what the server found,
 // so the reason typed is not lost.
-export function ReasonDialog<T>({ title, consequence, confirm, optional = false, danger = false, onConfirm, onDone, onClose, children }: Props<T>) {
+export function ReasonDialog<T>({ title, consequence, confirm, sign, optional = false, danger = false, onConfirm, onDone, onClose, children }: Props<T>) {
   const { t } = useI18n();
   const [reason, setReason] = useState("");
   const [refused, setRefused] = useState<Refused | null>(null);
@@ -73,7 +76,7 @@ export function ReasonDialog<T>({ title, consequence, confirm, optional = false,
 
       {refused && <ChangeRefusal refused={refused} />}
 
-      <WindowAnswers confirm={confirm} disabled={busy || (!optional && reason.trim() === "")} onCancel={onClose} danger={danger} />
+      <WindowAnswers confirm={confirm} sign={sign} disabled={busy || (!optional && reason.trim() === "")} onCancel={onClose} danger={danger} />
     </Modal>
   );
 }

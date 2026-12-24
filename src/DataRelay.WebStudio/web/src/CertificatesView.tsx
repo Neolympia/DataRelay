@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useState, type ReactNode } from "react";
 import { keepsPlcCertificates, useCatalog } from "./catalog";
 import { FingerprintFacts } from "./CertificateFacts";
 import { certificates, commonName, listCertificates, type PlcCertificate } from "./certificates";
+import type { GlyphName } from "./Glyph";
 import { useI18n } from "./i18n";
 import type { Key } from "./i18n/en";
 import { Ledger, ListTitle } from "./Ledger";
@@ -21,10 +22,22 @@ type Change = "trust" | "distrust" | "discard";
 
 type Asking = { certificate: PlcCertificate; change: Change };
 
-const changeTexts: Record<Change, { title: Key; consequence: Key; confirm: Key; danger: boolean }> = {
-  trust: { title: "certificates.trustTitle", consequence: "certificates.trustConsequence", confirm: "certificates.trust", danger: false },
-  distrust: { title: "certificates.distrustTitle", consequence: "certificates.distrustConsequence", confirm: "certificates.distrust", danger: true },
-  discard: { title: "certificates.discardTitle", consequence: "certificates.discardConsequence", confirm: "certificates.discard", danger: true },
+const changeTexts: Record<Change, { title: Key; consequence: Key; confirm: Key; sign: GlyphName; danger: boolean }> = {
+  trust: { title: "certificates.trustTitle", consequence: "certificates.trustConsequence", confirm: "certificates.trust", sign: "trust", danger: false },
+  distrust: {
+    title: "certificates.distrustTitle",
+    consequence: "certificates.distrustConsequence",
+    confirm: "certificates.distrust",
+    sign: "distrust",
+    danger: true,
+  },
+  discard: {
+    title: "certificates.discardTitle",
+    consequence: "certificates.discardConsequence",
+    confirm: "certificates.discard",
+    sign: "remove",
+    danger: true,
+  },
 };
 
 // The PLC certificates waiting for a decision first, as tiles, since deciding on them is
@@ -110,6 +123,7 @@ export function CertificatesView({ children }: { children?: ReactNode }) {
           title={t(changeTexts[asking.change].title, { subject: commonName(asking.certificate.subject) })}
           consequence={t(changeTexts[asking.change].consequence)}
           confirm={t(changeTexts[asking.change].confirm)}
+          sign={changeTexts[asking.change].sign}
           optional
           danger={changeTexts[asking.change].danger}
           onConfirm={(reason) => certificates[asking.change](asking.certificate.thumbprint, reason)}

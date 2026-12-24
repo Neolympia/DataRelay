@@ -5,7 +5,7 @@ import { CompareDialog } from "./CompareDialog";
 import { GivenName } from "./GivenName";
 import { useI18n } from "./i18n";
 import { stations, type Difference, type Tile } from "./stations";
-import { primary } from "./ui";
+import { Button } from "./Button";
 
 type Compared = { differences: Difference[]; stamp: string; station: unknown };
 
@@ -36,9 +36,10 @@ export function ApproveStation({ tile, compared, onChanged }: Props) {
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className={primary}
+        look="primary"
+        sign="review"
         disabled={compared === null}
         onClick={() => {
           setRefused(null);
@@ -46,16 +47,16 @@ export function ApproveStation({ tile, compared, onChanged }: Props) {
         }}
       >
         {t("approval.review")}
-      </button>
+      </Button>
       {looked && (
         <CompareDialog
           title={tn("compare.title", { name: <GivenName name={tile.name} named={tile.named} /> })}
           differences={looked.differences}
           station={looked.station}
           answer={
-            <button type="button" className={primary} disabled={busy || refused !== null} onClick={() => void approve(looked.stamp)}>
+            <Button type="button" look="primary" sign="tick" disabled={busy || refused !== null} onClick={() => void approve(looked.stamp)}>
               {t("approval.approve")}
-            </button>
+            </Button>
           }
           refusal={refused && <ChangeRefusal refused={refused} />}
           onClose={() => setLooked(null)}

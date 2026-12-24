@@ -2,7 +2,6 @@ import { send } from "../access";
 import { useI18n } from "../i18n";
 import { screenAction, screenFields, stepHeading } from "../StandaloneFrame";
 import { quietSubheading } from "../StepRail";
-import { primary, secondary } from "../ui";
 import { CopyRestoreForm } from "./CopyRestoreForm";
 import { maxFileBytes } from "./keyCopy";
 
@@ -50,7 +49,7 @@ export function RestoreByCode({
         form: `${screenFields} space-y-3`,
         heading: quiet ? quietSubheading : stepHeading,
         hint: "text-text-muted",
-        action: `${quiet ? secondary : primary} ${screenAction}`,
+        action: { look: quiet ? "secondary" : "primary", className: screenAction },
       }}
       run={(file, password) => send<KeyReplaced>(restorePath, { code, file, password })}
       onStart={onStart}

@@ -13,7 +13,8 @@ import type { Key } from "./i18n/en";
 import { RoleEmblem } from "./RoleEmblem";
 import { grantTexts, roleTexts, type RoleAndGrants } from "./roles";
 import { Switch } from "./Switch";
-import { caption, field, fieldLabel, note, primary } from "./ui";
+import { Button } from "./Button";
+import { caption, field, fieldLabel, note } from "./ui";
 import { useLockedBy, useRefusal } from "./useRefusal";
 
 type Props = {
@@ -113,9 +114,9 @@ function PasswordSection() {
         <input className={field} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
       </label>
       <AccountPassword value={next} onChange={setNext} label={t("account.newPassword")} />
-      <button type="submit" className={primary} disabled={locked || current === "" || !accountPasswordReady(next)}>
+      <Button type="submit" look="primary" sign="password" disabled={locked || current === "" || !accountPasswordReady(next)}>
         {t("account.change")}
-      </button>
+      </Button>
       {error && !(error.code === "access.lockedOut" && !locked) && <Problem>{explain(error)}</Problem>}
       {done && <p className={note}>{t("account.changed")}</p>}
     </FormSection>

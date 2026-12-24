@@ -3,7 +3,8 @@ import type { Outcome, Refused } from "../access";
 import { useI18n } from "../i18n";
 import { emptyPair, PasswordPair, pairReady } from "../PasswordPair";
 import { FormSection } from "../FormSection";
-import { note, primary } from "../ui";
+import { Button } from "../Button";
+import { note } from "../ui";
 import { useRefusal } from "../useRefusal";
 import type { Download } from "./keyCopy";
 import { copyPasswordLimits, copyPasswordProblems, type PasswordProblem, passwordRuleTexts } from "./copyPassword";
@@ -84,9 +85,9 @@ export function CopyExportForm({
         onChange={setPair}
         rules={shown.map((rule) => ({ text: t(passwordRuleTexts[rule], { ...copyPasswordLimits, computer }), met: !problems.includes(rule) }))}
       />
-      <button type="submit" className={primary} disabled={busy || !ready}>
+      <Button type="submit" look="primary" sign="download" disabled={busy || !ready}>
         {busy ? busyLabel : title}
-      </button>
+      </Button>
       {error && <Problem>{explain(error)}</Problem>}
       {savedFile && <p className={note}>{saved(savedFile)}</p>}
     </FormSection>

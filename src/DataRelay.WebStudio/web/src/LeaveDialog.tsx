@@ -1,7 +1,8 @@
 import { useI18n } from "./i18n";
 import { Modal } from "./Modal";
 import type { Leaving } from "./route";
-import { hint, primary, secondary, windowAnswers, windowFrame, windowNarrow, windowTitle } from "./ui";
+import { Button } from "./Button";
+import { hint, windowAnswers, windowFrame, windowNarrow, windowTitle } from "./ui";
 
 // Staying is the answer that loses nothing, so it is the one Escape, a click
 // outside and Enter give. Saving is not offered here: a save can be refused,
@@ -16,12 +17,12 @@ export function LeaveDialog({ stay, leave }: Leaving) {
       </h2>
       <p className={hint}>{t("leave.body")}</p>
       <div className={windowAnswers}>
-        <button type="button" className={secondary} onClick={stay} data-autofocus>
+        <Button type="button" look="secondary" sign="close" onClick={stay} data-autofocus>
           {t("leave.stay")}
-        </button>
-        <button type="button" className={primary} onClick={leave}>
+        </Button>
+        <Button type="button" look="primary" sign="leave" onClick={leave}>
           {t("leave.leave")}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

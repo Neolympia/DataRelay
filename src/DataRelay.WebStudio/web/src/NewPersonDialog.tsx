@@ -63,7 +63,7 @@ export function NewPersonDialog({ offer, onCreated, onClose }: Props) {
         </div>
       </ScrollBox>
       {error && <Problem>{explain(error)}</Problem>}
-      <WindowAnswers confirm={t("users.create")} disabled={busy || !ready} onCancel={onClose} />
+      <WindowAnswers confirm={t("users.create")} sign="addUser" disabled={busy || !ready} onCancel={onClose} />
     </Modal>
   );
 }

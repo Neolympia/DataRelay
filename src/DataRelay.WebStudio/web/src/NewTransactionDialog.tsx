@@ -54,7 +54,7 @@ export function NewTransactionDialog({ file, onCreate, onCreated, onClose }: Pro
       {nameProblem === "taken" && <Problem>{t("tx.nameTaken")}</Problem>}
       {refused && <Problem>{t("prog.saveFailed", { message: explainRefusal(refused) })}</Problem>}
 
-      <WindowAnswers confirm={t("stations.create")} disabled={busy || nameProblem !== null} onCancel={onClose} />
+      <WindowAnswers confirm={t("stations.create")} sign="add" disabled={busy || nameProblem !== null} onCancel={onClose} />
     </Modal>
   );
 }

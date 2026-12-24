@@ -5,7 +5,8 @@ import { useI18n } from "../i18n";
 import type { Key } from "../i18n/en";
 import { Loading } from "../Loading";
 import { Problem } from "../Problem";
-import { choice, hint, primary } from "../ui";
+import { Button } from "../Button";
+import { choice, hint } from "../ui";
 import { compareVersion, type Beside, type ComparedVersion } from "./versions";
 
 type Props = {
@@ -55,9 +56,9 @@ export function CompareVersion({ station, number, onGoBack, onClose }: Props) {
       onClose={onClose}
       answer={
         onGoBack && (
-          <button type="button" className={primary} onClick={onGoBack}>
+          <Button type="button" look="primary" sign="goBack" onClick={onGoBack}>
             {t("versions.goBack")}
-          </button>
+          </Button>
         )
       }
     >

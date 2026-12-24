@@ -67,8 +67,10 @@ export function Shell({ user, views, view, onView, onLanguage, onSignOut, wide =
     .filter((candidate) => candidate !== "account")
     .map((candidate) => ({ key: candidate, label: t(viewTexts[candidate]), current: candidate === view, onSelect: () => onView(candidate) }));
   const person: MenuItem[] = [
-    ...(views.includes("account") ? [{ key: "account", label: t("nav.account"), current: view === "account", onSelect: () => onView("account") }] : []),
-    { key: "signOut", label: t("access.signOut"), current: false, onSelect: onSignOut },
+    ...(views.includes("account")
+      ? [{ key: "account", label: t("nav.account"), sign: "user" as const, current: view === "account", onSelect: () => onView("account") }]
+      : []),
+    { key: "signOut", label: t("access.signOut"), sign: "leave" as const, current: false, onSelect: onSignOut },
   ];
   const role = t(roleTexts[user.role].name);
   const shownPage = pages.find((each) => each.current)?.label ?? t(viewTexts[view]);

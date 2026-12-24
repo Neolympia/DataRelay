@@ -14,7 +14,7 @@ describe("RetryStation", () => {
       "POST /api/online/Line%201/retry": () =>
         json({ id: null, errors: [{ path: "$", code: "config.edit.notRunning", message: "", values: { name: "Line 1" } }], warnings: [] }, 404),
     });
-    show(<RetryStation name="Line 1" look="button button-secondary" />);
+    show(<RetryStation name="Line 1" look="secondary" />);
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Retry now" }));
 

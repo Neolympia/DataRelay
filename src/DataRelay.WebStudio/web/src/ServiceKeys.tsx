@@ -4,7 +4,8 @@ import { useI18n } from "./i18n";
 import { useConfirm } from "./useConfirm";
 import { useRefusal } from "./useRefusal";
 import { accounts, type ApiKeyInfo, type NewKey } from "./users";
-import { field, fieldLabel, note, secondary } from "./ui";
+import { Button } from "./Button";
+import { field, fieldLabel, note } from "./ui";
 import { Problem } from "./Problem";
 
 type Props = { name: string; keys: ApiKeyInfo[]; onChange: () => void; startHere: boolean };
@@ -64,9 +65,9 @@ export function ServiceKeys({ name, keys, onChange, startHere }: Props) {
           <p>{t("users.keyShownOnce")}</p>
           <div className="flex flex-wrap items-center gap-2">
             <code className="min-w-0 flex-1 break-all bg-plate px-2 py-1 font-mono text-label text-text select-all">{fresh.key}</code>
-            <button type="button" className={secondary} onClick={() => void copy(fresh.key)}>
+            <Button type="button" look="secondary" sign={copied ? "tick" : "copy"} onClick={() => void copy(fresh.key)}>
               {copied ? t("users.copied") : t("users.copy")}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -80,15 +81,19 @@ export function ServiceKeys({ name, keys, onChange, startHere }: Props) {
               <span className="font-mono text-label text-text">{key.id}</span>
               <span className="min-w-0 flex-1 basis-40 text-text-muted [overflow-wrap:anywhere]">{key.label}</span>
               <span className="font-mono text-label text-text-dim">{t("users.created", { date: new Date(key.created).toLocaleDateString(language) })}</span>
-              <button
+              <Button
                 type="button"
-                className={secondary}
+                look="secondary"
+                sign="remove"
                 onClick={() =>
-                  ask({ title: t("users.revokeTitle"), consequence: t("users.revokeConsequence"), confirm: t("users.revoke") }, () => void revoke(key.id))
+                  ask(
+                    { title: t("users.revokeTitle"), consequence: t("users.revokeConsequence"), confirm: t("users.revoke"), sign: "remove" },
+                    () => void revoke(key.id),
+                  )
                 }
               >
                 {t("users.revoke")}
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
@@ -99,9 +104,9 @@ export function ServiceKeys({ name, keys, onChange, startHere }: Props) {
           <span>{t("users.keyLabel")}</span>
           <input className={field} value={label} onChange={(e) => setLabel(e.target.value)} data-autofocus={startHere || undefined} />
         </label>
-        <button type="button" className={secondary} onClick={() => void create()}>
+        <Button type="button" look="secondary" sign="key" onClick={() => void create()}>
           {t("users.newKey")}
-        </button>
+        </Button>
       </div>
 
       {error && <Problem>{explain(error)}</Problem>}

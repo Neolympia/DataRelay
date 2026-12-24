@@ -2,7 +2,8 @@ import { type ChangeEvent, useMemo, useRef, useState } from "react";
 import type { ControllerImport, ImportedRows, ImportFile } from "../../../../DataRelay.Engine/Pieces/ControllerPage";
 import { list } from "../format";
 import { useI18n } from "../i18n";
-import { addButton, field, fieldLabel, note, notice, primary, secondary } from "../ui";
+import { Button } from "../Button";
+import { field, fieldLabel, note, notice } from "../ui";
 import { type Leaf, maxTags, withLeaves } from "./browse";
 import type { Tag } from "./model";
 import { usePieces } from "./pieces";
@@ -122,9 +123,9 @@ function Importing<T extends Tag>({
   return (
     <>
       <input ref={input} type="file" accept={reader.accept} aria-label={t("prog.import.file")} className="hidden" onChange={(event) => void take(event)} />
-      <button type="button" className={addButton} onClick={() => input.current?.click()}>
+      <Button type="button" look="add" sign="file" onClick={() => input.current?.click()}>
         {t("prog.import.import")}
-      </button>
+      </Button>
       {refused && (
         <div className="basis-full">
           <Problem>{refused}</Problem>
@@ -158,12 +159,12 @@ function Importing<T extends Tag>({
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button type="button" className={primary} disabled={appended === null || appended.added === 0} onClick={add}>
+            <Button type="button" look="primary" sign="add" disabled={appended === null || appended.added === 0} onClick={add}>
               {t("prog.import.add")}
-            </button>
-            <button type="button" className={secondary} onClick={() => setFile(null)}>
+            </Button>
+            <Button type="button" look="secondary" sign="close" onClick={() => setFile(null)}>
               {t("stations.cancel")}
-            </button>
+            </Button>
           </div>
         </div>
       )}

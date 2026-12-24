@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Glyph } from "./Glyph";
 import { secondary } from "./ui";
 
 type Props = {
@@ -43,6 +44,7 @@ export function FilePicker({ label, field, accept, chosen, onChoose }: Props) {
               e.target.value = "";
             }}
           />
+          <Glyph name="file" className="h-4 w-4" />
           <span id={buttonId}>{label}</span>
         </label>
         <span id={chosenId} aria-live="polite" className="break-all font-mono text-label text-text-muted">

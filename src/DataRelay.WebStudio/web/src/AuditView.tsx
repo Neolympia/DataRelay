@@ -8,7 +8,8 @@ import { useI18n } from "./i18n";
 import { IntegrityPlate, type Check } from "./IntegrityPlate";
 import { PageFrame } from "./PageFrame";
 import { Problem } from "./Problem";
-import { hint, secondary } from "./ui";
+import { Button } from "./Button";
+import { hint } from "./ui";
 
 type Props = { onCopySetUp: (() => void) | null; children?: ReactNode };
 
@@ -92,16 +93,16 @@ export function AuditView({ onCopySetUp, children }: Props) {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <p className={hint}>{t("audit.none")}</p>
               {active > 0 && (
-                <button type="button" className={secondary} onClick={clear}>
+                <Button type="button" look="secondary" sign="noFilter" onClick={clear}>
                   {t("audit.clear")}
-                </button>
+                </Button>
               )}
             </div>
           )}
           {next !== null && (
-            <button type="button" className={`${secondary} max-sm:w-full`} onClick={() => load(filter, next)}>
+            <Button type="button" look="secondary" sign="down" className="max-sm:w-full" onClick={() => load(filter, next)}>
               {t("audit.more")}
-            </button>
+            </Button>
           )}
         </div>
       )}

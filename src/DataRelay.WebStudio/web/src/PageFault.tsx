@@ -1,7 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useI18n } from "./i18n";
 import { Path, ScreenState, ScreenTitle, screenAction, StandaloneFrame, stepText } from "./StandaloneFrame";
-import { primary } from "./ui";
+import { Button } from "./Button";
 
 type State = { fault: Error | null };
 
@@ -40,9 +40,9 @@ function PageFaultScreen({ fault }: { fault: Error }) {
         <p className="text-small text-text-muted">{t("pageFault.message")}</p>
         <Path>{fault.message}</Path>
       </div>
-      <button type="button" className={`${primary} ${screenAction}`} onClick={() => location.reload()}>
+      <Button type="button" look="primary" sign="again" className={screenAction} onClick={() => location.reload()}>
         {t("pageFault.reload")}
-      </button>
+      </Button>
     </StandaloneFrame>
   );
 }

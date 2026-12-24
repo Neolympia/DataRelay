@@ -9,7 +9,8 @@ import { FloatingField, NameField, PasswordField } from "./SignInFields";
 import { ScreenTitle, screenAction, screenFields, StandaloneFrame, stepText } from "./StandaloneFrame";
 import { WordmarkLarge } from "./Wordmark";
 import { setupBody } from "./firstStart/setupBody";
-import { caption, notice, primary } from "./ui";
+import { Button } from "./Button";
+import { caption, notice } from "./ui";
 import { useLockedBy, useRefusal } from "./useRefusal";
 import { Problem } from "./Problem";
 
@@ -88,9 +89,9 @@ export function AccessScreen({
         <ScreenTitle>{t("firstStart.keyNotPutTitle")}</ScreenTitle>
         <div className={`${screenFields} space-y-6`}>
           <p className={notice}>{t("firstStart.keyNotPut")}</p>
-          <button type="button" className={`${primary} ${screenAction}`} onClick={onDone}>
+          <Button type="button" look="primary" sign="next" className={screenAction} onClick={onDone}>
             {t("firstStart.keyNotPutContinue")}
-          </button>
+          </Button>
         </div>
       </StandaloneFrame>
     );
@@ -157,9 +158,9 @@ export function AccessScreen({
 
             {error && <Problem>{error}</Problem>}
 
-            <button type="submit" disabled={busy || locked || !ready} className={`${primary} w-full`}>
+            <Button type="submit" disabled={busy || locked || !ready} look="primary" sign={setup ? "addUser" : "enter"} className="w-full">
               {setup ? t("access.createAccount") : t("access.signIn")}
-            </button>
+            </Button>
           </form>
 
           {!setup && <ForgottenPassword />}

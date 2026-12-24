@@ -3,7 +3,8 @@ import { CertificateFacts, Presented } from "./CertificateFacts";
 import { commonName, type PlcCertificate } from "./certificates";
 import { useI18n } from "./i18n";
 import { StatusMark } from "./StatusMark";
-import { hint, primary, secondary } from "./ui";
+import { Button } from "./Button";
+import { hint } from "./ui";
 
 type Props = { certificate: PlcCertificate; now: number; onTrust: () => void; onDiscard: () => void };
 
@@ -30,12 +31,12 @@ export function WaitingCertificate({ certificate, now, onTrust, onDiscard }: Pro
           </p>
         </div>
         <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:flex-1">
-          <button type="button" className={primary} onClick={onTrust}>
+          <Button type="button" look="primary" sign="trust" onClick={onTrust}>
             {t("certificates.trust")}
-          </button>
-          <button type="button" className={secondary} onClick={onDiscard}>
+          </Button>
+          <Button type="button" look="secondary" sign="remove" onClick={onDiscard}>
             {t("certificates.discard")}
-          </button>
+          </Button>
         </div>
       </div>
       <CertificateFacts certificate={certificate} now={now} />

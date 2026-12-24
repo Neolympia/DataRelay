@@ -3,7 +3,8 @@ import { send, type Refused } from "../access";
 import { useI18n } from "../i18n";
 import { Modal } from "../Modal";
 import { PlateCell } from "../PlateCell";
-import { caption, field, fieldLabel, hint, primary, secondary, windowFrame, windowNarrow, windowTitle } from "../ui";
+import { Button } from "../Button";
+import { caption, field, fieldLabel, hint, windowFrame, windowNarrow, windowTitle } from "../ui";
 import { useLockedBy, useRefusal } from "../useRefusal";
 import { readKeyPasswords, type KeyPasswordsStatus } from "./keyPasswords";
 import { Problem } from "../Problem";
@@ -71,9 +72,9 @@ export function KeyPasswordsCell() {
       colour={on ? "text-acid" : "text-text-dim"}
       word={t(on ? "backup.on" : "backup.off")}
       action={
-        <button type="button" className={secondary} disabled={!canChange} onClick={() => setAsking(true)}>
+        <Button type="button" look="secondary" sign={on ? "switchOff" : "switchOn"} disabled={!canChange} onClick={() => setAsking(true)}>
           {t(on ? "keyPasswords.turnOff" : "keyPasswords.turnOn")}
-        </button>
+        </Button>
       }
     >
       <p className="text-small text-text">{t(on ? "keyPasswords.stateOn" : "keyPasswords.stateOff")}</p>
@@ -99,12 +100,12 @@ export function KeyPasswordsCell() {
           </label>
           {error && !lapsed && <Problem>{explain(error)}</Problem>}
           <div className="flex justify-end gap-2">
-            <button type="button" className={secondary} onClick={close}>
+            <Button type="button" look="secondary" sign="close" onClick={close}>
               {t("stations.cancel")}
-            </button>
-            <button type="submit" className={primary} disabled={busy || waiting || password === ""}>
+            </Button>
+            <Button type="submit" look="primary" sign={on ? "switchOff" : "switchOn"} disabled={busy || waiting || password === ""}>
               {t(on ? "keyPasswords.turnOff" : "keyPasswords.turnOn")}
-            </button>
+            </Button>
           </div>
         </Modal>
       )}

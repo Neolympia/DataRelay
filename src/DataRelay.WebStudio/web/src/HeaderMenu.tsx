@@ -1,9 +1,11 @@
 import { useCallback, useId, useRef, useState, type ReactNode } from "react";
 import { Chevron } from "./Chevron";
+import { Glyph, type GlyphName } from "./Glyph";
 import { forcedSelection } from "./ui";
 import { useDismiss } from "./useDismiss";
 
-export type MenuItem = { key: string; label: string; current: boolean; onSelect: () => void };
+// What it does carries a sign, as a button does; a page of the studio is a place and has none.
+export type MenuItem = { key: string; label: string; sign?: GlyphName; current: boolean; onSelect: () => void };
 
 type Props = {
   // What the button shows, and its whole name, which holds what it shows.
@@ -73,10 +75,11 @@ export function HeaderMenu({ shown, name, current, head, items, align }: Props) 
                   button.current?.focus();
                   item.onSelect();
                 }}
-                className={`flex min-h-11 w-full items-center whitespace-nowrap px-3 text-left text-row transition-colors ${
+                className={`flex min-h-11 w-full items-center gap-2 whitespace-nowrap px-3 text-left text-row transition-colors ${
                   item.current ? `font-semibold text-acid ${forcedSelection}` : "text-text hover:bg-plate-raised"
                 }`}
               >
+                {item.sign && <Glyph name={item.sign} className="h-4 w-4" />}
                 {item.label}
               </button>
             </li>

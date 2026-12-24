@@ -8,7 +8,8 @@ import { useI18n } from "../i18n";
 import { PageFrame } from "../PageFrame";
 import { Problem } from "../Problem";
 import { StatusMark } from "../StatusMark";
-import { caption, field, fieldLabel, hint, primary, secondary } from "../ui";
+import { Button } from "../Button";
+import { caption, field, fieldLabel, hint } from "../ui";
 import { useRefusal } from "../useRefusal";
 import {
   copyLooks,
@@ -155,9 +156,9 @@ function DestinationForm({ view, onChanged }: { view: View; onChanged: (next: Vi
         <p className={hint}>{t("auditCopy.certificateHint")}</p>
       </div>
       <p className={caption}>{t("auditCopy.sizeHint")}</p>
-      <button type="submit" className={primary} disabled={busy || host.trim() === ""}>
+      <Button type="submit" look="primary" sign="save" disabled={busy || host.trim() === ""}>
         {busy ? t("auditCopy.saving") : t("auditCopy.save")}
-      </button>
+      </Button>
       {error && <Problem>{explain(error)}</Problem>}
     </FormSection>
   );
@@ -188,9 +189,9 @@ function StopSection({ onStopped }: { onStopped: () => void }) {
 
   return (
     <FormSection title={t("auditCopy.stop")} intro={t("auditCopy.stopConsequence")}>
-      <button type="button" className={secondary} disabled={busy} onClick={() => setAsking(true)}>
+      <Button type="button" look="secondary" sign="stop" disabled={busy} onClick={() => setAsking(true)}>
         {t("auditCopy.stop")}
-      </button>
+      </Button>
       {error && <Problem>{explain(error)}</Problem>}
       {asking && (
         <ConfirmDialog
@@ -198,6 +199,7 @@ function StopSection({ onStopped }: { onStopped: () => void }) {
           title={t("auditCopy.stopTitle")}
           consequence={t("auditCopy.stopConsequence")}
           confirm={t("auditCopy.stop")}
+          sign="stop"
           busy={busy}
           onClose={() => setAsking(false)}
           onConfirm={(event) => void stop(event)}

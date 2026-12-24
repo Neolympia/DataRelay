@@ -6,7 +6,7 @@ import { CodeField } from "./keyCopy/CodeField";
 import { RestoreByCode, type KeyReplaced } from "./keyCopy/RestoreByCode";
 import { Path, pathParts, ScreenState, ScreenTitle, screenAction, StandaloneFrame, stepHeading, stepText } from "./StandaloneFrame";
 import { quietHeading, Step, StepRail } from "./StepRail";
-import { secondary } from "./ui";
+import { Button } from "./Button";
 import { useRefusal } from "./useRefusal";
 import { Problem } from "./Problem";
 
@@ -126,9 +126,9 @@ export function LostKeyScreen({ lostKey, onDone }: { lostKey: LostKey; onDone: (
                     <p className="text-text-muted">{t("lostKey.startOverHint", { days: lostKey.keptForDays })}</p>
                     <Path>{lostKey.setAsideIn}</Path>
                     {refusal && <Problem>{explain(refusal)}</Problem>}
-                    <button type="submit" className={`${secondary} ${screenAction}`} disabled={busy || code.trim() === ""}>
+                    <Button type="submit" look="secondary" sign="startOver" className={screenAction} disabled={busy || code.trim() === ""}>
                       {t("lostKey.startOver")}
-                    </button>
+                    </Button>
                   </form>
                 </Step>
               </>

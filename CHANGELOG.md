@@ -56,6 +56,8 @@ not read; each such change is listed under **Changed** with what to do.
   parameter `?stamp=…` of the save, and in the tools `read_station` and
   `save_station`. A client that still sends `?version=…` saves over whatever is
   there, since the old name is no longer read: change it before updating.
+- Every button has a drawn sign before its word, the same for the same action on
+  every page, so what it does can be guessed in a language one cannot read.
 - On the audit log's page the entries stand under their day, and each row says
   what changed without being opened: the old value struck through, the new one
   beside it. A long value is counted in lines, and read line by line in the open

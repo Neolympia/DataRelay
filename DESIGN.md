@@ -312,6 +312,7 @@ The page served instead of the studio while the data key will not open. A bar wi
 
 ### Buttons and fields
 The shared form looks: their names are in `ui.ts`, their rules in `index.css`. Every button and field is at least 44px tall, with 2px corners.
+- **Sign**: every button with a word has a line-drawn sign before it, 16px in the colour of the word (`Button`, which asks for one; the drawings are in `Glyph.tsx`), so what it does can be guessed in a language one cannot read. The word always stays. One sign means one thing on every page: a floppy disk saves, a bin deletes, an × leaves with nothing done, a power mark takes offline, a circling arrow tries again; the button that confirms in a window has the sign of the one that opened it. Tabs and links in a sentence have none.
 - **Primary**: acid fill, near-black semibold text, hover to the raised acid. At most one per place.
 - **Secondary**: a strong-line border and text-coloured text, hover on the raised plate. It is also the look of a deletion or a stop on a page, which are not failures.
 - **Danger**: hot pink outline and semibold text on the ground, never a field; only the button that confirms a deletion or a stop, inside the window that asks.

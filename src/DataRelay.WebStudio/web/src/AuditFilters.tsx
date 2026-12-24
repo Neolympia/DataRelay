@@ -1,7 +1,8 @@
 import { useId, useState, type FormEvent } from "react";
 import { auditActions, auditActionTexts, type AuditFilter } from "./audit";
 import { useI18n } from "./i18n";
-import { field, fieldLabel, primary, secondary } from "./ui";
+import { Button } from "./Button";
+import { field, fieldLabel } from "./ui";
 
 type Props = { draft: AuditFilter; onDraft: (next: AuditFilter) => void; active: number; onSearch: () => void; onClear: () => void };
 
@@ -20,10 +21,10 @@ export function AuditFilters({ draft, onDraft, active, onSearch, onClear }: Prop
 
   return (
     <div className="space-y-3">
-      <button type="button" className={`${secondary} w-full sm:hidden`} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <Button type="button" look="secondary" sign="filter" className="w-full sm:hidden" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
         {t("audit.filters")}
         {active > 0 && <span className="font-mono text-label text-acid">{t("audit.filtersActive", { count: active })}</span>}
-      </button>
+      </Button>
       <form
         id={id}
         onSubmit={search}
@@ -57,12 +58,12 @@ export function AuditFilters({ draft, onDraft, active, onSearch, onClear }: Prop
           <input className={field} value={draft.target} onChange={set("target")} />
         </label>
         <div className="flex items-end gap-2 max-sm:[&>button]:flex-1">
-          <button type="submit" className={primary}>
+          <Button type="submit" look="primary" sign="search">
             {t("audit.search")}
-          </button>
-          <button type="button" className={secondary} onClick={onClear}>
+          </Button>
+          <Button type="button" look="secondary" sign="noFilter" onClick={onClear}>
             {t("audit.clear")}
-          </button>
+          </Button>
         </div>
       </form>
     </div>

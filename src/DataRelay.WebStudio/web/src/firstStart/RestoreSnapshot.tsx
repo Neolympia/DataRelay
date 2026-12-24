@@ -5,7 +5,8 @@ import { useI18n } from "../i18n";
 import { base64, maxFileBytes as maxKeyCopyBytes } from "../keyCopy/keyCopy";
 import { Back } from "../Back";
 import { ScreenTitle, screenAction, stepText } from "../StandaloneFrame";
-import { caption, field, fieldLabel, primary } from "../ui";
+import { Button } from "../Button";
+import { caption, field, fieldLabel } from "../ui";
 import { useRefusal } from "../useRefusal";
 import { FileDrop } from "./FileDrop";
 import { restoreInstallation } from "./firstStart";
@@ -137,9 +138,9 @@ export function RestoreSnapshot({ onBack, onRestored }: { onBack: () => void; on
       <div className="space-y-3">
         {unreadable && <Problem>{unreadable}</Problem>}
         {refusal && <Problem>{explain(refusal)}</Problem>}
-        <button type="submit" className={`${primary} ${screenAction}`} disabled={busy || !ready}>
+        <Button type="submit" look="primary" sign="restore" className={screenAction} disabled={busy || !ready}>
           {busy ? t("firstStart.restoring") : t("firstStart.restore")}
-        </button>
+        </Button>
       </div>
     </form>
   );

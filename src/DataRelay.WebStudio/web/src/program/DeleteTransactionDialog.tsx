@@ -3,7 +3,8 @@ import type { Outcome, Refused } from "../access";
 import { GivenName } from "../GivenName";
 import { useI18n } from "../i18n";
 import { Modal } from "../Modal";
-import { danger, hint, secondary, windowAnswers, windowDanger, windowFrame, windowNarrow, windowTitle } from "../ui";
+import { Button } from "../Button";
+import { hint, windowAnswers, windowDanger, windowFrame, windowNarrow, windowTitle } from "../ui";
 import { useSaveRefusal } from "../useRefusal";
 import { Problem } from "../Problem";
 
@@ -42,12 +43,12 @@ export function DeleteTransactionDialog({ name, named, onConfirm, onClose }: Pro
       {refused && <Problem>{t("prog.deleteFailed", { message: explainRefusal(refused) })}</Problem>}
 
       <div className={windowAnswers}>
-        <button type="button" className={secondary} onClick={onClose} data-autofocus>
+        <Button type="button" look="secondary" sign="close" onClick={onClose} data-autofocus>
           {t("stations.cancel")}
-        </button>
-        <button type="button" className={danger} disabled={busy} onClick={() => void confirm()}>
+        </Button>
+        <Button type="button" look="danger" sign="remove" disabled={busy} onClick={() => void confirm()}>
           {t("prog.delete")}
-        </button>
+        </Button>
       </div>
     </Modal>
   );

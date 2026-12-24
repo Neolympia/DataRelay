@@ -7,7 +7,7 @@ import { hasStarted, readAccessIfAnswered, shutRefusal, StartingPollMs } from ".
 import { ScreenState, ScreenTitle, screenAction, screenFields, StandaloneFrame, stepHeading, stepText } from "./StandaloneFrame";
 import { quietHeading, Step, StepRail } from "./StepRail";
 import { NameField, PasswordField } from "./SignInFields";
-import { primary } from "./ui";
+import { Button } from "./Button";
 import { useLockedBy, useRefusal } from "./useRefusal";
 import { Problem } from "./Problem";
 
@@ -96,9 +96,15 @@ export function LockedScreen({ locked, onDone }: { locked: Locked; onDone: () =>
             <NameField value={name} onChange={setName} />
             <PasswordField value={password} onChange={setPassword} />
             {error && <Problem>{error}</Problem>}
-            <button type="submit" disabled={busy || shut || code.trim() === "" || name === "" || password === ""} className={`${primary} ${screenAction}`}>
+            <Button
+              type="submit"
+              disabled={busy || shut || code.trim() === "" || name === "" || password === ""}
+              look="primary"
+              sign="unlock"
+              className={screenAction}
+            >
               {t("locked.unlock")}
-            </button>
+            </Button>
           </form>
         </Step>
         <Step>

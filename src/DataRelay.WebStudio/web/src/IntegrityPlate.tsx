@@ -2,7 +2,8 @@ import { auditProblemTexts, fileName, listedProblems, type AuditVerification } f
 import { copyLooks, sinceText, type AuditCopyView } from "./auditCopy/auditCopy";
 import { useI18n } from "./i18n";
 import { PlateCell } from "./PlateCell";
-import { hint, secondary } from "./ui";
+import { Button } from "./Button";
+import { hint } from "./ui";
 
 // What the page knows of the chain: being walked, the answer, or no answer.
 export type Check = { state: "running" } | { state: "done"; result: AuditVerification } | { state: "failed" };
@@ -31,9 +32,9 @@ export function IntegrityPlate({ check, copy, onVerify, onCopySetUp }: Props) {
 function ChainHalf({ check, onVerify }: { check: Check; onVerify: () => void }) {
   const { t } = useI18n();
   const again = (
-    <button type="button" className={secondary} disabled={check.state === "running"} onClick={onVerify}>
+    <Button type="button" look="secondary" sign="again" disabled={check.state === "running"} onClick={onVerify}>
       {t("audit.verifyAgain")}
-    </button>
+    </Button>
   );
 
   if (check.state === "running") {

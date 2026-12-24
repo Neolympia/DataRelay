@@ -4,7 +4,7 @@ import { useI18n } from "../i18n";
 import { plcs } from "../stations";
 import { useRefusal } from "../useRefusal";
 import { type Browsed, type Gathered, leavesOf, maxTags } from "./browse";
-import { Glyph } from "./Glyph";
+import { Glyph } from "../Glyph";
 import { type Insert, InsertContext, type Receive, type Received } from "./nodeDrop";
 import { PlcList } from "./PlcTree";
 import { Told } from "./Told";

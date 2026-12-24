@@ -2,7 +2,8 @@ import { GivenName } from "../GivenName";
 import { useI18n } from "../i18n";
 import type { Key } from "../i18n/en";
 import { StatusMark } from "../StatusMark";
-import { hint, primary, tab } from "../ui";
+import { Button } from "../Button";
+import { hint, tab } from "../ui";
 
 export type ProgramView = "list" | "json";
 type ProgramState = "saved" | "unsaved" | "readOnly";
@@ -44,9 +45,9 @@ export function ProgramHeader({ name, named, state, view, onView, onSave, canSav
           <GivenName name={name} named={named} />
         </h2>
         {onSave && (
-          <button type="button" className={`${primary} min-h-11`} disabled={!canSave} onClick={onSave}>
+          <Button type="button" look="primary" sign="save" className="min-h-11" disabled={!canSave} onClick={onSave}>
             {t("prog.save")}
-          </button>
+          </Button>
         )}
       </div>
       <p className="flex flex-wrap items-center gap-x-4 gap-y-1">

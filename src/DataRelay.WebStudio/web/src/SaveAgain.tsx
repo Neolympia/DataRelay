@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Outcome, Refused } from "./access";
 import { ChangeRefusal } from "./ChangeRefusal";
 import { useI18n } from "./i18n";
-import { primary } from "./ui";
+import { Button } from "./Button";
 
 type Props = { onSave: () => Promise<Outcome> };
 
@@ -23,9 +23,9 @@ export function SaveAgain({ onSave }: Props) {
 
   return (
     <>
-      <button type="button" className={primary} disabled={busy} onClick={() => void save()}>
+      <Button type="button" look="primary" sign="save" disabled={busy} onClick={() => void save()}>
         {t("approval.saveAgain")}
-      </button>
+      </Button>
       {refused && <ChangeRefusal refused={refused} />}
     </>
   );

@@ -13,7 +13,8 @@ import { ServiceKeys } from "./ServiceKeys";
 import { useConfirm } from "./useConfirm";
 import { useRefusal } from "./useRefusal";
 import { accounts, keySlotMark, type Account } from "./users";
-import { caption, note, primary, secondary, windowForm, windowFrame, windowMiddle, windowTitle } from "./ui";
+import { Button } from "./Button";
+import { caption, note, windowForm, windowFrame, windowMiddle, windowTitle } from "./ui";
 
 type Props = { account: Account; offer: OfferedRole[]; fresh: boolean; onChange: () => void; onClose: () => void };
 
@@ -71,14 +72,15 @@ export function AccountDialog({ account, offer, fresh, onChange, onClose }: Prop
           <div className="space-y-10">
             <FormSection title={t("users.accessSection")} ruled={false}>
               <AccessChoice offer={offer} value={access} onChange={setAccess} />
-              <button
+              <Button
                 type="button"
-                className={primary}
+                look="primary"
+                sign="save"
                 disabled={!changed}
                 onClick={() => void run(() => accounts.setAccess(account.name, access.role, access.grants))}
               >
                 {t("users.saveAccess")}
-              </button>
+              </Button>
             </FormSection>
 
             {account.service ? (
@@ -88,9 +90,10 @@ export function AccountDialog({ account, offer, fresh, onChange, onClose }: Prop
             ) : (
               <FormSection title={t("users.passwordSection")}>
                 <AccountPassword value={password} onChange={setPassword} label={t("account.newPassword")} />
-                <button
+                <Button
                   type="button"
-                  className={secondary}
+                  look="secondary"
+                  sign="password"
                   disabled={!accountPasswordReady(password)}
                   onClick={() =>
                     void run(
@@ -100,22 +103,31 @@ export function AccountDialog({ account, offer, fresh, onChange, onClose }: Prop
                   }
                 >
                   {t("users.resetPassword")}
-                </button>
+                </Button>
               </FormSection>
             )}
 
             <FormSection title={t("users.deleteSection")} intro={t("users.deleteConsequence")}>
-              <button
+              <Button
                 type="button"
-                className={secondary}
+                look="secondary"
+                sign="remove"
                 onClick={() =>
-                  ask({ title: t("users.deleteTitle", { name: account.name }), consequence: t("users.deleteConsequence"), confirm: t("users.delete") }, () => {
-                    void run(() => accounts.remove(account.name), onClose);
-                  })
+                  ask(
+                    {
+                      title: t("users.deleteTitle", { name: account.name }),
+                      consequence: t("users.deleteConsequence"),
+                      confirm: t("users.delete"),
+                      sign: "remove",
+                    },
+                    () => {
+                      void run(() => accounts.remove(account.name), onClose);
+                    },
+                  )
                 }
               >
                 {t("users.delete")}
-              </button>
+              </Button>
             </FormSection>
           </div>
         </ScrollBox>
@@ -123,9 +135,9 @@ export function AccountDialog({ account, offer, fresh, onChange, onClose }: Prop
         <div className="space-y-4">
           {said}
           <div className="flex justify-end">
-            <button type="button" className={secondary} onClick={onClose}>
+            <Button type="button" look="secondary" sign="close" onClick={onClose}>
               {t("compare.close")}
-            </button>
+            </Button>
           </div>
         </div>
       </Modal>

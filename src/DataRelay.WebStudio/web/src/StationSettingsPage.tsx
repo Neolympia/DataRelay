@@ -10,7 +10,8 @@ import { useUnsavedChanges } from "./route";
 import { pieceText } from "./pieceLabel";
 import { plcField, problemsByField, sameSettings, settingsForm, withSettings, type SettingsField, type SettingsForm } from "./settings";
 import type { Problem as Finding, StationFile } from "./transactions";
-import { caption, field, fieldLabel, hint, notice, primary } from "./ui";
+import { Button } from "./Button";
+import { caption, field, fieldLabel, hint, notice } from "./ui";
 import { useFinding } from "./useFinding";
 import { useSaveRefusal } from "./useRefusal";
 import { Problem } from "./Problem";
@@ -245,9 +246,9 @@ function SettingsEditor({
           }`}
         >
           {pending && <p className={hint}>{invalid.length > 0 ? t("settings.fixFields") : t("prog.unsaved")}</p>}
-          <button type="button" className={`${primary} sm:ml-auto`} disabled={!savable || saving} onClick={() => void save()}>
+          <Button type="button" look="primary" sign="save" className="sm:ml-auto" disabled={!savable || saving} onClick={() => void save()}>
             {t("prog.save")}
-          </button>
+          </Button>
         </div>
       )}
 

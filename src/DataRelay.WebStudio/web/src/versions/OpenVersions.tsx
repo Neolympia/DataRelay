@@ -76,6 +76,7 @@ export function OpenVersions() {
           title={tn("versions.goBackTitle", { name, number: goingBack })}
           consequence={t("versions.goBackConsequence")}
           confirm={t("versions.goBack")}
+          sign="goBack"
           onConfirm={(reason) => goBackTo(station, goingBack, reason)}
           onDone={({ warnings }) => {
             setChangeWarnings(warnings);

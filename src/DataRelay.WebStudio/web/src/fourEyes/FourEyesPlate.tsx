@@ -4,7 +4,8 @@ import { ConfirmDialog } from "../ConfirmDialog";
 import { useI18n } from "../i18n";
 import { PlateCell } from "../PlateCell";
 import { Problem } from "../Problem";
-import { caption, hint, secondary } from "../ui";
+import { Button } from "../Button";
+import { caption, hint } from "../ui";
 import type { Account } from "../users";
 import { useRefusal } from "../useRefusal";
 import { readFourEyes, setFourEyes, type FourEyesView } from "./fourEyes";
@@ -72,9 +73,9 @@ export function FourEyesPlate({ accounts, changes }: Props) {
         word={t(on ? "backup.on" : "backup.off")}
         action={
           changes && (
-            <button type="button" className={secondary} onClick={() => setAsking(true)}>
+            <Button type="button" look="secondary" sign={on ? "switchOff" : "switchOn"} onClick={() => setAsking(true)}>
               {t(on ? "fourEyes.turnOff" : "fourEyes.turnOn")}
-            </button>
+            </Button>
           )
         }
       >
@@ -93,6 +94,7 @@ export function FourEyesPlate({ accounts, changes }: Props) {
           title={t(on ? "fourEyes.turnOffTitle" : "fourEyes.turnOnTitle")}
           consequence={t(on ? "fourEyes.turnOffConsequence" : "fourEyes.turnOnConsequence")}
           confirm={t(on ? "fourEyes.turnOff" : "fourEyes.turnOn")}
+          sign={on ? "switchOff" : "switchOn"}
           busy={busy}
           danger={on}
           onClose={() => setAsking(false)}

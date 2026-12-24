@@ -7,7 +7,8 @@ import { useI18n } from "../i18n";
 import { Modal } from "../Modal";
 import { Problem } from "../Problem";
 import { ScrollBox } from "../ScrollBox";
-import { caption, field, fieldLabel, hint, secondary, windowForm, windowFrame, windowMiddle, windowTitle } from "../ui";
+import { Button } from "../Button";
+import { caption, field, fieldLabel, hint, windowForm, windowFrame, windowMiddle, windowTitle } from "../ui";
 import { useRefusal } from "../useRefusal";
 import { WindowAnswers } from "../WindowAnswers";
 import { ConnectionFields } from "./ConnectionFields";
@@ -133,9 +134,9 @@ export function DatabaseDialog({ database, standing, providers, writable, onAnsw
                 </p>
                 {database.state === "Sealed" && (
                   <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                    <button type="button" className={secondary} disabled={busy} onClick={() => void check(database)}>
+                    <Button type="button" look="secondary" sign="test" disabled={busy} onClick={() => void check(database)}>
                       {t("databases.check")}
-                    </button>
+                    </Button>
                     {standing && <span className={caption}>{t("databases.checkedAt", { time: clock(standing.checkedAt, language) })}</span>}
                   </div>
                 )}
@@ -172,18 +173,18 @@ export function DatabaseDialog({ database, standing, providers, writable, onAnsw
                 }}
               />
               <div className="space-y-3">
-                <button type="button" className={secondary} disabled={busy || typed === null} onClick={() => void tryIt()}>
+                <Button type="button" look="secondary" sign="test" disabled={busy || typed === null} onClick={() => void tryIt()}>
                   {t("databases.test")}
-                </button>
+                </Button>
                 <div role="status">{tried && <DatabaseStatusInFull look={lookOfAnswer(tried)} detail={tried.detail} />}</div>
               </div>
             </FormSection>
 
             {database !== null && database.state !== "Absent" && (
               <FormSection title={t("databases.removeSection")} intro={t("databases.removeConsequence")}>
-                <button type="button" className={secondary} disabled={busy || !writable} onClick={() => setAsking(true)}>
+                <Button type="button" look="secondary" sign="remove" disabled={busy || !writable} onClick={() => setAsking(true)}>
                   {t("databases.remove")}
-                </button>
+                </Button>
               </FormSection>
             )}
           </div>
@@ -194,6 +195,7 @@ export function DatabaseDialog({ database, standing, providers, writable, onAnsw
           {database !== null && database.stations.length > 0 && <p className={caption}>{t("databases.restartHint")}</p>}
           <WindowAnswers
             confirm={t("databases.save")}
+            sign="save"
             disabled={busy || !writable || typed === null || (database === null && name.trim() === "")}
             onCancel={onClose}
           />
@@ -206,6 +208,7 @@ export function DatabaseDialog({ database, standing, providers, writable, onAnsw
           title={t("databases.removeTitle", { name: database.name })}
           consequence={t("databases.removeConsequence")}
           confirm={t("databases.remove")}
+          sign="remove"
           busy={busy}
           onClose={() => setAsking(false)}
           onConfirm={(event) => void remove(event, database)}

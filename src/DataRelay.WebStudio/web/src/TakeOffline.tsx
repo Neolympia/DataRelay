@@ -3,7 +3,7 @@ import { GivenName } from "./GivenName";
 import { useI18n } from "./i18n";
 import { ReasonDialog } from "./ReasonDialog";
 import { stations, type Changed } from "./stations";
-import { secondary } from "./ui";
+import { Button } from "./Button";
 
 type Props = { running: string; onChanged: (warnings: Changed["warnings"]) => void };
 
@@ -15,14 +15,15 @@ export function TakeOffline({ running, onChanged }: Props) {
 
   return (
     <>
-      <button type="button" className={secondary} onClick={() => setAsking(true)}>
+      <Button type="button" look="secondary" sign="power" onClick={() => setAsking(true)}>
         {t("offline.takeOffline")}
-      </button>
+      </Button>
       {asking && (
         <ReasonDialog
           title={tn("offline.title", { name: <GivenName name={running} named /> })}
           consequence={t("offline.consequence")}
           confirm={t("offline.takeOffline")}
+          sign="power"
           danger
           onConfirm={(reason) => stations.takeOffline(running, reason)}
           onDone={(changed) => {

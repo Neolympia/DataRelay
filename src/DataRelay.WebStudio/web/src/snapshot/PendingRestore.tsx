@@ -3,7 +3,8 @@ import type { Refused } from "../access";
 import { useI18n } from "../i18n";
 import { Problem } from "../Problem";
 import { StatusMark } from "../StatusMark";
-import { facts, hint, secondary } from "../ui";
+import { Button } from "../Button";
+import { facts, hint } from "../ui";
 import { useRefusal } from "../useRefusal";
 import { cancelRestore, type SnapshotSummary } from "./snapshot";
 
@@ -70,9 +71,9 @@ function CancelRestore({ onCancelled }: { onCancelled: () => void }) {
 
   return (
     <>
-      <button type="button" className={`${secondary} max-sm:w-full`} disabled={busy} onClick={() => void cancel()}>
+      <Button type="button" look="secondary" sign="remove" className="max-sm:w-full" disabled={busy} onClick={() => void cancel()}>
         {t("snapshot.cancel")}
-      </button>
+      </Button>
       {error && <Problem>{explain(error)}</Problem>}
     </>
   );

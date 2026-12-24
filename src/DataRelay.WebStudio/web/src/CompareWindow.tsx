@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { useI18n } from "./i18n";
 import { Modal } from "./Modal";
-import { secondary, windowAnswers, windowFrame, windowTitle, windowWide } from "./ui";
+import { Button } from "./Button";
+import { windowAnswers, windowFrame, windowTitle, windowWide } from "./ui";
 
 type Props = {
   title: ReactNode;
@@ -31,9 +32,9 @@ export function CompareWindow({ title, count, children, answer, onClose }: Props
       </div>
       {children}
       <div className={windowAnswers}>
-        <button type="button" className={secondary} onClick={onClose}>
+        <Button type="button" look="secondary" sign="close" onClick={onClose}>
           {t("compare.close")}
-        </button>
+        </Button>
         {answer}
       </div>
     </Modal>

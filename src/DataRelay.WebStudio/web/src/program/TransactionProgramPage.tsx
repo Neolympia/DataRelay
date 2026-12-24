@@ -4,7 +4,8 @@ import { useI18n } from "../i18n";
 import type { Problem as Finding, TransactionCard } from "../transactions";
 import { FindingList } from "../FindingList";
 import { Loading } from "../Loading";
-import { notice, secondary } from "../ui";
+import { Button } from "../Button";
+import { notice } from "../ui";
 import { DeleteTransactionDialog } from "./DeleteTransactionDialog";
 import { JsonEditor } from "./JsonEditor";
 import type { Program } from "./model";
@@ -220,9 +221,9 @@ export function TransactionProgramPage({ controller, raw, card, problems, warnin
       {/* At the foot, apart from Save: removing the transaction is seldom what one came for. */}
       {onDelete && (
         <div className="border-t border-line pt-5">
-          <button type="button" className={`${secondary} min-h-11`} onClick={() => setDeleting(true)}>
+          <Button type="button" look="secondary" sign="remove" className="min-h-11" onClick={() => setDeleting(true)}>
             {t("prog.delete")}
-          </button>
+          </Button>
         </div>
       )}
     </div>

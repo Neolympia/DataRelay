@@ -59,7 +59,7 @@ export function NewServiceDialog({ offer, onCreated, onClose }: Props) {
         </div>
       </ScrollBox>
       {error && <Problem>{explain(error)}</Problem>}
-      <WindowAnswers confirm={t("users.create")} disabled={busy || name === ""} onCancel={onClose} />
+      <WindowAnswers confirm={t("users.create")} sign="addService" disabled={busy || name === ""} onCancel={onClose} />
     </Modal>
   );
 }

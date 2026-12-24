@@ -9,7 +9,8 @@ import { NewServiceDialog } from "./NewServiceDialog";
 import { PageFrame } from "./PageFrame";
 import type { OfferedRole } from "./roles";
 import { listAccounts, type Account } from "./users";
-import { field, fieldLabel, hint, primary, secondary } from "./ui";
+import { Button } from "./Button";
+import { field, fieldLabel, hint } from "./ui";
 
 // Below this many accounts the table reads at a glance and a search field is only noise.
 const searchFrom = 8;
@@ -68,12 +69,12 @@ export function UsersView({ me, offer, switchesFourEyes, children }: Props) {
       title={t("nav.users")}
       actions={
         <>
-          <button type="button" className={secondary} onClick={() => setAdding("service")}>
+          <Button type="button" look="secondary" sign="addService" onClick={() => setAdding("service")}>
             {t("users.newService")}
-          </button>
-          <button type="button" className={primary} onClick={() => setAdding("person")}>
+          </Button>
+          <Button type="button" look="primary" sign="addUser" onClick={() => setAdding("person")}>
             {t("users.newPerson")}
-          </button>
+          </Button>
         </>
       }
     >
