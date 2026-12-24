@@ -61,7 +61,7 @@ export function unifiedLines(before: string[], after: string[]): UnifiedLine[] {
 
 // A value of one line that changed: what was taken out and what was put in, between the
 // start and the end that both sides share.
-export type InlineDiff = { start: string; removed: string; added: string; end: string };
+type InlineDiff = { start: string; removed: string; added: string; end: string };
 
 const numeric = /^"?-?[\d.]+"?$/;
 

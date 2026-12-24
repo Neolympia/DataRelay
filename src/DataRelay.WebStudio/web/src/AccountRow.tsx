@@ -6,9 +6,9 @@ import type { Account } from "./users";
 
 type Props = { account: Account; isMe: boolean; keySlots: boolean; onOpen: () => void };
 
-// One account in the users' table: its role, after its emblem, and the grants on top of it. An account the person manages opens its window with one click on the
-// row, its name the button stretched over it; any other - their own, a peer's, a higher
-// role's - is only read.
+// One account in the users' table: its role, after its emblem, and the grants on top of it.
+// An account the person manages opens its window with one click on the row, its name the
+// button stretched over it; any other - their own, a peer's, a higher role's - is only read.
 export function AccountRow({ account, isMe, keySlots, onOpen }: Props) {
   const { t } = useI18n();
   const name = "text-row font-semibold text-text";

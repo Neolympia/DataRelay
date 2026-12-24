@@ -52,7 +52,8 @@ export function Ledger({ title, count, intro, empty, heads, children }: Props) {
 
 // The title of a list, a ledger's or that of a list of tiles on the same page, with how
 // many it holds beside it in the title's own type, in acid; the count follows the title's
-// last word, also where the title wraps. A list not read yet has no count: zero would say it is empty.
+// last word, also where the title wraps. A list not read yet has no count: zero would say
+// it is empty.
 export function ListTitle({ id, title, count }: { id: string; title: string; count: number | null }) {
   return (
     <h3 id={id} className="font-display text-section-title font-bold uppercase text-text">

@@ -45,8 +45,8 @@ type Props = {
 // The frame around every page once somebody is in. Only the views the person may use
 // are offered at all: a tab that can only answer "not allowed" is noise. The person's own
 // page and the way out are in the menu under their name, which stands between their role's
-// emblem and its name, so nobody forgets which account they are in with; on a phone the pages are a menu
-// named after the one shown.
+// emblem and its name, so nobody forgets which account they are in with; on a phone the
+// pages are a menu named after the one shown.
 // Wide is for the pages whose content runs to the edge: the stations' grid, and the
 // transaction editor with its long PLC addresses; every other page reads better in a
 // narrower column.

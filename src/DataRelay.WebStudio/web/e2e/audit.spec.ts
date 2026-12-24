@@ -48,6 +48,19 @@ test("the auditor reads the log, checked, and narrows it", async ({ page }, test
   await expect(page.getByRole("heading", { name: text("audit.action.SignedIn") })).toHaveCount(0);
 });
 
+// Rule: pointing at a change's name in a closed row gives the field as the log
+// writes it, though the button that opens the row is stretched over it. Risk:
+// two fields the reader's words call alike, which the auditor cannot tell apart.
+test("a change's name gives the field as the log writes it", async ({ page }, testInfo) => {
+  const auditor = await signInAsAuditor(page, testInfo);
+  await openAudit(page, "nav.auditLogTab");
+  await page.getByRole("combobox", { name: text("audit.action") }).selectOption("AccountCreated");
+  await page.getByRole("button", { name: text("audit.search"), exact: true }).click();
+
+  // Refused while anything lies between the pointer and the name.
+  await entries(page).filter({ hasText: auditor }).getByTitle("Role", { exact: true }).hover({ timeout: 5000 });
+});
+
 // Rule: a change made through the MCP server shows in the log with the
 // service account, its key's id and "via MCP", so the auditor tells it apart
 // from a person and from the same key on the API. Risk: an AI's change read

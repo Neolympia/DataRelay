@@ -24,11 +24,13 @@ const addedWords = "box-decoration-clone bg-acid px-1 py-px font-semibold text-o
 export function ChangeInRow({ change }: { change: ShownChange }) {
   return (
     <li className="font-mono text-label leading-code [overflow-wrap:anywhere]">
-      <span className="text-text-muted" title={change.field}>
-        {change.name}
-      </span>{" "}
-      {/* Over the row's button, so a value can be selected and copied. */}
-      <span className="relative z-10 text-text">{isLong(change) ? <LineCount change={change} /> : <Words change={change} />}</span>
+      {/* Over the row's button, so the name gives its field and a value can be selected and copied. */}
+      <span className="relative z-10 text-text">
+        <span className="text-text-muted" title={change.field}>
+          {change.name}
+        </span>{" "}
+        {isLong(change) ? <LineCount change={change} /> : <Words change={change} />}
+      </span>
     </li>
   );
 }

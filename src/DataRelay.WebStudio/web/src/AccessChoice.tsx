@@ -6,9 +6,10 @@ import { grantTexts, roleTexts, type OfferedRole, type Role, type RoleAndGrants 
 
 type Props = { offer: OfferedRole[]; value: RoleAndGrants; onChange: (access: RoleAndGrants) => void };
 
-// One role, chosen by its emblem and name among those the person may give, then the grants that add to it: each a
-// row the whole of a 44px target, with a line on what it allows, so whoever gives it sees
-// what they are giving. Choosing another role keeps only the grants that still fit it.
+// One role, chosen by its emblem and name among those the person may give, then the grants
+// that add to it: each a row the whole of a 44px target, with a line on what it allows, so
+// whoever gives it sees what they are giving. Choosing another role keeps only the grants
+// that still fit it.
 export function AccessChoice({ offer, value, onChange }: Props) {
   const { t } = useI18n();
   const group = useId();
