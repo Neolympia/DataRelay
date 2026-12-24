@@ -144,11 +144,13 @@ test("the pages meet WCAG 2.2 AA as far as a machine can tell", async ({ page })
 // grid and on its opened page's head, meets WCAG 2.2 at levels A and AA as far
 // as a machine can tell, its dark text, buttons and focus on the pink
 // included; tile and head at rest are a plain colour, not the flood's
-// gradient, so axe can measure the text over them. The engine's state is
-// stood in for, and the live channel brings none of its own, since the studio
-// under test has no PLC to fail against; the page is the real one. Risk: the
-// head shown at the worst moment, when a line has stopped, being the one a
-// screen reader or weaker eyes cannot read.
+// gradient, so axe can measure the text over them. So does a window opened
+// from that head, which lies on the ground and takes none of the head's
+// colours. The engine's state is stood in for, and the live channel brings
+// none of its own, since the studio under test has no PLC to fail against; the
+// page is the real one. Risk: the head shown at the worst moment, when a line
+// has stopped, being the one a screen reader or weaker eyes cannot read, or a
+// window over it with a Cancel nobody can see.
 test("a station that needs somebody meets WCAG 2.2 AA as far as a machine can tell", async ({ page }) => {
   const waiting = {
     name: "Linea1",
@@ -195,6 +197,9 @@ test("a station that needs somebody meets WCAG 2.2 AA as far as a machine can te
   await tile.click();
   await expect(page.getByText("Connection refused")).toBeVisible();
   problems.push(...(await findings(page, "lit station")));
+  await page.getByRole("button", { name: text("offline.takeOffline") }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  problems.push(...(await findings(page, "window over a lit station")));
   expect(problems).toEqual([]);
 });
 

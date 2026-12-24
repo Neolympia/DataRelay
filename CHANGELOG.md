@@ -60,6 +60,8 @@ not read; each such change is listed under **Changed** with what to do.
   stopped, and one whose file had been deleted was gone. A restart now runs
   what ran before it. Details in
   [the studio](docs/studio.md#changing-stations-while-running).
+- On the page of a station that needs attention, the windows that apply it or
+  take it offline showed their Cancel button black on black.
 
 ## [0.1.1]
 

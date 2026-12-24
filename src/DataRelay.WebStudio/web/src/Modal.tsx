@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 type Props = {
   onClose: () => void;
@@ -19,6 +20,9 @@ type Props = {
 // a whole draft would be thrown away with it.
 // The field to start on is marked data-autofocus: React's autoFocus runs
 // while the dialog is still closed, when nothing inside it can take the focus.
+// It stands in the page's body, outside whatever opened it: inside a troubled
+// station's pink head it would take the head's near-black buttons, unseen on
+// the window's own ground.
 export function Modal({ onClose, className, labelledBy, onSubmit, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pressedOutside = useRef(false);
@@ -31,7 +35,7 @@ export function Modal({ onClose, className, labelledBy, onSubmit, children }: Pr
     return () => shown.close();
   }, []);
 
-  return (
+  return createPortal(
     <dialog
       ref={dialog}
       aria-labelledby={labelledBy}
@@ -64,6 +68,7 @@ export function Modal({ onClose, className, labelledBy, onSubmit, children }: Pr
           <div className={className}>{children}</div>
         )}
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
