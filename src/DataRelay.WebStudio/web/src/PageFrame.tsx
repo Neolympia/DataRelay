@@ -46,7 +46,7 @@ export function PageFrame({ title, unnamed = false, back, status, actions, apart
           {apart ? (
             <>
               <div className="flex w-full items-start justify-between gap-x-8 max-sm:contents">
-                {heading}
+                <div className="min-w-0 grow">{heading}</div>
                 <div className="shrink-0 max-sm:order-last">{apart}</div>
               </div>
               <div className="-mt-2 min-w-0 sm:grow sm:basis-80">{status}</div>
