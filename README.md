@@ -120,7 +120,7 @@ It is not the tool for:
 - Runs as a Windows service, under systemd or in a container; the studio
   speaks six languages.
 
-![The audit log: its chain checked and intact, its copy to a syslog server, and the newest entries](docs/images/audit.png)
+![The audit log: its chain checked and intact, its copy to a syslog server, and the newest entries with what each changed](docs/images/audit.png)
 
 ## Get started
 
