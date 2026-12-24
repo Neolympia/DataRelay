@@ -14,7 +14,7 @@
        page read it from the build, and a release is refused when its tag
        says another. -->
   <PropertyGroup>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
 
   <!-- Analyzer findings fail the build instead of piling up as warnings nobody
