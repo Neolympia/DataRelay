@@ -135,7 +135,7 @@ Colour is rationed by meaning. Acid green marks life and the user's own position
 A near-black indigo ground with four signal colours, each with a single meaning. These are the only colours there are: `index.css` takes Tailwind's own out, and the page's lint refuses one of their names or a colour written by hand.
 
 ### Primary
-- **Acid Green** (`#d2ff1f`): connected mark and figure, the current tab and its underline, text selection and caret, focus outline, the primary button, the add tile's hover, Overclock wherever it shows, and the count beside a list's title. A raised tone (`#e2ff73`) is the primary button's hover.
+- **Acid Green** (`#d2ff1f`): connected mark and figure, the current tab and its underline, text selection and caret, focus outline, the primary button, the add tile's hover, Overclock wherever it shows, the count beside a list's title, an entry's target and the words a change added in the audit log, and the emblem of the Administrator and the Owner. A raised tone (`#e2ff73`) is the primary button's hover.
 
 ### Secondary
 - **Signal Cyan** (`#27e3ff`): connecting, the reconnecting/offline engine link, the "differs" badge outline. Meaning: under way, not yet settled. A pale tone (`#8cf0ff`) is the code editor's strings.
