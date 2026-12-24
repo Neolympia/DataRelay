@@ -3,6 +3,7 @@ import type { Refused } from "../access";
 import { FormSection } from "../FormSection";
 import { useI18n } from "../i18n";
 import { PageFrame } from "../PageFrame";
+import { ScrollBox } from "../ScrollBox";
 import { StatusMark } from "../StatusMark";
 import { field, fieldLabel, hint, primary, secondary } from "../ui";
 import { useRefusal } from "../useRefusal";
@@ -91,9 +92,9 @@ export function LogAliasesView({ children }: { children?: ReactNode }) {
               {copied ? t("logAliases.copied") : t("logAliases.copy")}
             </button>
           </div>
-          <pre className="scroll-edge max-h-[60vh] overflow-auto whitespace-pre-wrap border [overflow-wrap:anywhere] border-line p-4 font-mono text-label text-text [--scroll-face:var(--color-plate)]">
-            {result.text}
-          </pre>
+          <ScrollBox className="max-h-[60vh] border border-line bg-plate p-4">
+            <pre className="whitespace-pre-wrap font-mono text-label text-text [overflow-wrap:anywhere]">{result.text}</pre>
+          </ScrollBox>
         </FormSection>
       )}
     </PageFrame>

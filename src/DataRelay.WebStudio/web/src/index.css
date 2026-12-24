@@ -460,25 +460,6 @@
 }
 
 @layer components {
-  /* A box whose middle scrolls says so: a glow of rule line at an edge with more
-     beyond it. Covers in the box's own colour scroll with the content and hide the glow
-     once that edge is reached; a box on a plate names it in --scroll-face. */
-  .scroll-edge {
-    --scroll-face: var(--color-ground);
-    background-color: var(--scroll-face);
-    background-image:
-      linear-gradient(var(--scroll-face) 40%, transparent), linear-gradient(transparent, var(--scroll-face) 60%),
-      linear-gradient(var(--color-line-strong), transparent), linear-gradient(transparent, var(--color-line-strong));
-    background-position: top, bottom, top, bottom;
-    background-size:
-      100% 2rem,
-      100% 2rem,
-      100% 0.75rem,
-      100% 0.75rem;
-    background-repeat: no-repeat;
-    background-attachment: local, local, scroll, scroll;
-  }
-
   /* A message carries a bar on its left and a mark of its kind before its first line, so
      it reads by shape as well as by colour: a diamond for a problem, a triangle for what
      works with less, a square for what is done. No box around it: it sits on what it

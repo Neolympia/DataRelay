@@ -6,9 +6,10 @@ import { Modal } from "./Modal";
 import { emptyPair, pairReady, PasswordPair } from "./PasswordPair";
 import { Problem } from "./Problem";
 import { firstOffered, type OfferedRole, type RoleAndGrants } from "./roles";
+import { ScrollBox } from "./ScrollBox";
 import { useRefusal } from "./useRefusal";
 import { accounts } from "./users";
-import { caption, field, fieldLabel, windowForm, windowFrame, windowTitle } from "./ui";
+import { caption, field, fieldLabel, windowForm, windowFrame, windowMiddle, windowTitle } from "./ui";
 import { WindowAnswers } from "./WindowAnswers";
 
 type Props = { offer: OfferedRole[]; onCreated: () => void; onClose: () => void };
@@ -45,20 +46,24 @@ export function NewPersonDialog({ offer, onCreated, onClose }: Props) {
       onClose={onClose}
       labelledBy="new-person-title"
       onSubmit={(event) => void create(event)}
-      className={`max-h-[85vh] ${windowForm} space-y-6 overflow-y-auto ${windowFrame} scroll-edge`}
+      className={`flex max-h-[85vh] ${windowForm} flex-col gap-4 ${windowFrame}`}
     >
       <h2 id="new-person-title" className={windowTitle}>
         {t("users.newPerson")}
       </h2>
-      <label className={fieldLabel}>
-        <span>{t("users.name")}</span>
-        <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" data-autofocus />
-      </label>
-      <div className="space-y-1.5">
-        <PasswordPair value={password} onChange={setPassword} />
-        <p className={caption}>{t("access.passwordHint", { min: MinPasswordLength })}</p>
-      </div>
-      <AccessChoice offer={offer} value={access} onChange={setAccess} />
+      <ScrollBox className={windowMiddle}>
+        <div className="space-y-6">
+          <label className={fieldLabel}>
+            <span>{t("users.name")}</span>
+            <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" data-autofocus />
+          </label>
+          <div className="space-y-1.5">
+            <PasswordPair value={password} onChange={setPassword} />
+            <p className={caption}>{t("access.passwordHint", { min: MinPasswordLength })}</p>
+          </div>
+          <AccessChoice offer={offer} value={access} onChange={setAccess} />
+        </div>
+      </ScrollBox>
       {error && <Problem>{explain(error)}</Problem>}
       <WindowAnswers confirm={t("users.create")} disabled={busy || !ready} onCancel={onClose} />
     </Modal>

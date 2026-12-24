@@ -7,11 +7,12 @@ import { Modal } from "./Modal";
 import { emptyPair, pairReady, PasswordPair } from "./PasswordPair";
 import { Problem } from "./Problem";
 import type { OfferedRole, RoleAndGrants } from "./roles";
+import { ScrollBox } from "./ScrollBox";
 import { ServiceKeys } from "./ServiceKeys";
 import { useConfirm } from "./useConfirm";
 import { useRefusal } from "./useRefusal";
 import { accounts, keySlotMark, type Account } from "./users";
-import { caption, note, primary, secondary, windowForm, windowFrame, windowTitle } from "./ui";
+import { caption, note, primary, secondary, windowForm, windowFrame, windowMiddle, windowTitle } from "./ui";
 
 type Props = { account: Account; offer: OfferedRole[]; fresh: boolean; onChange: () => void; onClose: () => void };
 
@@ -65,57 +66,59 @@ export function AccountDialog({ account, offer, fresh, onChange, onClose }: Prop
           {mark && <p className={`text-small ${account.keySlot ? "text-acid" : "text-text-muted"}`}>{t(mark)}</p>}
         </div>
 
-        <div className="scroll-edge -mx-6 min-h-0 flex-1 space-y-10 overflow-y-auto px-6 py-2">
-          <FormSection title={t("users.accessSection")} ruled={false}>
-            <AccessChoice offer={offer} value={access} onChange={setAccess} />
-            <button
-              type="button"
-              className={primary}
-              disabled={!changed}
-              onClick={() => void run(() => accounts.setAccess(account.name, access.role, access.grants))}
-            >
-              {t("users.saveAccess")}
-            </button>
-          </FormSection>
-
-          {account.service ? (
-            <FormSection title={t("users.keys")}>
-              <ServiceKeys name={account.name} keys={account.keys ?? []} onChange={onChange} startHere={fresh} />
+        <ScrollBox className={windowMiddle}>
+          <div className="space-y-10">
+            <FormSection title={t("users.accessSection")} ruled={false}>
+              <AccessChoice offer={offer} value={access} onChange={setAccess} />
+              <button
+                type="button"
+                className={primary}
+                disabled={!changed}
+                onClick={() => void run(() => accounts.setAccess(account.name, access.role, access.grants))}
+              >
+                {t("users.saveAccess")}
+              </button>
             </FormSection>
-          ) : (
-            <FormSection title={t("users.passwordSection")}>
-              <PasswordPair value={password} onChange={setPassword} label={t("account.newPassword")} />
-              <p className={caption}>{t("access.passwordHint", { min: MinPasswordLength })}</p>
+
+            {account.service ? (
+              <FormSection title={t("users.keys")}>
+                <ServiceKeys name={account.name} keys={account.keys ?? []} onChange={onChange} startHere={fresh} />
+              </FormSection>
+            ) : (
+              <FormSection title={t("users.passwordSection")}>
+                <PasswordPair value={password} onChange={setPassword} label={t("account.newPassword")} />
+                <p className={caption}>{t("access.passwordHint", { min: MinPasswordLength })}</p>
+                <button
+                  type="button"
+                  className={secondary}
+                  disabled={!pairReady(password)}
+                  onClick={() =>
+                    void run(
+                      () => accounts.setPassword(account.name, password.password),
+                      () => setPassword(emptyPair),
+                    )
+                  }
+                >
+                  {t("users.resetPassword")}
+                </button>
+              </FormSection>
+            )}
+
+            <FormSection title={t("users.deleteSection")} intro={t("users.deleteConsequence")}>
               <button
                 type="button"
                 className={secondary}
-                disabled={!pairReady(password)}
                 onClick={() =>
-                  void run(
-                    () => accounts.setPassword(account.name, password.password),
-                    () => setPassword(emptyPair),
-                  )
+                  ask({ title: t("users.deleteTitle", { name: account.name }), consequence: t("users.deleteConsequence"), confirm: t("users.delete") }, () => {
+                    void run(() => accounts.remove(account.name), onClose);
+                  })
                 }
               >
-                {t("users.resetPassword")}
+                {t("users.delete")}
               </button>
             </FormSection>
-          )}
-
-          <FormSection title={t("users.deleteSection")} intro={t("users.deleteConsequence")}>
-            <button
-              type="button"
-              className={secondary}
-              onClick={() =>
-                ask({ title: t("users.deleteTitle", { name: account.name }), consequence: t("users.deleteConsequence"), confirm: t("users.delete") }, () => {
-                  void run(() => accounts.remove(account.name), onClose);
-                })
-              }
-            >
-              {t("users.delete")}
-            </button>
-          </FormSection>
-        </div>
+          </div>
+        </ScrollBox>
 
         <div className="space-y-4">
           {said}

@@ -5,6 +5,7 @@ import { countdown, list } from "./format";
 import { useI18n } from "./i18n";
 import { ledgerCell, ledgerNumber, ledgerRow } from "./Ledger";
 import { OpenSign } from "./OpenSign";
+import { ScrollBox } from "./ScrollBox";
 import { StatusMark } from "./StatusMark";
 import { caption, facts } from "./ui";
 
@@ -145,11 +146,9 @@ function ChangeSide({ label, text, after }: { label: string; text: string; after
   return (
     <div className="min-w-0 space-y-0.5">
       <span className={caption}>{label}</span>
-      <pre
-        className={`scroll-edge max-h-64 overflow-auto whitespace-pre-wrap break-all border border-line px-3 py-2 font-mono text-label ${after ? "text-text" : "text-text-muted"}`}
-      >
-        {text}
-      </pre>
+      <ScrollBox className="max-h-64 border border-line bg-ground px-3 py-2">
+        <pre className={`whitespace-pre-wrap break-all font-mono text-label ${after ? "text-text" : "text-text-muted"}`}>{text}</pre>
+      </ScrollBox>
     </div>
   );
 }

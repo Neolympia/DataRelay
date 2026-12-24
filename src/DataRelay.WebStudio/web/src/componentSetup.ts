@@ -13,6 +13,14 @@ beforeEach(() => {
     removeListener: () => {},
     dispatchEvent: () => false,
   }));
+  // Nor a layout, so nothing in it ever changes size.
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
 });
 
 // jsdom has no modal dialogs: here showModal and close only open and close

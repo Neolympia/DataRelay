@@ -56,3 +56,39 @@ test("a window over another keeps its margins on a phone", async ({ page }) => {
     expect((box?.x ?? 0) + (box?.width ?? 0), "right margin").toBeLessThanOrEqual(390 - 16);
   }
 });
+
+// Rule: a window taller than the screen allows scrolls only between its title and its
+// answers, which stay in sight, and draws a line at an edge with more beyond it, gone once
+// that end is reached. Tried with a new user on a short screen, in the real browsers, since
+// jsdom lays nothing out. Risk: a role or a permission nobody knows is there, or a window
+// whose Create has to be looked for.
+test("a window that scrolls keeps its answers in sight and says where there is more", async ({ page }) => {
+  await signIn(page);
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.getByRole("button", { name: text("nav.users") }).click();
+  await page.getByRole("button", { name: text("users.newPerson") }).click();
+  const window = page.getByRole("dialog", { name: text("users.newPerson") });
+  const create = window.getByRole("button", { name: text("users.create") });
+  const name = window.getByRole("textbox", { name: text("users.name"), exact: true });
+  await expect(create).toBeInViewport();
+
+  // The box that scrolls, told by scrolling, and whether each of its edges is drawn.
+  const scrolling = await name.evaluateHandle((field) => {
+    let box = field.parentElement!;
+    while (getComputedStyle(box).overflowY !== "auto") {
+      box = box.parentElement!;
+    }
+    return box;
+  });
+  const drawn = () =>
+    scrolling.evaluate((box) => {
+      const { borderTopColor, borderBottomColor } = getComputedStyle(box);
+      return { above: borderTopColor !== "rgba(0, 0, 0, 0)", below: borderBottomColor !== "rgba(0, 0, 0, 0)" };
+    });
+  await expect.poll(drawn).toEqual({ above: false, below: true });
+  await scrolling.evaluate((box) => box.scrollTo(0, 40));
+  await expect.poll(drawn).toEqual({ above: true, below: true });
+  await scrolling.evaluate((box) => box.scrollTo(0, box.scrollHeight));
+  await expect.poll(drawn).toEqual({ above: true, below: false });
+  await expect(create).toBeInViewport();
+});

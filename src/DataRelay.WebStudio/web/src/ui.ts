@@ -40,6 +40,9 @@ export const windowForm = "w-full max-w-2xl";
 export const windowWide = "w-full max-w-4xl";
 // The new station alone: as tall as the screen, so that it never moves as devices are found.
 export const windowFull = "h-full w-full max-w-[1180px]";
+// The middle of a window taller than the screen allows, a ScrollBox from side to side between
+// the title and the answers, which stay in sight; its edges are drawn only with more beyond them.
+export const windowMiddle = "-mx-6 min-h-0 flex-1 border-y border-transparent px-6 py-2";
 // A window that confirms a deletion or a stop: a pink bar along its top, a line and never a field.
 export const windowDanger = "border-t-4 border-t-hot";
 // A window's answers: in a row at its right, and on a phone one above the other at full width,

@@ -1,7 +1,8 @@
 import { indented, lineDiff, type Compared, type Line } from "./compare";
 import { useFieldPath } from "./fieldPath";
 import { useI18n } from "./i18n";
-import { hint } from "./ui";
+import { ScrollBox } from "./ScrollBox";
+import { hint, windowMiddle } from "./ui";
 
 // What each side of a comparison is called, in the reader's language.
 type Sides = { before: string; after: string };
@@ -33,20 +34,22 @@ export function Comparison({ labelledBy, sides, differences, same, station }: Pr
   }
 
   return (
-    <div role="table" aria-labelledby={labelledBy} className="min-h-0 overflow-auto text-left text-small">
-      <div role="rowgroup">
-        <div role="row" className={`sr-only sm:not-sr-only ${columns} pb-2 text-label uppercase text-text-dim`}>
-          <span role="columnheader">{t("compare.field")}</span>
-          <span role="columnheader">{sides.before}</span>
-          <span role="columnheader">{sides.after}</span>
+    <ScrollBox className={windowMiddle}>
+      <div role="table" aria-labelledby={labelledBy} className="text-left text-small">
+        <div role="rowgroup">
+          <div role="row" className={`sr-only sm:not-sr-only ${columns} pb-2 text-label uppercase text-text-dim`}>
+            <span role="columnheader">{t("compare.field")}</span>
+            <span role="columnheader">{sides.before}</span>
+            <span role="columnheader">{sides.after}</span>
+          </div>
+        </div>
+        <div role="rowgroup" className="divide-y divide-line border-t border-line">
+          {differences.map((difference) => (
+            <Row key={difference.path} name={field(difference.path)} sides={sides} difference={difference} />
+          ))}
         </div>
       </div>
-      <div role="rowgroup" className="divide-y divide-line border-t border-line">
-        {differences.map((difference) => (
-          <Row key={difference.path} name={field(difference.path)} sides={sides} difference={difference} />
-        ))}
-      </div>
-    </div>
+    </ScrollBox>
   );
 }
 

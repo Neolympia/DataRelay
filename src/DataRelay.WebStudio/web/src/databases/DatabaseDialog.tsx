@@ -6,7 +6,8 @@ import { FormSection } from "../FormSection";
 import { useI18n } from "../i18n";
 import { Modal } from "../Modal";
 import { Problem } from "../Problem";
-import { caption, field, fieldLabel, hint, secondary, windowForm, windowFrame, windowTitle } from "../ui";
+import { ScrollBox } from "../ScrollBox";
+import { caption, field, fieldLabel, hint, secondary, windowForm, windowFrame, windowMiddle, windowTitle } from "../ui";
 import { useRefusal } from "../useRefusal";
 import { WindowAnswers } from "../WindowAnswers";
 import { ConnectionFields } from "./ConnectionFields";
@@ -118,73 +119,75 @@ export function DatabaseDialog({ database, standing, providers, writable, onAnsw
           </h2>
         )}
 
-        <div className="scroll-edge -mx-6 min-h-0 flex-1 space-y-10 overflow-y-auto px-6 py-2">
-          {database !== null && (
-            <div className="space-y-4">
-              <div role="status">
-                <DatabaseStatusInFull look={lookOf(database, standing)} detail={standing?.detail ?? null} />
-              </div>
-              <p className={hint}>
-                {database.stations.length === 0
-                  ? t("databases.usedByNone")
-                  : tn("databases.usedBy", { stations: <span translate="no">{database.stations.join(", ")}</span> })}
-              </p>
-              {database.state === "Sealed" && (
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <button type="button" className={secondary} disabled={busy} onClick={() => void check(database)}>
-                    {t("databases.check")}
-                  </button>
-                  {standing && <span className={caption}>{t("databases.checkedAt", { time: clock(standing.checkedAt, language) })}</span>}
+        <ScrollBox className={windowMiddle}>
+          <div className="space-y-10">
+            {database !== null && (
+              <div className="space-y-4">
+                <div role="status">
+                  <DatabaseStatusInFull look={lookOf(database, standing)} detail={standing?.detail ?? null} />
                 </div>
-              )}
-            </div>
-          )}
-
-          <FormSection title={t("databases.connectionSection")} ruled={database !== null}>
-            {database === null && (
-              <div className={fieldLabel}>
-                <label htmlFor="database-name">{t("databases.name")}</label>
-                <input
-                  id="database-name"
-                  className={`${field} font-mono`}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  aria-describedby="database-name-hint"
-                  data-autofocus
-                />
-                <span id="database-name-hint" className={`block ${caption}`}>
-                  {t("databases.nameHint")}
-                </span>
+                <p className={hint}>
+                  {database.stations.length === 0
+                    ? t("databases.usedByNone")
+                    : tn("databases.usedBy", { stations: <span translate="no">{database.stations.join(", ")}</span> })}
+                </p>
+                {database.state === "Sealed" && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <button type="button" className={secondary} disabled={busy} onClick={() => void check(database)}>
+                      {t("databases.check")}
+                    </button>
+                    {standing && <span className={caption}>{t("databases.checkedAt", { time: clock(standing.checkedAt, language) })}</span>}
+                  </div>
+                )}
               </div>
             )}
-            <ConnectionFields
-              form={form}
-              providers={providers}
-              holdsMore={database?.connection?.holdsMore ?? false}
-              passwordKept={database?.state === "Sealed"}
-              onChange={(next) => {
-                setForm(next);
-                setTried(null);
-              }}
-            />
-            <div className="space-y-3">
-              <button type="button" className={secondary} disabled={busy || typed === null} onClick={() => void tryIt()}>
-                {t("databases.test")}
-              </button>
-              <div role="status">{tried && <DatabaseStatusInFull look={lookOfAnswer(tried)} detail={tried.detail} />}</div>
-            </div>
-          </FormSection>
 
-          {database !== null && database.state !== "Absent" && (
-            <FormSection title={t("databases.removeSection")} intro={t("databases.removeConsequence")}>
-              <button type="button" className={secondary} disabled={busy || !writable} onClick={() => setAsking(true)}>
-                {t("databases.remove")}
-              </button>
+            <FormSection title={t("databases.connectionSection")} ruled={database !== null}>
+              {database === null && (
+                <div className={fieldLabel}>
+                  <label htmlFor="database-name">{t("databases.name")}</label>
+                  <input
+                    id="database-name"
+                    className={`${field} font-mono`}
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-describedby="database-name-hint"
+                    data-autofocus
+                  />
+                  <span id="database-name-hint" className={`block ${caption}`}>
+                    {t("databases.nameHint")}
+                  </span>
+                </div>
+              )}
+              <ConnectionFields
+                form={form}
+                providers={providers}
+                holdsMore={database?.connection?.holdsMore ?? false}
+                passwordKept={database?.state === "Sealed"}
+                onChange={(next) => {
+                  setForm(next);
+                  setTried(null);
+                }}
+              />
+              <div className="space-y-3">
+                <button type="button" className={secondary} disabled={busy || typed === null} onClick={() => void tryIt()}>
+                  {t("databases.test")}
+                </button>
+                <div role="status">{tried && <DatabaseStatusInFull look={lookOfAnswer(tried)} detail={tried.detail} />}</div>
+              </div>
             </FormSection>
-          )}
-        </div>
+
+            {database !== null && database.state !== "Absent" && (
+              <FormSection title={t("databases.removeSection")} intro={t("databases.removeConsequence")}>
+                <button type="button" className={secondary} disabled={busy || !writable} onClick={() => setAsking(true)}>
+                  {t("databases.remove")}
+                </button>
+              </FormSection>
+            )}
+          </div>
+        </ScrollBox>
 
         <div className="space-y-4">
           {error && <Problem>{explain(error)}</Problem>}

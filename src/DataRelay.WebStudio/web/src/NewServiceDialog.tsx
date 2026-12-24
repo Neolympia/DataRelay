@@ -5,9 +5,10 @@ import { useI18n } from "./i18n";
 import { Modal } from "./Modal";
 import { Problem } from "./Problem";
 import { firstOffered, type OfferedRole, type RoleAndGrants } from "./roles";
+import { ScrollBox } from "./ScrollBox";
 import { useRefusal } from "./useRefusal";
 import { accounts } from "./users";
-import { field, fieldLabel, hint, windowFrame, windowNarrow, windowTitle } from "./ui";
+import { field, fieldLabel, hint, windowFrame, windowMiddle, windowNarrow, windowTitle } from "./ui";
 import { WindowAnswers } from "./WindowAnswers";
 
 type Props = { offer: OfferedRole[]; onCreated: (name: string) => void; onClose: () => void };
@@ -42,17 +43,21 @@ export function NewServiceDialog({ offer, onCreated, onClose }: Props) {
       onClose={onClose}
       labelledBy="new-service-title"
       onSubmit={(event) => void create(event)}
-      className={`max-h-[85vh] ${windowNarrow} space-y-4 overflow-y-auto ${windowFrame} scroll-edge`}
+      className={`flex max-h-[85vh] ${windowNarrow} flex-col gap-4 ${windowFrame}`}
     >
       <h2 id="new-service-title" className={windowTitle}>
         {t("users.newService")}
       </h2>
-      <p className={hint}>{t("users.serviceHint")}</p>
-      <label className={fieldLabel}>
-        <span>{t("users.name")}</span>
-        <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" data-autofocus />
-      </label>
-      <AccessChoice offer={offer} value={access} onChange={setAccess} />
+      <ScrollBox className={windowMiddle}>
+        <div className="space-y-4">
+          <p className={hint}>{t("users.serviceHint")}</p>
+          <label className={fieldLabel}>
+            <span>{t("users.name")}</span>
+            <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" data-autofocus />
+          </label>
+          <AccessChoice offer={offer} value={access} onChange={setAccess} />
+        </div>
+      </ScrollBox>
       {error && <Problem>{explain(error)}</Problem>}
       <WindowAnswers confirm={t("users.create")} disabled={busy || name === ""} onCancel={onClose} />
     </Modal>
