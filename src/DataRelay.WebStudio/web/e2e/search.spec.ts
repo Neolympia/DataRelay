@@ -270,7 +270,11 @@ test("the search's head keeps its height, and stays still only by the account's 
   await page.keyboard.press("Escape");
   await fromPersonMenu(page, "nav.account");
   const motion = page.getByRole("switch", { name: text("motion.switch") });
+  // The switch turns before its choice is kept with the account: opening the page again
+  // sooner would cut the request short and bring the old choice back.
+  const kept = page.waitForResponse((response) => response.url().endsWith("/api/access/motion") && response.ok());
   await motion.click();
+  await kept;
   await expect(motion).toHaveAttribute("aria-checked", "false");
   try {
     // Opened again from the start: the choice comes back from the account.
