@@ -84,6 +84,8 @@ not read; each such change is listed under **Changed** with what to do.
   under them.
 - On a station's page the marks of what is not applied or waits for an approval
   moved as the seconds passed: they now have a row of their own.
+- A browser took a page in another language for an English one, and offered to
+  translate it.
 
 ## [0.1.1]
 

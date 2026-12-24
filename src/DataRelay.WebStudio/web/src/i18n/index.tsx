@@ -19,9 +19,13 @@ function initialLanguage(): Language {
 // The language the page opens in, loaded before anything is shown so the
 // page never flashes English first. A file that does not arrive leaves the
 // page in English, which it carries, rather than blank: the page then says
-// for itself that DataRelay does not answer.
+// for itself that DataRelay does not answer. The document says its language
+// at once, since a browser reads it as the document loads, before the file has
+// come, and would offer to translate from English a page that is not in it.
 export function startingCatalogue(): Promise<Catalogue> {
-  return loadCatalogue(initialLanguage()).catch(() => english);
+  const language = initialLanguage();
+  document.documentElement.lang = language;
+  return loadCatalogue(language).catch(() => english);
 }
 
 type I18n = {

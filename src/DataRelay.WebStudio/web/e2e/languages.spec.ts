@@ -17,6 +17,26 @@ test("a page opens in the language chosen and fetches only that one", async ({ p
   expect(languages.map((path) => path.slice("/assets/".length, path.indexOf("-")))).toEqual(["it"]);
 });
 
+// Rule: the document says the language chosen as soon as it is loaded, before
+// that language's file has come. Risk: the browser, which reads it then, takes
+// an Italian page for an English one and offers to translate it.
+test("the document says its language before its texts arrive", async ({ page }) => {
+  let deliver = () => {};
+  const held = new Promise<void>((resolve) => (deliver = resolve));
+  await page.route(/\/assets\/it-[\w-]+\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.addInitScript(() => localStorage.setItem("datarelay.language", "it"));
+
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveAttribute("lang", "it");
+  await expect(page.getByRole("heading")).toHaveCount(0);
+
+  deliver();
+  await expect(page.getByRole("heading", { name: italian["access.signIn"] as string })).toBeVisible();
+});
+
 // Rule: a language whose file does not arrive leaves the page in the one it
 // shows, and the picker says so; chosen again once the file arrives, it is
 // shown. Risk: a choice silently ignored, or a page left without texts.
