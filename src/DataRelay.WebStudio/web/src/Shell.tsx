@@ -104,7 +104,7 @@ export function Shell({ user, views, view, onView, onLanguage, onSignOut, wide =
             <div className="min-w-0 max-w-40 lg:max-w-64">
               <HeaderMenu shown={user} name={t("nav.signedInAs", { name: user })} current={view === "account"} items={person} align="right" />
             </div>
-            <LanguagePicker compact onChange={onLanguage} />
+            <LanguagePicker onChange={onLanguage} />
           </div>
         </div>
         {isAudit(view) && audits.length > 1 && (

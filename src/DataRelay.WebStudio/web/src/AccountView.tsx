@@ -3,7 +3,7 @@ import { MinPasswordLength, send, type Refused } from "./access";
 import { FormSection } from "./FormSection";
 import { useI18n } from "./i18n";
 import type { Language } from "./i18n/core";
-import { LanguagePicker } from "./LanguagePicker";
+import { LanguageChoice } from "./LanguageChoice";
 import { useStill } from "./motion";
 import { PageFrame } from "./PageFrame";
 import { emptyPair, pairReady, PasswordPair } from "./PasswordPair";
@@ -39,7 +39,7 @@ export function AccountView({ name, held, version, onLanguage, onStill, children
         <AccessList held={held} />
       </FormSection>
       <FormSection title={t("language.label")}>
-        <LanguagePicker onChange={onLanguage} />
+        <LanguageChoice onChange={onLanguage} />
       </FormSection>
       <FormSection title={t("motion.label")}>
         <Switch on={!still} onChange={(on) => onStill(!on)}>

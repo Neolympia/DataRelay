@@ -15,7 +15,7 @@ export function StandaloneFrame({ stopped = false, wide = false, children }: { s
       <header className="flex items-center border-b border-line px-4 sm:px-9">
         <Wordmark as="p" />
         <div className="ml-auto font-mono text-label uppercase text-text-muted">
-          <LanguagePicker compact />
+          <LanguagePicker />
         </div>
       </header>
       {stopped && <div className="hazard" aria-hidden="true" />}

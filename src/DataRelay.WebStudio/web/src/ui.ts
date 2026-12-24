@@ -64,6 +64,9 @@ export const tab = (current: boolean) =>
 // Forced colours drop backgrounds and rings: what is selected or active is then a line of the system's own colour.
 export const forcedSelection = "forced-colors:outline-2 forced-colors:-outline-offset-2 forced-colors:outline-solid forced-colors:outline-[Highlight]";
 
+// A language's chip, the stations' tile in small, in the top bar's menu and on My account.
+export const languageChip = "tile flex min-h-20 cursor-pointer flex-col justify-between gap-2 px-3 pb-3 pt-2.5 [--cut:12px]";
+
 // One choice of a row of them, a radio hidden inside its label: the row reads as joined
 // cells, the chosen one filled acid.
 export const choice =
