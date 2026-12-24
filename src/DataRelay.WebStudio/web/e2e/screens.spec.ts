@@ -126,3 +126,17 @@ for (const screen of screens) {
     });
   });
 }
+
+// Rule: in a window just wide enough for the actions to stand beside a page's
+// title, the title keeps at least 20rem: actions that would leave it less go
+// under it. Tried on a station's page, which has the most of them. Risk: a
+// station's name and address running down the page a letter a line in half a
+// screen, squeezed by the buttons.
+test("a station's name keeps its room beside the buttons in a small window", async ({ page }) => {
+  await page.setViewportSize({ width: 640, height: 900 });
+  await signIn(page);
+  await page.getByRole("link", { name: "Linea1", exact: true }).click();
+  const name = page.getByRole("heading", { name: "Linea1", level: 2 });
+  await expect(page.getByRole("button", { name: text("settings.open") })).toBeVisible();
+  expect((await name.boundingBox())?.width).toBeGreaterThanOrEqual(320);
+});

@@ -33,19 +33,21 @@ export function PageFrame({ title, unnamed = false, back, status, actions, below
       <div className="space-y-3">
         {back && <Back label={back.label} onBack={back.onBack} />}
         {/* Read in this order on a phone, why before what to do; from the small breakpoint
-            the actions move up beside the title, and what is below spans the head. */}
-        <div className={`grid gap-x-8 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto] ${head}`}>
-          <div className="min-w-0 space-y-2 sm:self-end">
+            the actions move up beside the title, and what is below spans the head. Actions
+            that would leave the title less than its basis go on a row of their own under
+            it, or it would break at every letter. */}
+        <div className={`flex flex-col gap-x-8 gap-y-4 sm:flex-row sm:flex-wrap sm:items-end ${head}`}>
+          <div className="min-w-0 space-y-2 sm:grow sm:basis-80">
             <h2 className={`font-display text-page-title font-extrabold uppercase [overflow-wrap:anywhere] ${unnamed ? "opacity-70" : ""}`}>{title}</h2>
             {status}
           </div>
-          {below !== undefined && <div className="space-y-4 sm:col-span-2">{below}</div>}
-          {intro !== undefined && <p className={`max-w-[65ch] text-small sm:col-span-2 ${tone === "lit" ? "" : "text-text-muted"}`}>{intro}</p>}
-          {actions && (
-            <div className="flex flex-col items-stretch gap-2 sm:col-start-2 sm:row-start-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:self-end">
-              {actions}
+          {below !== undefined && <div className="space-y-4 sm:order-1 sm:w-full">{below}</div>}
+          {intro !== undefined && (
+            <div className="sm:order-1 sm:w-full">
+              <p className={`max-w-[65ch] text-small ${tone === "lit" ? "" : "text-text-muted"}`}>{intro}</p>
             </div>
           )}
+          {actions && <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:flex-wrap sm:items-center">{actions}</div>}
         </div>
       </div>
       {children}
