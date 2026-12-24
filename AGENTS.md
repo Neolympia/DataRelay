@@ -200,10 +200,11 @@ Some folders have a `CLAUDE.md` of their own with the rules of that part
 
 ## What keeps a change out
 
-- `scripts/check.sh` runs in CI on every push and pull request: analyzer
-  warnings as errors (unused code included), the banned APIs, knip, the
-  guards, no known vulnerability. CI alone also builds the container image
-  and starts it. A check is never loosened to let a change through.
+- `scripts/check.sh` runs in CI on every push and pull request, on Linux and
+  on Windows: analyzer warnings as errors (unused code included), the banned
+  APIs, knip, the guards, no known vulnerability. CI alone also builds the
+  container image and starts it. A check is never loosened to let a change
+  through.
 - Every warning switched off in the code names one rule and its reason
   (`scripts/suppression-guards.mjs`).
 - Each change is a commit of its own, whose message says why. The

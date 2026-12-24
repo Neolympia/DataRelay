@@ -47,6 +47,36 @@ jobs:
       - name: Tests and coverage
         run: scripts/coverage.sh
 
+  # The same checks on Windows, where DataRelay runs as a service: the tests
+  # of what only Windows does, such as DPAPI, are skipped above, and those on a
+  # full disk too, since they ask for an administrator, as this runner is.
+  # Coverage is recorded above alone, so here check.sh runs the tests itself.
+  windows:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: src/DataRelay.WebStudio/web/package-lock.json
+
+      - name: npm
+        run: npm install -g "$(node -p 'require("./src/DataRelay.WebStudio/web/package.json").packageManager')"
+
+      - name: Checks
+        run: scripts/check.sh
+
   # The container image, which no other check builds: built and started as
   # docs/container.md says, until the studio's page answers over HTTPS and
   # so does its script. It is also the one publish from a clean checkout, which

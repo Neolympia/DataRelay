@@ -71,7 +71,7 @@ in CI:
   clients. DataRelay has no simulated PLC of its own on purpose: it would
   test the engine against our own reading of the PLC.
 - **A full disk**: these tests make a small volume of their own and need an
-  administrator (root on Linux).
+  administrator (root on Linux); in CI only the Windows job has one.
 
 If your change touches the PLC or the database and you could not run these,
 say so in the pull request.
@@ -135,9 +135,9 @@ say so in the pull request.
   needed, a body.
 - In the pull request say what you verified and how (which checks, which
   equipment), and what you could not verify.
-- CI runs `scripts/check.sh`, and builds and starts the container image; a
-  pull request is merged only when it is green and reviewed. Read your whole
-  diff before asking for a review.
+- CI runs `scripts/check.sh` on Linux and on Windows, and builds and starts
+  the container image; a pull request is merged only when it is green and
+  reviewed. Read your whole diff before asking for a review.
 
 ## Licence
 
