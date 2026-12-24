@@ -32,6 +32,11 @@ not read; each such change is listed under **Changed** with what to do.
   stations** permission; never a key, nor an AI. Going back to a version needs no
   approval. Details in [the studio](docs/studio.md#four-eyes).
 
+- The top bar says the role of whoever is signed in, beside their name, with an
+  emblem for each role; on a phone the emblem is in the bar and the role at the
+  head of the menu under the name. The same emblems stand beside the roles on
+  the **Users** page, where a role is chosen and on **My account**.
+
 ### Changed
 
 - Wrong passwords no longer lock an address for 15 minutes after the third.
@@ -51,6 +56,18 @@ not read; each such change is listed under **Changed** with what to do.
   parameter `?stamp=…` of the save, and in the tools `read_station` and
   `save_station`. A client that still sends `?version=…` saves over whatever is
   there, since the old name is no longer read: change it before updating.
+- On the audit log's page the entries stand under their day, and each row says
+  what changed without being opened: the old value struck through, the new one
+  beside it. A long value is counted in lines, and read line by line in the open
+  row; past six changes the row says how many more there are.
+- A new account password shows its rule ticked off as it is typed, and the
+  button that sends it stays off while the password is too short.
+- The six languages stand on **My account** as buttons, with no menu to open and
+  no flags.
+- Where a list or a window scrolls on, a line marks the edge that hides the
+  rest, in the comparison windows too; the windows of a new user and of a new
+  service account keep their buttons in sight.
+- The count beside a list's title is as large as the title.
 
 ### Fixed
 
