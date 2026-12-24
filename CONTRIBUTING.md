@@ -44,7 +44,7 @@ follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Checks
 
-`scripts/check.sh` is the gate, locally and in CI. It prints one line per
+`scripts/check.sh` is the gate, in CI and before a pull request. It prints one line per
 check and, when one fails, the failing test or error with file and line;
 the full output stays in the folder it prints at the end. Parts of it:
 
