@@ -1,12 +1,12 @@
 import { useI18n } from "./i18n";
 import { ledgerCell, ledgerRow } from "./Ledger";
-import { grantTexts, overTheInstallation, roleTexts } from "./roles";
+import { RoleEmblem } from "./RoleEmblem";
+import { grantTexts, roleTexts } from "./roles";
 import type { Account } from "./users";
 
 type Props = { account: Account; isMe: boolean; keySlots: boolean; onOpen: () => void };
 
-// One account in the users' table: its role, those over the installation in acid, and the
-// grants on top of it. An account the person manages opens its window with one click on the
+// One account in the users' table: its role, after its emblem, and the grants on top of it. An account the person manages opens its window with one click on the
 // row, its name the button stretched over it; any other - their own, a peer's, a higher
 // role's - is only read.
 export function AccountRow({ account, isMe, keySlots, onOpen }: Props) {
@@ -27,7 +27,12 @@ export function AccountRow({ account, isMe, keySlots, onOpen }: Props) {
           <span className="ml-3 font-mono text-label text-text-dim">{isMe ? t("users.you") : t("users.keyCount", { count: account.keys?.length ?? 0 })}</span>
         )}
       </td>
-      <td className={`${ledgerCell} text-small ${overTheInstallation(account.role) ? "text-acid" : "text-text"}`}>{t(roleTexts[account.role].name)}</td>
+      <td className={`${ledgerCell} text-small text-text`}>
+        <span className="flex items-center gap-3">
+          <RoleEmblem of={account.role} />
+          {t(roleTexts[account.role].name)}
+        </span>
+      </td>
       <td className={`${ledgerCell} text-small text-text-muted`}>{account.grants.map((grant) => t(grantTexts[grant].name)).join(", ")}</td>
       {keySlots && <KeySlotCell slot={account.keySlot} />}
     </tr>

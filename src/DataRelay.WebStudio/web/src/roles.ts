@@ -26,7 +26,7 @@ export function firstOffered(offer: OfferedRole[]): Role {
   return offer[0]?.role ?? "Observer";
 }
 
-// The roles over the installation, which manage the accounts: their names stand out.
+// The roles over the installation, which manage the accounts: their emblems stand out.
 export function overTheInstallation(role: Role): boolean {
   return role === "Administrator" || role === "Owner";
 }

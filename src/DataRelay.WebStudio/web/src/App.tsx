@@ -152,7 +152,7 @@ export default function App() {
   return marked(
     <>
       <Shell
-        user={user.name}
+        user={user}
         views={views}
         view={shown}
         onView={(next) => go(next)}

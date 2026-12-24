@@ -1,11 +1,12 @@
 import { useId } from "react";
 import { useI18n } from "./i18n";
 import type { Key } from "./i18n/en";
+import { RoleEmblem } from "./RoleEmblem";
 import { grantTexts, roleTexts, type OfferedRole, type Role, type RoleAndGrants } from "./roles";
 
 type Props = { offer: OfferedRole[]; value: RoleAndGrants; onChange: (access: RoleAndGrants) => void };
 
-// One role, chosen among those the person may give, then the grants that add to it: each a
+// One role, chosen by its emblem and name among those the person may give, then the grants that add to it: each a
 // row the whole of a 44px target, with a line on what it allows, so whoever gives it sees
 // what they are giving. Choosing another role keeps only the grants that still fit it.
 export function AccessChoice({ offer, value, onChange }: Props) {
@@ -38,6 +39,7 @@ export function AccessChoice({ offer, value, onChange }: Props) {
               checked={value.role === role}
               onChange={() => choose(role)}
             />
+            <RoleEmblem of={role} className="-my-0.5" />
             {words(roleTexts[role])}
           </label>
         ))}

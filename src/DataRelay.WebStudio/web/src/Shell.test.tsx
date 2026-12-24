@@ -13,7 +13,15 @@ describe("Shell", () => {
   function frame(titled: boolean) {
     document.title = "Set by the page";
     show(
-      <Shell user="Founder" views={["stations", "users"]} view="users" onView={() => {}} onLanguage={() => {}} onSignOut={() => {}} titled={titled}>
+      <Shell
+        user={{ name: "Founder", role: "Owner" }}
+        views={["stations", "users"]}
+        view="users"
+        onView={() => {}}
+        onLanguage={() => {}}
+        onSignOut={() => {}}
+        titled={titled}
+      >
         <p>Page</p>
       </Shell>,
     );
@@ -37,7 +45,7 @@ describe("Shell", () => {
 describe("Shell's tabs and menus", () => {
   function frame(views: View[], view: View, onView = vi.fn(), onSignOut = vi.fn()) {
     show(
-      <Shell user="Founder" views={views} view={view} onView={onView} onLanguage={() => {}} onSignOut={onSignOut}>
+      <Shell user={{ name: "Founder", role: "Owner" }} views={views} view={view} onView={onView} onLanguage={() => {}} onSignOut={onSignOut}>
         <p>Page</p>
       </Shell>,
     );
@@ -86,7 +94,7 @@ describe("Shell's tabs and menus", () => {
     const user = userEvent.setup();
     const { onView, onSignOut, pages } = frame(["stations", "account"], "stations");
     expect(within(pages).queryByRole("button", { name: "My account" })).toBeNull();
-    const person = screen.getByRole("button", { name: "Signed in as Founder" });
+    const person = screen.getByRole("button", { name: "Signed in as Founder, Owner" });
 
     await user.click(person);
     await user.click(screen.getByRole("button", { name: "My account" }));
@@ -101,5 +109,22 @@ describe("Shell's tabs and menus", () => {
     await user.click(person);
     await user.click(screen.getByRole("button", { name: "Sign out" }));
     expect(onSignOut).toHaveBeenCalled();
+  });
+
+  // Rule: the bar says the role of whoever is signed in, in words beside the
+  // name and in the button's own name, and the menu says both again at its head,
+  // for a phone, where the bar has the emblem and may cut the name. Risk: a person with two
+  // accounts who takes the one that may change a station for the one that only
+  // looks, or a role told by a drawing alone.
+  it("says the role of the person signed in", async () => {
+    const user = userEvent.setup();
+    frame(["stations", "account"], "stations");
+    const person = screen.getByRole("button", { name: "Signed in as Founder, Owner" });
+    expect(within(person).getByText("Owner")).toBeTruthy();
+
+    await user.click(person);
+    const menu = within(screen.getByRole("list"));
+    expect(menu.getByText("Founder")).toBeTruthy();
+    expect(menu.getByText("Owner")).toBeTruthy();
   });
 });

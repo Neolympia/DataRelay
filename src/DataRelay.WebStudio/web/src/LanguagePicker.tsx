@@ -79,7 +79,7 @@ export function LanguagePicker({ onChange }: { onChange?: (language: Language) =
   }
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className="relative shrink-0">
       <button
         ref={button}
         type="button"

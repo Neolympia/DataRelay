@@ -10,7 +10,8 @@ import { PageFrame } from "./PageFrame";
 import { emptyPair } from "./PasswordPair";
 import { Problem } from "./Problem";
 import type { Key } from "./i18n/en";
-import { grantTexts, overTheInstallation, roleTexts, type RoleAndGrants } from "./roles";
+import { RoleEmblem } from "./RoleEmblem";
+import { grantTexts, roleTexts, type RoleAndGrants } from "./roles";
 import { Switch } from "./Switch";
 import { caption, field, fieldLabel, note, primary } from "./ui";
 import { useLockedBy, useRefusal } from "./useRefusal";
@@ -56,21 +57,28 @@ export function AccountView({ name, held, version, onLanguage, onStill, children
   );
 }
 
-// The role, those over the installation in acid, then each grant on top of it, each with
-// the line on what it allows.
+// The role after its emblem, then each grant on top of it, on the same edge as the role's
+// words, each with the line on what it allows.
 function AccessList({ held: { role, grants } }: { held: RoleAndGrants }) {
   const { t } = useI18n();
-  const row = (key: string, texts: { name: Key; hint: Key }, accent: boolean) => (
-    <li key={key} className="text-small">
-      <span className={accent ? "text-acid" : "text-text"}>{t(texts.name)}</span>
+  const words = (texts: { name: Key; hint: Key }) => (
+    <span className="min-w-0 text-small text-text">
+      {t(texts.name)}
       <span className="block text-label text-text-muted">{t(texts.hint)}</span>
-    </li>
+    </span>
   );
 
   return (
     <ul className="space-y-3">
-      {row(role, roleTexts[role], overTheInstallation(role))}
-      {grants.map((grant) => row(grant, grantTexts[grant], false))}
+      <li className="flex gap-3">
+        <RoleEmblem of={role} className="mt-1" />
+        {words(roleTexts[role])}
+      </li>
+      {grants.map((grant) => (
+        <li key={grant} className="pl-10">
+          {words(grantTexts[grant])}
+        </li>
+      ))}
     </ul>
   );
 }

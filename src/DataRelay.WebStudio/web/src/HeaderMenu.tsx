@@ -11,6 +11,8 @@ type Props = {
   name: string;
   // Whether one of its items is the page shown, so the button is lit as a current tab.
   current: boolean;
+  // A line over the items that is only read.
+  head?: ReactNode;
   items: MenuItem[];
   align: "left" | "right";
 };
@@ -19,7 +21,7 @@ type Props = {
 // way out, or on a phone the studio's pages. A disclosure rather than an ARIA menu, so
 // each item stays a plain button reached with Tab and found by its text; Escape, a click
 // elsewhere or the focus leaving closes it.
-export function HeaderMenu({ shown, name, current, items, align }: Props) {
+export function HeaderMenu({ shown, name, current, head, items, align }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -36,7 +38,7 @@ export function HeaderMenu({ shown, name, current, items, align }: Props) {
   return (
     <div
       ref={root}
-      className="relative flex"
+      className="relative flex min-w-0"
       onBlur={(event) => {
         if (!root.current?.contains(event.relatedTarget)) {
           setOpen(false);
@@ -52,14 +54,15 @@ export function HeaderMenu({ shown, name, current, items, align }: Props) {
         onClick={() => setOpen(!open)}
         className={`flex min-h-11 min-w-0 items-center gap-2 uppercase transition-colors ${current ? "text-acid" : "hover:text-text"}`}
       >
-        <span className="truncate">{shown}</span>
+        {shown}
         <Chevron open={open} />
       </button>
       {open && (
         <ul
           id={id}
-          className={`absolute top-full z-30 mt-2 min-w-56 border border-line-strong bg-plate p-1.5 font-sans normal-case ${align === "right" ? "right-0" : "left-0"}`}
+          className={`absolute top-full z-30 mt-2 min-w-52 border border-line-strong bg-plate p-1.5 font-sans normal-case ${align === "right" ? "right-0" : "left-0"}`}
         >
+          {head}
           {items.map((item) => (
             <li key={item.key}>
               <button
