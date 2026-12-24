@@ -56,8 +56,10 @@ scripts/check.sh browser      # the page in Chromium and Firefox against the rea
 scripts/coverage.sh           # lines run by the tests, module by module (informative, no thresholds)
 ```
 
-Run the whole of `scripts/check.sh` before every push to `main` and every pull
-request, and the parts a change touches before that. Read its output
+Run the parts a change touches before every push to `main`: CI then runs the
+whole of `scripts/check.sh` on Linux and on Windows, a red run is put right
+before anything else, and a version tag goes only on a commit whose run is
+green. Run the whole of it before opening a pull request. Read its output
 unfiltered: it prints one line per check and, when one fails, the failing
 test or error with file and line; the full output stays in the folder it
 prints. The direct commands are `dotnet build -c Release` and
