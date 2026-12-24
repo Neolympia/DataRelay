@@ -77,6 +77,9 @@ jobs:
             index($0, "## [" v "]") == 1 { on = 1; next }
             on && /^## \[/ { exit }
             on { print }' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          # A link to a file of the repository leads nowhere from a release's
+          # page: it is written whole, to the file as this release has it.
+          sed -i -E "s|\]\(([^#):][^):]*)\)|](https://github.com/$GITHUB_REPOSITORY/blob/$TAG/\1)|g" "$RUNNER_TEMP/notes.md"
           if ! grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
             echo "::error::CHANGELOG.md has no section for $version"; exit 1
           fi
