@@ -110,13 +110,13 @@ export function StationTransactions() {
           }}
         />
       )}
-      {/* A stop stands apart from the actions that build, behind a rule. */}
-      {running !== null && (
-        <span className={`flex sm:ml-2 sm:border-l sm:pl-4 max-sm:flex-col max-sm:border-t max-sm:pt-3 ${lit ? "border-on-bright" : "border-line"}`}>
-          <TakeOffline running={running} onChanged={afterChange} />
-        </span>
-      )}
     </>
+  );
+  // A stop stands apart from the actions that build; on a phone, last and behind a rule.
+  const apart = running !== null && (
+    <div className={`flex flex-col max-sm:border-t max-sm:pt-3 ${lit ? "border-on-bright" : "border-line"}`}>
+      <TakeOffline running={running} onChanged={afterChange} />
+    </div>
   );
 
   return (
@@ -124,6 +124,7 @@ export function StationTransactions() {
       tile={tile}
       note={<ApplyNote tile={tile} applies={applies} />}
       actions={actions}
+      apart={apart}
       intro={tile.state === "NotApplied" && ready ? t("stations.notApplied") : undefined}
       onBack={() => go(null)}
     >

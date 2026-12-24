@@ -15,6 +15,7 @@ type Props = {
   // A sentence on the file against what runs, said beside the badges.
   note?: ReactNode;
   actions?: ReactNode;
+  apart?: ReactNode;
   intro?: string;
   onBack: () => void;
   children: ReactNode;
@@ -23,7 +24,7 @@ type Props = {
 // Which station this is, where its PLC is and how the link stands, with what may be
 // done to it. A station that needs somebody lights its head as it lights its tile, by
 // the same rule, and says why in a block of its own.
-export function StationHeader({ tile, note, actions, intro, onBack, children }: Props) {
+export function StationHeader({ tile, note, actions, apart, intro, onBack, children }: Props) {
   const { language, t } = useI18n();
   const attention = attentionOf(tile);
   const lit = attention !== null;
@@ -39,6 +40,7 @@ export function StationHeader({ tile, note, actions, intro, onBack, children }: 
       tone={lit ? "lit" : "tile"}
       intro={intro}
       actions={actions}
+      apart={apart}
       status={
         <div className="space-y-2">
           <p className={`break-all font-mono text-label ${tile.endpoint ? quiet : "text-text-dim"}`}>{tile.endpoint || t("tile.noAddress")}</p>
