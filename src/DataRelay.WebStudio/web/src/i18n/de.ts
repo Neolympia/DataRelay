@@ -15,7 +15,7 @@ const de: Messages = {
   "access.setupIntro": "Erstinstallation: Legen Sie das Konto mit allen Rechten an. Es verwaltet die Benutzer und konfiguriert die Anlage.",
   "access.name": "Name",
   "access.password": "Passwort",
-  "access.passwordHint": "Mindestens {min} Zeichen. Eine Passphrase ist sicherer als ein komplexes Wort.",
+  "access.passwordHint": "Eine Passphrase ist sicherer als ein komplexes Wort.",
   "access.repeatPassword": "Passwort wiederholen",
   "access.passwordsDiffer": "Die beiden Passwörter stimmen nicht überein.",
   "access.code": "Einmalcode",

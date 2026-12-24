@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { MinPasswordLength, send, type Refused } from "./access";
+import { send, type Refused } from "./access";
+import { AccountPassword, accountPasswordReady } from "./AccountPassword";
 import { Back } from "./Back";
 import { ForgottenPassword } from "./ForgottenPassword";
 import { useI18n } from "./i18n";
-import { emptyPair, pairReady, PasswordPair } from "./PasswordPair";
+import { emptyPair } from "./PasswordPair";
 import { FloatingField, NameField, PasswordField } from "./SignInFields";
 import { ScreenTitle, screenAction, screenFields, StandaloneFrame, stepText } from "./StandaloneFrame";
 import { WordmarkLarge } from "./Wordmark";
@@ -77,9 +78,9 @@ export function AccessScreen({
   // A lock that has run out says nothing more: the form is open again.
   const lapsed = refusal?.code === "access.lockedOut" && !locked;
   const error = refusal === null || lapsed ? null : explain(refusal);
-  // A new account waits for the two passwords to match; signing in is always offered, its two
+  // A new account waits for a password the server would take; signing in is always offered, its two
   // fields being required, so the press says what is missing rather than a button that seems dead.
-  const ready = !setup || (name !== "" && pairReady(pair));
+  const ready = !setup || (name !== "" && accountPasswordReady(pair));
 
   if (keyNotPut) {
     return (
@@ -112,14 +113,7 @@ export function AccessScreen({
           <form onSubmit={(event) => void submit(event)} className="space-y-5">
             <NameField value={name} onChange={setName} />
 
-            {setup ? (
-              <div className="space-y-1.5">
-                <PasswordPair value={pair} onChange={setPair} floating />
-                <span className={`block ${caption}`}>{t("access.passwordHint", { min: MinPasswordLength })}</span>
-              </div>
-            ) : (
-              <PasswordField value={password} onChange={setPassword} />
-            )}
+            {setup ? <AccountPassword value={pair} onChange={setPair} floating /> : <PasswordField value={password} onChange={setPassword} />}
 
             {setup && keyPasswordsOffered && (
               <fieldset className="text-small">

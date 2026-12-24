@@ -1,12 +1,13 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { MinPasswordLength, send, type Refused } from "./access";
+import { send, type Refused } from "./access";
+import { AccountPassword, accountPasswordReady } from "./AccountPassword";
 import { FormSection } from "./FormSection";
 import { useI18n } from "./i18n";
 import type { Language } from "./i18n/core";
 import { LanguageChoice } from "./LanguageChoice";
 import { useStill } from "./motion";
 import { PageFrame } from "./PageFrame";
-import { emptyPair, pairReady, PasswordPair } from "./PasswordPair";
+import { emptyPair } from "./PasswordPair";
 import { Problem } from "./Problem";
 import type { Key } from "./i18n/en";
 import { grantTexts, overTheInstallation, roleTexts, type RoleAndGrants } from "./roles";
@@ -103,9 +104,8 @@ function PasswordSection() {
         <span>{t("account.currentPassword")}</span>
         <input className={field} type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
       </label>
-      <PasswordPair value={next} onChange={setNext} label={t("account.newPassword")} />
-      <p className={caption}>{t("access.passwordHint", { min: MinPasswordLength })}</p>
-      <button type="submit" className={primary} disabled={locked || current === "" || !pairReady(next)}>
+      <AccountPassword value={next} onChange={setNext} label={t("account.newPassword")} />
+      <button type="submit" className={primary} disabled={locked || current === "" || !accountPasswordReady(next)}>
         {t("account.change")}
       </button>
       {error && !(error.code === "access.lockedOut" && !locked) && <Problem>{explain(error)}</Problem>}

@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { AccessChoice } from "./AccessChoice";
-import { MinPasswordLength, type Refused } from "./access";
+import type { Refused } from "./access";
+import { AccountPassword, accountPasswordReady } from "./AccountPassword";
 import { useI18n } from "./i18n";
 import { Modal } from "./Modal";
-import { emptyPair, pairReady, PasswordPair } from "./PasswordPair";
+import { emptyPair } from "./PasswordPair";
 import { Problem } from "./Problem";
 import { firstOffered, type OfferedRole, type RoleAndGrants } from "./roles";
 import { ScrollBox } from "./ScrollBox";
 import { useRefusal } from "./useRefusal";
 import { accounts } from "./users";
-import { caption, field, fieldLabel, windowForm, windowFrame, windowMiddle, windowTitle } from "./ui";
+import { field, fieldLabel, windowForm, windowFrame, windowMiddle, windowTitle } from "./ui";
 import { WindowAnswers } from "./WindowAnswers";
 
 type Props = { offer: OfferedRole[]; onCreated: () => void; onClose: () => void };
@@ -24,7 +25,7 @@ export function NewPersonDialog({ offer, onCreated, onClose }: Props) {
   const [access, setAccess] = useState<RoleAndGrants>({ role: firstOffered(offer), grants: [] });
   const [error, setError] = useState<Refused | null>(null);
   const [busy, setBusy] = useState(false);
-  const ready = name !== "" && pairReady(password);
+  const ready = name !== "" && accountPasswordReady(password);
 
   async function create(event: FormEvent) {
     event.preventDefault();
@@ -57,10 +58,7 @@ export function NewPersonDialog({ offer, onCreated, onClose }: Props) {
             <span>{t("users.name")}</span>
             <input className={field} value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" data-autofocus />
           </label>
-          <div className="space-y-1.5">
-            <PasswordPair value={password} onChange={setPassword} />
-            <p className={caption}>{t("access.passwordHint", { min: MinPasswordLength })}</p>
-          </div>
+          <AccountPassword value={password} onChange={setPassword} />
           <AccessChoice offer={offer} value={access} onChange={setAccess} />
         </div>
       </ScrollBox>

@@ -46,7 +46,7 @@ describe("translate", () => {
   // becoming blank or "undefined". Risk: a message that silently loses a
   // word, hiding the missing value from whoever reads the page.
   it("leaves a gap it has no value for visible rather than blank", () => {
-    expect(translate(english, "access.passwordHint")).toContain("{min}");
+    expect(translate(english, "access.passwordTooShort")).toContain("{min}");
   });
 });
 

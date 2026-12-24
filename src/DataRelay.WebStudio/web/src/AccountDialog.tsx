@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { MinPasswordLength, type Outcome, type Refused } from "./access";
+import type { Outcome, Refused } from "./access";
 import { AccessChoice } from "./AccessChoice";
+import { AccountPassword, accountPasswordReady } from "./AccountPassword";
 import { FormSection } from "./FormSection";
 import { useI18n } from "./i18n";
 import { Modal } from "./Modal";
-import { emptyPair, pairReady, PasswordPair } from "./PasswordPair";
+import { emptyPair } from "./PasswordPair";
 import { Problem } from "./Problem";
 import type { OfferedRole, RoleAndGrants } from "./roles";
 import { ScrollBox } from "./ScrollBox";
@@ -86,12 +87,11 @@ export function AccountDialog({ account, offer, fresh, onChange, onClose }: Prop
               </FormSection>
             ) : (
               <FormSection title={t("users.passwordSection")}>
-                <PasswordPair value={password} onChange={setPassword} label={t("account.newPassword")} />
-                <p className={caption}>{t("access.passwordHint", { min: MinPasswordLength })}</p>
+                <AccountPassword value={password} onChange={setPassword} label={t("account.newPassword")} />
                 <button
                   type="button"
                   className={secondary}
-                  disabled={!pairReady(password)}
+                  disabled={!accountPasswordReady(password)}
                   onClick={() =>
                     void run(
                       () => accounts.setPassword(account.name, password.password),

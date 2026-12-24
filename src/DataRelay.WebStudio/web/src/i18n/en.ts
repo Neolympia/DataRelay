@@ -17,7 +17,7 @@ const en = {
   "access.setupIntro": "First installation: create the account with full rights. It manages users and configures the plant.",
   "access.name": "Name",
   "access.password": "Password",
-  "access.passwordHint": "At least {min} characters. A passphrase is stronger than a complex word.",
+  "access.passwordHint": "A passphrase is stronger than a complex word.",
   "access.repeatPassword": "Repeat the password",
   "access.passwordsDiffer": "The two passwords do not match.",
   "access.code": "One-time code",

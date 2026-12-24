@@ -15,7 +15,7 @@ const ja: Messages = {
   "access.setupIntro": "初回インストール：最上位の権限を持つアカウントを作成してください。このアカウントでユーザーの管理とプラントの設定を行います。",
   "access.name": "ユーザー名",
   "access.password": "パスワード",
-  "access.passwordHint": "{min}文字以上。複雑な単語よりパスフレーズのほうが安全です。",
+  "access.passwordHint": "複雑な単語よりパスフレーズのほうが安全です。",
   "access.repeatPassword": "パスワードをもう一度入力",
   "access.passwordsDiffer": "2 つのパスワードが一致しません。",
   "access.code": "ワンタイムコード",

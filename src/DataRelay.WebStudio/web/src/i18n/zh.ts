@@ -13,7 +13,7 @@ const zh: Messages = {
   "access.setupIntro": "首次安装：创建拥有全部权限的账户。该账户管理用户并配置工厂。",
   "access.name": "用户名",
   "access.password": "密码",
-  "access.passwordHint": "至少 {min} 个字符。密码短语比复杂单词更安全。",
+  "access.passwordHint": "密码短语比复杂单词更安全。",
   "access.repeatPassword": "再次输入密码",
   "access.passwordsDiffer": "两次输入的密码不一致。",
   "access.code": "一次性代码",

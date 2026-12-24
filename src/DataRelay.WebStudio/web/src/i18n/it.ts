@@ -15,7 +15,7 @@ const it: Messages = {
   "access.setupIntro": "Prima installazione: crea l'account con tutti i diritti. Gestisce gli utenti e configura l'impianto.",
   "access.name": "Nome",
   "access.password": "Password",
-  "access.passwordHint": "Almeno {min} caratteri. Una passphrase è più sicura di una parola complessa.",
+  "access.passwordHint": "Una passphrase è più sicura di una parola complessa.",
   "access.repeatPassword": "Ripeti la password",
   "access.passwordsDiffer": "Le due password non coincidono.",
   "access.code": "Codice monouso",

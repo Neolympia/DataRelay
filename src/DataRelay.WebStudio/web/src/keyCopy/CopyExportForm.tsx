@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import type { Outcome, Refused } from "../access";
 import { useI18n } from "../i18n";
 import { emptyPair, PasswordPair, pairReady } from "../PasswordPair";
@@ -48,7 +48,6 @@ export function CopyExportForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<Refused | null>(null);
   const [savedFile, setSavedFile] = useState<string | null>(null);
-  const rulesId = useId();
 
   const problems = copyPasswordProblems(pair.password, context);
   const shown = [...problems.filter((each) => !listedRules.includes(each)), ...listedRules];
@@ -80,19 +79,11 @@ export function CopyExportForm({
   return (
     <FormSection title={title} intro={hint} onSubmit={(event) => void submit(event)}>
       {before}
-      <PasswordPair value={pair} onChange={setPair} describedBy={rulesId} />
-      {/* One run of short items under the fields rather than a line each: read before typing,
-          without pushing the button off the screen. */}
-      <ul id={rulesId} className="flex flex-wrap gap-x-4 gap-y-1 text-label" aria-label={t("copyPassword.rules")}>
-        {shown.map((rule) => {
-          const met = !problems.includes(rule);
-          return (
-            <li key={rule} className={met ? "text-acid" : "text-text-muted"}>
-              {met ? "✓" : "✗"} {t(passwordRuleTexts[rule], { ...copyPasswordLimits, computer })}
-            </li>
-          );
-        })}
-      </ul>
+      <PasswordPair
+        value={pair}
+        onChange={setPair}
+        rules={shown.map((rule) => ({ text: t(passwordRuleTexts[rule], { ...copyPasswordLimits, computer }), met: !problems.includes(rule) }))}
+      />
       <button type="submit" className={primary} disabled={busy || !ready}>
         {busy ? busyLabel : title}
       </button>
