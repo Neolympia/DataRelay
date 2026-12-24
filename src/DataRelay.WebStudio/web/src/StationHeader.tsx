@@ -45,8 +45,9 @@ export function StationHeader({ tile, note, actions, intro, onBack, children }: 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <StatusDot status={tile.state} onHot={lit} />
             {tile.live && <span className={`text-label ${quiet}`}>{t("station.since", { duration: since(tile.live.since, language) })}</span>}
-            <TileBadges tile={tile} />
           </div>
+          {/* On a row of their own, or they would move at every second the time beside the status counts. */}
+          <TileBadges tile={tile} />
           {/* The file against what runs, a fact apart from how the link stands. */}
           {note}
         </div>

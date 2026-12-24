@@ -82,6 +82,8 @@ not read; each such change is listed under **Changed** with what to do.
 - In a window about half a screen wide a station's name and address ran down the
   page a letter a line, squeezed by the buttons beside them: the buttons now go
   under them.
+- On a station's page the marks of what is not applied or waits for an approval
+  moved as the seconds passed: they now have a row of their own.
 
 ## [0.1.1]
 
