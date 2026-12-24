@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { noFilter, readAudit, verifyAudit, type AuditFilter, type AuditFound } from "./audit";
 import { AuditFilters } from "./AuditFilters";
-import { AuditRow } from "./AuditRow";
+import { AuditEntries } from "./AuditEntries";
 import { readAuditCopy, type AuditCopyView } from "./auditCopy/auditCopy";
 import { useFieldPieces } from "./fieldPath";
 import { useI18n } from "./i18n";
 import { IntegrityPlate, type Check } from "./IntegrityPlate";
-import { Ledger } from "./Ledger";
 import { PageFrame } from "./PageFrame";
 import { Problem } from "./Problem";
 import { hint, secondary } from "./ui";
@@ -76,13 +75,6 @@ export function AuditView({ onCopySetUp, children }: Props) {
   };
   const altered = entries?.filter((found) => !found.intact).length ?? 0;
   const active = Object.values(filter).filter((value) => value !== "").length;
-  const heads = [
-    { label: t("audit.number"), numeric: true },
-    { label: t("audit.when") },
-    { label: t("audit.action") },
-    { label: t("audit.actor") },
-    { label: t("audit.target"), wide: true },
-  ];
 
   return (
     <PageFrame title={t("nav.audit")} intro={t("audit.intro")}>
@@ -95,12 +87,7 @@ export function AuditView({ onCopySetUp, children }: Props) {
 
       {entries !== null && (
         <div className="space-y-4">
-          <Ledger title={t("audit.entries")} count={entries.length} heads={heads}>
-            {/* A tampered log can hold the same sequence twice. */}
-            {entries.map((found, index) => (
-              <AuditRow key={`${found.entry.sequence}:${index}`} found={found} pieces={pieces} />
-            ))}
-          </Ledger>
+          <AuditEntries entries={entries} pieces={pieces} />
           {entries.length === 0 && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <p className={hint}>{t("audit.none")}</p>

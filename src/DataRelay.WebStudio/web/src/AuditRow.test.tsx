@@ -1,11 +1,15 @@
-import { fireEvent, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { AuditFound } from "./audit";
 import { AuditRow } from "./AuditRow";
 import { noFieldPieces } from "./fieldPath";
 import { show } from "./testing";
 
-function found(intact: boolean): AuditFound {
+type Changes = AuditFound["entry"]["changes"];
+
+const roleChange: Changes = [{ field: "Role", before: '"Observer"', after: '"Integrator"' }];
+
+function found(intact: boolean, changes: Changes = roleChange): AuditFound {
   return {
     intact,
     entry: {
@@ -15,7 +19,7 @@ function found(intact: boolean): AuditFound {
       actor: { name: "Founder", via: "session", address: "10.0.0.7" },
       target: "Mario",
       reason: null,
-      changes: [{ field: "Role", before: '"Observer"', after: '"Integrator"' }],
+      changes,
       detail: null,
       refers: null,
     },
@@ -24,20 +28,18 @@ function found(intact: boolean): AuditFound {
 
 function row(entry: AuditFound) {
   show(
-    <table>
-      <tbody>
-        <AuditRow found={entry} pieces={noFieldPieces} />
-      </tbody>
-    </table>,
+    <ol>
+      <AuditRow found={entry} pieces={noFieldPieces} />
+    </ol>,
   );
 }
 
 describe("AuditRow", () => {
   // Rule: an entry's row is opened by a button named after its action alone, which says
   // whether it is open; opened, it shows under the row what the row leaves out (the
-  // address it came from, each value before and after), and closes again the same way.
-  // Risk: an entry's changes that nobody can reach from the keyboard or a screen reader,
-  // or a button named by its sign and found by nobody.
+  // address it came from), and closes again the same way. Risk: facts of an entry that
+  // nobody can reach from the keyboard or a screen reader, or a button named by its sign
+  // and found by nobody.
   it("opens the entry's detail under its row", () => {
     row(found(true));
     const open = screen.getByRole("button", { name: "Roles changed" });
@@ -46,12 +48,52 @@ describe("AuditRow", () => {
 
     fireEvent.click(open);
     expect(open.getAttribute("aria-expanded")).toBe("true");
-    const detail = screen.getByText(/10\.0\.0\.7/).closest("tr")!;
-    within(detail).getByText("Observer");
-    within(detail).getByText("Integrator");
+    screen.getByText(/10\.0\.0\.7/);
 
     fireEvent.click(open);
     expect(screen.queryByText(/10\.0\.0\.7/)).toBeNull();
+  });
+
+  // Rule: a closed row already shows what changed, the value taken out and the one put in
+  // marked as such in the page's structure, and a screen reader hears each whole after the
+  // word Before or After. Risk: a change nobody notices because it takes a click to see, or
+  // an old value told from the new one by its colour alone.
+  it("shows each change without opening the entry", () => {
+    row(found(true));
+    expect(screen.getByText("Observer").tagName).toBe("DEL");
+    expect(screen.getByText("Integrator").tagName).toBe("INS");
+    screen.getByText("Before Observer After Integrator");
+  });
+
+  // Rule: a value of many lines is counted in the closed row, by the lines that went out and
+  // came in, and is read whole under it once opened. Risk: a transaction added to a station
+  // that buries every other entry, or one the auditor is told of and cannot read.
+  it("counts a long value and shows it whole once opened", () => {
+    row(found(true, [{ field: "Something", before: '{"a":1,"b":1}', after: '{"a":2,"b":1,"c":1}' }]));
+    screen.getByText("−2 lines");
+    screen.getByText("+3 lines");
+    expect(screen.queryByText(/"c": 1/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Roles changed" }));
+    screen.getByText(/"c": 1/);
+  });
+
+  // Rule: a closed row lists the first changes of an entry and says how many more there are,
+  // and opened lists them all; it never says one more, whose line it lists instead. Risk: a
+  // station's first save that fills the screen, or changes left out without a word.
+  it("says how many changes a closed row leaves out", () => {
+    const numbered = (count: number): Changes => Array.from({ length: count }, (_, at) => ({ field: `Field${at}`, before: null, after: String(at) }));
+    row(found(true, numbered(9)));
+    screen.getByText("3 more changes");
+    expect(screen.queryByText("Field8")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Roles changed" }));
+    screen.getByText("Field8");
+    expect(screen.queryByText(/more change/)).toBeNull();
+
+    cleanup();
+    row(found(true, numbered(7)));
+    screen.getByText("Field6");
+    expect(screen.queryByText(/more change/)).toBeNull();
   });
 
   // Rule: an entry whose text no longer matches its hash says so in words in its own

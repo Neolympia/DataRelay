@@ -32,6 +32,66 @@ export function lineDiff(before: string[], after: string[]): { before: Line[]; a
   };
 }
 
+// One line of a change told in one column: taken out, put in, or on both sides.
+export type UnifiedLine = { text: string; side: "removed" | "added" | "same" };
+
+// Two values in one column, line by line: where they part, what was taken out comes before
+// what was put in its place.
+export function unifiedLines(before: string[], after: string[]): UnifiedLine[] {
+  const sides = lineDiff(before, after);
+  const lines: UnifiedLine[] = [];
+  let next = 0;
+  const putIn = () => {
+    for (; next < sides.after.length && sides.after[next].changed; next++) {
+      lines.push({ text: sides.after[next].text, side: "added" });
+    }
+  };
+  for (const { text, changed } of sides.before) {
+    if (changed) {
+      lines.push({ text, side: "removed" });
+    } else {
+      putIn();
+      lines.push({ text, side: "same" });
+      next++;
+    }
+  }
+  putIn();
+  return lines;
+}
+
+// A value of one line that changed: what was taken out and what was put in, between the
+// start and the end that both sides share.
+export type InlineDiff = { start: string; removed: string; added: string; end: string };
+
+const numeric = /^"?-?[\d.]+"?$/;
+
+// The shared part is told apart only where it is at least half of the longer side: two words
+// with a few letters in common are two words. A number changes whole, since 1500 that
+// becomes 1600 is not a 5 that becomes a 6.
+export function inlineDiff(before: string, after: string): InlineDiff {
+  // Whole characters, so none written as two code units is ever cut in half.
+  const was = Array.from(before);
+  const is = Array.from(after);
+  const shorter = Math.min(was.length, is.length);
+  let start = 0;
+  while (start < shorter && was[start] === is[start]) {
+    start++;
+  }
+  let end = 0;
+  while (end < shorter - start && was[was.length - 1 - end] === is[is.length - 1 - end]) {
+    end++;
+  }
+  if (2 * (start + end) < Math.max(was.length, is.length) || (numeric.test(before) && numeric.test(after))) {
+    return { start: "", removed: before, added: after, end: "" };
+  }
+  return {
+    start: was.slice(0, start).join(""),
+    removed: was.slice(start, was.length - end).join(""),
+    added: is.slice(start, is.length - end).join(""),
+    end: was.slice(was.length - end).join(""),
+  };
+}
+
 // A value that is an object or a list, indented a key to a line, so it breaks between
 // keys rather than in the middle of a word; a single value stays as it came.
 export function indented(json: string): string | null {

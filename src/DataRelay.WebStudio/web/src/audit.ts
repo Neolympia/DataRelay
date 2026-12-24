@@ -107,19 +107,27 @@ export const auditActionTexts: Record<AuditAction, Key> = {
   DeviceSearchStarted: "audit.action.DeviceSearchStarted",
 };
 
+// What fills the log without changing anything, so its rows are quieter than the others.
+export const quietActions: ReadonlySet<AuditAction> = new Set(["SignedIn", "SignedOut"]);
+
+// What the log records of something refused or gone wrong.
+export const failureActions: ReadonlySet<AuditAction> = new Set(["WrongPassword", "LockedOut", "ChangeFailed", "AuditCopyInterrupted", "AuditCopyLogShorter"]);
+
 // An entry as the server hands it to the auditor (AuditFound): intact is
 // whether its text is still the one its hash was taken over.
 type AuditEntry = {
   sequence: number;
   time: string;
   action: AuditAction;
-  actor: { name: string | null; via: string; address: string | null };
+  actor: AuditActor;
   target: string | null;
   reason: string | null;
   changes: AuditChange[] | null;
   detail: string | null;
   refers: number | null;
 };
+
+type AuditActor = { name: string | null; via: string; address: string | null };
 
 type AuditChange = { field: string; before: string | null; after: string | null };
 
@@ -218,6 +226,16 @@ export function viaText(t: Translate, via: string): string {
   return t(plainViaTexts[plainVias.find((each) => each === via) ?? "none"]);
 }
 
+// Who acted, as an entry's row says it: a person signed in by name alone. Any other way in
+// is said beside the name, so a key, an AI through MCP or a name nobody proved is told
+// apart without opening the entry.
+export function actorText(t: Translate, actor: AuditActor): string {
+  if (actor.name === null) {
+    return viaText(t, actor.via);
+  }
+  return actor.via === "session" || actor.via === "password" ? actor.name : `${actor.name} · ${viaText(t, actor.via)}`;
+}
+
 // The file a problem was found in, by its name: the folder is the server's,
 // and means nothing in a browser.
 export function fileName(path: string): string {
@@ -263,10 +281,10 @@ export function changeField(t: Translate, action: AuditAction, field: string, pi
 
 // A value before or after a change in the reader's words. A role and a key's
 // label are written as a JSON string, grants as a JSON list; anything else is shown
-// as the log holds it, since the log is the evidence.
-export function changeValue(t: Translate, field: string, value: string | null, join: (items: string[]) => string): string {
+// as the log holds it, since the log is the evidence. Null is no value, or no grant.
+export function changeValue(t: Translate, field: string, value: string | null, join: (items: string[]) => string): string | null {
   if (value === null) {
-    return "—";
+    return null;
   }
   try {
     const parsed: unknown = JSON.parse(value);
@@ -274,7 +292,7 @@ export function changeValue(t: Translate, field: string, value: string | null, j
       return t(roleTexts[parsed].name);
     }
     if (field === "Grants" && Array.isArray(parsed)) {
-      return parsed.length === 0 ? "—" : join(parsed.map((grant) => (isGrant(grant) ? t(grantTexts[grant].name) : String(grant))));
+      return parsed.length === 0 ? null : join(parsed.map((grant) => (isGrant(grant) ? t(grantTexts[grant].name) : String(grant))));
     }
     if (field.startsWith("Keys[") && typeof parsed === "string") {
       return parsed;

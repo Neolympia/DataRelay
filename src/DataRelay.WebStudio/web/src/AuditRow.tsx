@@ -1,154 +1,144 @@
 import { useId, useState } from "react";
-import { auditActionTexts, changeField, changeValue, viaText, type AuditFound } from "./audit";
+import { actorText, auditActionTexts, changeField, changeValue, failureActions, quietActions, viaText, type AuditFound } from "./audit";
+import { ChangeInLines, ChangeInRow, isLong, type ShownChange } from "./AuditChange";
 import type { FieldPieces } from "./fieldPath";
 import { countdown, list } from "./format";
 import { useI18n } from "./i18n";
-import { ledgerCell, ledgerNumber, ledgerRow } from "./Ledger";
 import { OpenSign } from "./OpenSign";
-import { ScrollBox } from "./ScrollBox";
 import { StatusMark } from "./StatusMark";
-import { caption, facts } from "./ui";
+import { facts } from "./ui";
 
 type Props = { found: AuditFound; pieces: FieldPieces };
 
-// The columns of the audit's ledger, which the detail spans whole.
-const auditColumns = 5;
+// The most changes a closed row lists, since a station saved for the first time changes
+// dozens. One more than these is listed too: the line that counts it is as tall as it is.
+const changesInRow = 6;
 
-// One entry in the audit's ledger: its number, when, what, who and on what, so entries
-// compare down a column. Its action is the button, stretched over the row, that opens
-// everything else it records under it; several stay open, so two changes can be read
-// side by side. An entry whose text no longer matches its hash carries a diamond, a pink
-// rule and the sentence that says so, never colour alone.
+// One entry of the audit log: when, what on what and why, who and its number, then what
+// changed, readable without opening anything. Its action is the button, stretched over the
+// row, that opens the rest under it; several stay open, so two entries can be read together.
+// A sign-in is quieter than a change, since there are many more of them. An entry whose text
+// no longer matches its hash carries a diamond, a pink rule and the sentence that says so,
+// never colour alone.
 export function AuditRow({ found, pieces }: Props) {
   const { language, t } = useI18n();
   const [open, setOpen] = useState(false);
-  const detail = useId();
+  const detailId = useId();
   const { entry, intact } = found;
-  const when = new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "medium" }).format(new Date(entry.time));
-  const rule = intact ? "" : "border-l-2 border-l-hot";
+  const quiet = quietActions.has(entry.action);
+  const time = new Intl.DateTimeFormat(language, { timeStyle: "medium" }).format(new Date(entry.time));
+  const value = (field: string, side: string | null) => changeValue(t, field, side, (items) => list(items, language));
+  const changes = (entry.changes ?? []).map(({ field, before, after }): ShownChange => ({
+    field,
+    name: changeField(t, entry.action, field, pieces),
+    before: value(field, before),
+    after: value(field, after),
+  }));
+  const listed = open || changes.length === changesInRow + 1 ? changes : changes.slice(0, changesInRow);
+  const tone = failureActions.has(entry.action) ? "text-hot" : quiet ? "text-text-muted" : "text-text";
 
   return (
-    <>
-      <tr className={`${ledgerRow} xl:align-middle ${intact ? "" : "max-xl:border-l-2 max-xl:border-l-hot max-xl:pl-3"}`}>
-        <td className={`${ledgerNumber} max-xl:order-2 ${intact ? "" : "xl:border-l-2 xl:border-l-hot"}`}>
-          <span className="inline-flex items-center gap-2">
-            {!intact && <StatusMark shape="diamond" className="text-hot" />}
-            <span className="max-xl:hidden">{entry.sequence}</span>
-            <span className="xl:hidden">{t("audit.sequence", { sequence: entry.sequence })}</span>
-          </span>
-        </td>
-        <td className={`${ledgerCell} whitespace-nowrap font-mono text-label text-text-muted max-xl:order-3`}>{when}</td>
-        <td className={`${ledgerCell} max-xl:order-1 max-xl:basis-full xl:min-w-56`}>
-          <h4 className="text-row font-semibold text-text">
-            <button
-              type="button"
-              aria-expanded={open}
-              aria-controls={open ? detail : undefined}
-              onClick={() => setOpen(!open)}
-              className="inline-flex min-h-8 items-center gap-3 text-left after:absolute after:inset-0 after:content-[''] finger:min-h-11"
-            >
-              {t(auditActionTexts[entry.action])}
-              <OpenSign open={open} />
-            </button>
-          </h4>
+    <li className={`border-b border-line ${intact ? "" : "border-l-2 border-l-hot"}`}>
+      <div
+        className={`relative grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 px-1 transition-colors hover:bg-plate finger:min-h-11 sm:grid-cols-[6rem_minmax(0,1fr)_auto] ${intact ? "" : "pl-3"} ${quiet ? "py-1.5" : "py-2.5"}`}
+      >
+        <time dateTime={entry.time} className={`font-mono text-label ${quiet ? "text-text-dim" : "text-text-muted"}`}>
+          {time}
+        </time>
+        <div className="space-y-1 max-sm:order-last max-sm:col-span-2">
+          <div className="flex flex-wrap items-baseline gap-x-2.5">
+            <h5 className={`text-row ${quiet ? "" : "font-semibold"} ${tone}`}>
+              <button
+                type="button"
+                aria-expanded={open}
+                aria-controls={open ? detailId : undefined}
+                onClick={() => setOpen(!open)}
+                className="text-left after:absolute after:inset-0 after:content-['']"
+              >
+                {!intact && <StatusMark shape="diamond" className="mr-2 inline text-hot" />}
+                {t(auditActionTexts[entry.action])}
+              </button>
+            </h5>
+            {entry.target !== null && (
+              <span className={`font-mono text-label [overflow-wrap:anywhere] ${quiet ? "text-text-muted" : "text-acid"}`}>{entry.target}</span>
+            )}
+            {entry.reason !== null && <span className="line-clamp-2 text-small text-text-muted [overflow-wrap:anywhere]">{entry.reason}</span>}
+          </div>
           {!intact && <p className="text-small font-medium text-hot">{t("audit.altered")}</p>}
-          {entry.reason !== null && <p className="line-clamp-1 text-small text-text-muted [overflow-wrap:anywhere]">{entry.reason}</p>}
-        </td>
-        <td className={`${ledgerCell} text-small text-text max-xl:order-4 xl:whitespace-nowrap`}>
-          {entry.actor.name ?? "—"} · {viaText(t, entry.actor.via)}
-        </td>
-        <td className={`${ledgerCell} break-all font-mono text-label text-text-muted max-xl:order-5 ${entry.target === null ? "max-xl:hidden" : ""}`}>
-          {entry.target ?? <span className="text-text-dim">—</span>}
-        </td>
-      </tr>
+          {listed.length > 0 && (
+            <ul className="space-y-1">
+              {listed.map((change) => (
+                <ChangeInRow key={change.field} change={change} />
+              ))}
+            </ul>
+          )}
+          {listed.length < changes.length && (
+            <p className="font-mono text-label text-text-muted">{t("audit.moreChanges", { count: changes.length - listed.length })}</p>
+          )}
+        </div>
+        <p className="flex items-center justify-end gap-3 text-right font-mono text-label text-text-dim">
+          <span className="[overflow-wrap:anywhere] sm:max-w-64">
+            {actorText(t, entry.actor)} · {t("audit.sequence", { sequence: entry.sequence })}
+          </span>
+          <OpenSign open={open} />
+        </p>
+      </div>
       {open && (
-        <tr id={detail} className={`border-b border-line bg-plate max-xl:block ${rule}`}>
-          <td colSpan={auditColumns} className="px-3 py-4 max-xl:block">
-            <EntryDetail found={found} pieces={pieces} />
-          </td>
-        </tr>
+        <div id={detailId} className="space-y-4 bg-plate px-3 py-4 sm:pl-[7.25rem]">
+          <EntryFacts found={found} />
+          {changes.some(isLong) && (
+            <ul className="space-y-4">
+              {changes.filter(isLong).map((change) => (
+                <ChangeInLines key={change.field} change={change} />
+              ))}
+            </ul>
+          )}
+        </div>
       )}
-    </>
+    </li>
   );
 }
 
-// Everything the entry records: who and from where, on what, why, and each value before
-// and after.
-function EntryDetail({ found, pieces }: Props) {
+// Everything the entry records beside its changes: who and from where, on what and why.
+function EntryFacts({ found: { entry } }: { found: AuditFound }) {
   const { language, t } = useI18n();
-  const { entry } = found;
-  const join = (items: string[]) => list(items, language);
   const detail =
     entry.action === "LockedOut" && entry.detail !== null && /^\d+$/.test(entry.detail)
       ? t("audit.lockedFor", { duration: countdown(Number(entry.detail) * 1000, language) })
       : entry.detail;
 
   return (
-    <div className="space-y-4">
-      {/* A reason or a detail breaks anywhere, so a long hash in it never widens the page. */}
-      <dl className={facts}>
-        <dt className="text-text-dim">{t("audit.actor")}</dt>
-        <dd className="break-all text-text">
-          {entry.actor.name ?? "—"} · {viaText(t, entry.actor.via)}
-          {entry.actor.address !== null && ` · ${entry.actor.address}`}
-        </dd>
-        {entry.target !== null && (
-          <>
-            <dt className="text-text-dim">{t("audit.target")}</dt>
-            <dd className="break-all text-text">{entry.target}</dd>
-          </>
-        )}
-        {entry.reason !== null && (
-          <>
-            <dt className="text-text-dim">{t("audit.reason")}</dt>
-            <dd className="wrap-anywhere text-text">{entry.reason}</dd>
-          </>
-        )}
-        {detail !== null && (
-          <>
-            <dt className="text-text-dim">{t("audit.detail")}</dt>
-            <dd className="wrap-anywhere text-text">{detail}</dd>
-          </>
-        )}
-        {entry.refers !== null && (
-          <>
-            <dt className="text-text-dim">{t("audit.refers")}</dt>
-            <dd className="text-text">{t("audit.sequence", { sequence: entry.refers })}</dd>
-          </>
-        )}
-      </dl>
-
-      {entry.changes !== null && entry.changes.length > 0 && (
-        <div className="space-y-3">
-          <p className={`${caption} uppercase`}>{t("audit.changes", { count: entry.changes.length })}</p>
-          <ul className="space-y-4">
-            {entry.changes.map((change) => (
-              <li key={change.field} className="space-y-1.5">
-                <p className="text-small font-medium text-text" title={change.field}>
-                  {changeField(t, entry.action, change.field, pieces)}
-                </p>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  <ChangeSide label={t("audit.before")} text={changeValue(t, change.field, change.before, join)} after={false} />
-                  <ChangeSide label={t("audit.after")} text={changeValue(t, change.field, change.after, join)} after />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
+    // A reason or a detail breaks anywhere, so a long hash in it never widens the page.
+    <dl className={facts}>
+      <dt className="text-text-dim">{t("audit.actor")}</dt>
+      <dd className="break-all text-text">
+        {entry.actor.name ?? "—"} · {viaText(t, entry.actor.via)}
+        {entry.actor.address !== null && ` · ${entry.actor.address}`}
+      </dd>
+      {entry.target !== null && (
+        <>
+          <dt className="text-text-dim">{t("audit.target")}</dt>
+          <dd className="break-all text-text">{entry.target}</dd>
+        </>
       )}
-    </div>
-  );
-}
-
-// A whole station added or deleted is one value of many lines: it scrolls in its own
-// box rather than stretching the page, the value before quieter than the one after.
-function ChangeSide({ label, text, after }: { label: string; text: string; after: boolean }) {
-  return (
-    <div className="min-w-0 space-y-0.5">
-      <span className={caption}>{label}</span>
-      <ScrollBox className="max-h-64 border border-line bg-ground px-3 py-2">
-        <pre className={`whitespace-pre-wrap break-all font-mono text-label ${after ? "text-text" : "text-text-muted"}`}>{text}</pre>
-      </ScrollBox>
-    </div>
+      {entry.reason !== null && (
+        <>
+          <dt className="text-text-dim">{t("audit.reason")}</dt>
+          <dd className="wrap-anywhere text-text">{entry.reason}</dd>
+        </>
+      )}
+      {detail !== null && (
+        <>
+          <dt className="text-text-dim">{t("audit.detail")}</dt>
+          <dd className="wrap-anywhere text-text">{detail}</dd>
+        </>
+      )}
+      {entry.refers !== null && (
+        <>
+          <dt className="text-text-dim">{t("audit.refers")}</dt>
+          <dd className="text-text">{t("audit.sequence", { sequence: entry.refers })}</dd>
+        </>
+      )}
+    </dl>
   );
 }

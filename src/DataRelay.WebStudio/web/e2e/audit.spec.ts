@@ -2,8 +2,8 @@ import type { Page, TestInfo } from "@playwright/test";
 import { alterNewestAuditEntry } from "./installation.mjs";
 import { expect, founder, signIn, signInAsNew, studioHeader, test, text, personMenu, fromPersonMenu, openAudit } from "./studio";
 
-// The audit's entries: the rows of its ledger that carry an action, not the head.
-const entries = (page: Page) => page.getByRole("row").filter({ has: page.getByRole("heading") });
+// The audit's entries: the items of its days that carry an action, not the changes in them.
+const entries = (page: Page) => page.getByRole("listitem").filter({ has: page.getByRole("heading") });
 
 const password = "an auditor's password long enough";
 
@@ -38,7 +38,7 @@ test("the auditor reads the log, checked, and narrows it", async ({ page }, test
 
   const newest = entries(page).first();
   await expect(newest.getByRole("heading", { name: text("audit.action.SignedIn") })).toBeVisible();
-  await expect(newest.getByText(`${auditor} · ${text("audit.via.password")}`, { exact: false })).toBeVisible();
+  await expect(newest.getByText(`${auditor} · `, { exact: false })).toBeVisible();
 
   await page.getByRole("combobox", { name: text("audit.action") }).selectOption("AccountCreated");
   await page.getByLabel(text("audit.actor")).fill(founder.name);

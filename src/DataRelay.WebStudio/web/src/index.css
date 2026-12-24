@@ -126,7 +126,8 @@
   --color-cyan: #27e3ff;
   /* The code editor's strings: cyan, pale enough to read as text. */
   --color-cyan-pale: #8cf0ff;
-  /* Failure owns this colour: nothing else on any page may use it as a field. */
+  /* Failure owns this colour: nothing else on any page may use it as a field, but what a
+     change took out in the audit log, always struck through or signed with a minus. */
   --color-hot: #ff2b5e;
   --color-hot-raised: #ff5a82;
   /* What still works with less than it should: text and outline, never a field. */

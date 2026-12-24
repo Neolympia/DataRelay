@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditQuery, changeField, changeValue, fileName, noFilter, viaText } from "./audit";
+import { actorText, auditQuery, changeField, changeValue, fileName, noFilter, viaText } from "./audit";
 import { noFieldPieces } from "./fieldPath";
 import { english, translate } from "./i18n/core";
 import type { Key } from "./i18n/en";
@@ -95,19 +95,36 @@ describe("changeField", () => {
 });
 
 describe("changeValue", () => {
-  // Rule: a role and grants read as their names in the reader's language, no
-  // grant as a dash, a key's label without its JSON quotes, nothing as a
-  // dash, and every other value exactly as the log holds it, JSON or not.
+  // Rule: a role and grants read as their names in the reader's language, a
+  // key's label without its JSON quotes, no grant and nothing as no value, and
+  // every other value exactly as the log holds it, JSON or not.
   // Tried with a role, a list of grants, an empty one, a label, null, a
   // station's JSON value and plain text. Risk: evidence rewritten on its way
   // to the auditor, or roles shown as raw JSON.
   it("shows a value before or after a change", () => {
     expect(changeValue(inEnglish, "Role", '"Maintainer"', join)).toBe("Maintenance technician");
     expect(changeValue(inEnglish, "Grants", '["TakeSnapshots","TranslateLogs"]', join)).toBe("Take snapshots + Translate logs");
-    expect(changeValue(inEnglish, "Grants", "[]", join)).toBe("—");
+    expect(changeValue(inEnglish, "Grants", "[]", join)).toBeNull();
     expect(changeValue(inEnglish, "Keys[a1b2]", '"Line 1 MES"', join)).toBe("Line 1 MES");
-    expect(changeValue(inEnglish, "Role", null, join)).toBe("—");
+    expect(changeValue(inEnglish, "Role", null, join)).toBeNull();
     expect(changeValue(inEnglish, "Name", '"Press 4"', join)).toBe('"Press 4"');
     expect(changeValue(inEnglish, "Name", "plain text", join)).toBe("plain text");
+  });
+});
+
+describe("actorText", () => {
+  // Rule: an entry's row names a person signed in by name alone, and says beside the name
+  // any other way in: a service's key, the same key through MCP, no proof at all; with
+  // nobody named it says the way in alone. Risk: an AI's change, or a name typed at the
+  // sign-in and never proved, read as that person's own act by whoever does not open the
+  // entry.
+  it("says how whoever acted got in, unless they signed in", () => {
+    const by = (name: string | null, via: string) => actorText(inEnglish, { name, via, address: null });
+    expect(by("Mario", "session")).toBe("Mario");
+    expect(by("Mario", "password")).toBe("Mario");
+    expect(by("Mario", "none")).toBe(`Mario · ${inEnglish("audit.via.none")}`);
+    expect(by("line-mes", "key:a1b2")).toBe(`line-mes · ${inEnglish("audit.via.key", { id: "a1b2" })}`);
+    expect(by("assistant", "mcp:a1b2")).toBe(`assistant · ${inEnglish("audit.via.mcp", { id: "a1b2" })}`);
+    expect(by(null, "dataRelay")).toBe(inEnglish("audit.via.dataRelay"));
   });
 });
