@@ -35,8 +35,10 @@ export default defineConfig({
           setupFiles: ["src/componentSetup.ts"],
           // Typing goes through every key's events in the simulated DOM: a
           // test that takes 2 s alone passed 5 s while the whole check ran
-          // beside it, and failed for no fault of the page.
-          testTimeout: 15_000,
+          // beside it, and one of half a second passed 15 s on CI's Windows
+          // computer, and failed for no fault of the page. A test that never
+          // ends still fails.
+          testTimeout: 60_000,
         },
       },
     ],
