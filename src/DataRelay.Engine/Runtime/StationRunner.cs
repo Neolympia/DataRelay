@@ -443,8 +443,16 @@ internal sealed partial class StationRunner : IDisposable
         }
     }
 
+    // A session already over arms nothing more: one whose certificate is no
+    // longer trusted still answers, and would start runs for a PLC just
+    // refused.
     private async Task ArmAsync(Serving serving, TransactionProgram transaction)
     {
+        if (serving.Session.SessionLost is { IsCompleted: true } lost)
+        {
+            throw new TransactionException(new TransactionError(ErrorCode.PlcWatchFailed, await lost));
+        }
+
         var runner = new ProgramRunner(transaction, serving.Session, serving.Context, _station.Timeouts.Write);
         runner.Faulted += (_, error) =>
         {

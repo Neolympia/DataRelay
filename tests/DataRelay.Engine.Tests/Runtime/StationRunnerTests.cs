@@ -289,6 +289,23 @@ public sealed class StationRunnerTests : IDisposable
         await StopAsync(run);
     }
 
+    // A session that is over before its transactions are armed arms none of
+    // them, though it still answers, and the station says why. Risk: a PLC
+    // whose trust was taken away while the station was connecting starting
+    // one more run.
+    [Fact]
+    public async Task Run_SessionOverBeforeArming_WatchesNothing()
+    {
+        _plcs.LostAtOnce = 1;
+
+        Task run = Start(TestTransaction.Create(), TimeSpan.FromMinutes(1));
+
+        await Eventually.TrueAsync(() => _state.Snapshot().Stations.Single() is
+        { Status: StationStatus.Waiting, LastConnectionError: FakePlcSessionFactory.LostReason });
+        Assert.Throws<InvalidOperationException>(() => _plcs.Sessions[0].OverclockOf("Line/Trigger"));
+        await StopAsync(run);
+    }
+
     // What the session warns of reaches the station's status, and only from
     // the session the station serves: after a reconnection the station starts
     // from no warning and the old session can no longer add one. Risk: a

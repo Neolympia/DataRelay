@@ -29,6 +29,12 @@ public sealed class FakePlcSessionFactory : IPlcSessionFactory
     // not a TransactionException, as a bug would.
     public int WatchCrashes { get; set; }
 
+    // The first sessions handed out are already over, for this reason, and
+    // answer all the same, as one whose PLC is no longer trusted does.
+    public int LostAtOnce { get; set; }
+
+    public const string LostReason = "The PLC's certificate is no longer trusted.";
+
     // The most sessions ever open at once, counted as each new one connects.
     // Two stations of the same name must never overlap, so a replacement
     // leaves this at one.
@@ -70,6 +76,11 @@ public sealed class FakePlcSessionFactory : IPlcSessionFactory
                 WatchFailure = _sessions.Count < WatchFailures ? new TransactionError(ErrorCode.PlcReadFailed, "No such tag.") : null,
                 WatchCrash = _sessions.Count < WatchCrashes ? new InvalidOperationException("Nobody translated this one.") : null
             };
+            if (_sessions.Count < LostAtOnce)
+            {
+                session.DropConnection(LostReason);
+            }
+
             _sessions.Add(session);
             MostOpenAtOnce = Math.Max(MostOpenAtOnce, _sessions.Count(open => !open.IsDisposed));
             Connected.Release();
