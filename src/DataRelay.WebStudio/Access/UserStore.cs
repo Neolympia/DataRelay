@@ -169,7 +169,9 @@ public sealed class UserStore : IDisposable
     }
 
     // The service account a presented key belongs to, and the key's id, if
-    // the key is real.
+    // the key is real. A person's account answers to none, whatever the file
+    // of the accounts holds: no page would show the key, and no change of
+    // password would end it.
     public (UserAccount User, string KeyId)? Authenticate(string key)
     {
         if (!ApiKey.TryParse(key, out string id, out string secret))
@@ -177,7 +179,7 @@ public sealed class UserStore : IDisposable
             return null;
         }
 
-        foreach (UserAccount user in All)
+        foreach (UserAccount user in All.Where(user => user.IsService))
         {
             if (user.Keys?.FirstOrDefault(candidate => candidate.Id == id) is { } found)
             {

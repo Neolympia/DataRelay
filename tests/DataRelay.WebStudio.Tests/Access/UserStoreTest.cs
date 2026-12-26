@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json.Nodes;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Audit;
@@ -716,6 +717,30 @@ public sealed class UserStoreTest : IDisposable
         Assert.Equal([one.Id], users.Find("Mes")!.Keys!.Select(key => key.Id));
         AuditEntry revoked = (await _audit.FindAsync(new AuditQuery(), Ct)).First(entry => entry.Action == AuditAction.KeyRevoked);
         Assert.Equal(new AuditChange($"Keys[{two.Id}]", "\"line two\"", null), Assert.Single(revoked.Changes!));
+    }
+
+    // A key opens a service's account alone: the same key in a person's
+    // account, as a file altered before it is restored may hold it, opens
+    // nothing. Risk: a way in that no page shows and no new password closes.
+    [Fact]
+    public async Task AKeyInAPersonsAccount_OpensNothing()
+    {
+        Folder.Write(UserStore.FileName, Encoding.UTF8.GetBytes("""{"schemaVersion":1,"users":[{"name":"Admin","role":"Owner","grants":[],"passwordHash":"x","stamp":"s"}]}"""));
+        string key;
+        using (UserStore users = await UserStore.OpenAsync(Folder, _audit, CheapHashing.Iterations, Ct))
+        {
+            await users.AddServiceAsync("Mes", Role.Observer, [], By, Ct);
+            (key, _) = await users.CreateKeyAsync("Mes", "line one", By, Ct);
+            Assert.NotNull(users.Authenticate(key));
+        }
+
+        JsonNode file = JsonNode.Parse(Folder.Open(UserStore.FileName).Value!)!;
+        file["users"]![1]!["passwordHash"] = "x";
+        Folder.Write(UserStore.FileName, Encoding.UTF8.GetBytes(file.ToJsonString()));
+
+        using UserStore restored = await UserStore.OpenAsync(Folder, _audit, CheapHashing.Iterations, Ct);
+        Assert.False(restored.Find("Mes")!.IsService);
+        Assert.Null(restored.Authenticate(key));
     }
 
     public void Dispose()
