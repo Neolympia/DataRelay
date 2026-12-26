@@ -89,6 +89,32 @@ not read; each such change is listed under **Changed** with what to do.
 - A browser took a page in another language for an English one, and offered to
   translate it.
 
+### Security
+
+- A page left open on the stations, the PLCs, the certificates, the search or
+  the audit log's copy signs its person out after half an hour, as the others
+  do: what a page asks on its own no longer keeps the session.
+- An administrator that a restored snapshot removes, demotes or gives another
+  password can no longer unlock the data key at a restart.
+- A PLC whose certificate stops being trusted while its station connects
+  starts no more runs, and one that stops answering no longer holds up the
+  changes to the stations.
+- An authority's certificate is taken for the issuer of a PLC's only when its
+  key signed it, and an authority alone is no longer listed as a PLC.
+- Behind a trusted proxy, a request counts as this computer's only when every
+  address it came through is.
+- Characters that are not seen, or that act on a terminal, are shown as codes
+  in the commands, the logs and the comparison of two texts of a station.
+- On Linux the files DataRelay makes are readable by its account alone,
+  whatever the umask it is started with.
+- `scripts/uninstall-service.ps1` never follows a link when deleting the data,
+  and the copy it keeps is closed to the computer's other accounts. The guides
+  say how to close a data folder made on another drive.
+- Restoring a snapshot at the first start through the API takes the one-time
+  code in the `X-DataRelay-Setup-Code` header, no longer in the body.
+- Long texts, large files, slow readers and many sign-ins at once can no
+  longer stop DataRelay's page or take its memory.
+
 ## [0.1.1]
 
 ### Fixed
