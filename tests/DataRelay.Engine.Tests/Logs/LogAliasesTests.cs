@@ -219,6 +219,51 @@ public sealed partial class LogAliasesTests : IDisposable
         Assert.Contains("(CN=PLC-1/OPCUA-1-3, DC=plc1.plant.local)", aliases.Tell(hidden).Text, StringComparison.Ordinal);
     }
 
+    // A distinguished name followed by a comma and more words is hidden as any
+    // other, and one of any length and any number of attributes takes a time
+    // that follows its length. Tried with a name before ", then", and with
+    // 40,000 attributes of which none is a common name, ending in a comma.
+    // Risk: a name left readable for the word after it, and a certificate
+    // made up by whatever answers at a PLC's address holding every log line,
+    // since a text whose hiding takes too long is withheld whole.
+    [Fact]
+    public void ADistinguishedName_IsHiddenBeforeAComma_AndInATimeThatFollowsItsLength()
+    {
+        LogAliases aliases = Begun("plant");
+        string made = string.Concat(Enumerable.Repeat("O=a,", 40_000));
+
+        Assert.Equal($"refused {aliases.AliasOf("CN=Press4")}, then closed", aliases.Hide("refused CN=Press4, then closed"));
+        Assert.Equal(made, aliases.Hide(made));
+    }
+
+    // Certificates' names are remembered up to LogAliases.MostCertificateNames
+    // and none longer than LogAliases.LongestCertificateName: past either, a
+    // name is still hidden but no longer told back, while a name of the plant
+    // is still remembered; and an address counts towards its own limit in any
+    // spelling. Risk: whatever answers at a PLC's address, with a new
+    // certificate at each try, growing the dictionary, every write of it and
+    // the time each log line takes, without end.
+    [Fact]
+    public void CertificatesNames_AreRememberedUpToALimit()
+    {
+        LogAliases aliases = Begun("plant");
+        string tooLong = "CN=" + new string('x', LogAliases.LongestCertificateName);
+        string longHidden = aliases.Hide(tooLong);
+        aliases.Know([.. Enumerable.Range(0, LogAliases.MostCertificateNames).Select(at => $"CN=made up {at}")]);
+        aliases.Know([.. Enumerable.Range(0, LogAliases.MostAddresses).Select(at => $"010.{at / 65536}.{at / 256 % 256}.{at % 256}")]);
+
+        string past = aliases.Hide("refused [CN=one more] from 010.200.0.1");
+        aliases.Know("Press4");
+
+        string last = aliases.AliasOf($"CN=made up {LogAliases.MostCertificateNames - 1}");
+        Assert.Equal($"refused [{aliases.AliasOf("CN=one more")}] from {aliases.AliasOf("010.200.0.1")}", past);
+        Assert.Equal(past, aliases.Tell(past).Text);
+        Assert.Equal(aliases.AliasOf(tooLong), longHidden);
+        Assert.Equal(longHidden, aliases.Tell(longHidden).Text);
+        Assert.Contains("(CN=made up ", aliases.Tell(last).Text, StringComparison.Ordinal);
+        Assert.Contains("(Press4)", aliases.Tell(aliases.AliasOf("Press4")).Text, StringComparison.Ordinal);
+    }
+
     // What names the machine DataRelay runs on in every installation -
     // localhost, a loopback address, every interface - is never hidden, in
     // free text or in a sensitive field, and never becomes known, even when a

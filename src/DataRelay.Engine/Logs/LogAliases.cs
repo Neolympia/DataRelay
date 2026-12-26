@@ -45,6 +45,12 @@ public sealed partial class LogAliases
     // addresses (an IPv6 prefix holds billions) from growing the dictionary,
     // and every write of it, without end.
     internal const int MostAddresses = 10_000;
+
+    // The same for certificates' distinguished names, which whatever answers
+    // at a PLC's address chooses: how many are remembered, and how long the
+    // longest is. A plant's PLCs are far fewer, and their names far shorter.
+    internal const int MostCertificateNames = 1_000;
+    internal const int LongestCertificateName = 1_024;
     private static readonly TimeSpan MatchLimit = TimeSpan.FromSeconds(1);
 
     // The fields of DataRelay's own log messages that carry one of those
@@ -63,6 +69,7 @@ public sealed partial class LogAliases
     private readonly Lock _writeGate = new();
     private readonly Dictionary<string, string> _known = new(StringComparer.OrdinalIgnoreCase);
     private int _addresses;
+    private int _certificateNames;
     private long _version;
     private long _written;
     private volatile byte[]? _key;
@@ -121,15 +128,15 @@ public sealed partial class LogAliases
             bool news = false;
             if (readable)
             {
-                // Kept whole, even past the limit of addresses: a value
-                // already remembered is never forgotten.
+                // Kept whole, even past the limits: a value already
+                // remembered is never forgotten.
                 HashSet<string> stored = new(ValuesIn(content).Where(value => !NamesThisMachine(value)), StringComparer.OrdinalIgnoreCase);
                 news = _known.Keys.Any(value => !stored.Contains(value));
                 foreach (string value in stored)
                 {
-                    if (_known.TryAdd(value, value) && AddressIn(value) is not null)
+                    if (_known.TryAdd(value, value))
                     {
-                        _addresses++;
+                        Count(value);
                     }
                 }
             }
@@ -322,19 +329,32 @@ public sealed partial class LogAliases
         }
 
         string trimmed = value.Trim();
-        bool address = AddressIn(trimmed) is not null;
-        if ((address && _addresses >= MostAddresses) || !_known.TryAdd(trimmed, trimmed))
+        if (!HasRoomFor(trimmed) || !_known.TryAdd(trimmed, trimmed))
         {
             return false;
         }
 
-        if (address)
+        Count(trimmed);
+        Changed();
+        return true;
+    }
+
+    // Only what others than the plant choose is held to a limit: past it the
+    // value is still hidden, and its alias can no longer be told back.
+    private bool HasRoomFor(string value) =>
+        IsCertificateName(value) ? _certificateNames < MostCertificateNames && value.Length <= LongestCertificateName
+        : !IsAnyAddress(value) || _addresses < MostAddresses;
+
+    private void Count(string value)
+    {
+        if (IsCertificateName(value))
+        {
+            _certificateNames++;
+        }
+        else if (IsAnyAddress(value))
         {
             _addresses++;
         }
-
-        Changed();
-        return true;
     }
 
     private void Changed()
@@ -411,9 +431,10 @@ public sealed partial class LogAliases
         {
             if (_pattern is null)
             {
-                // Addresses are left to AnyAddress, which finds every one: the
-                // clients met would otherwise grow this pattern without end.
-                string[] words = [.. _known.Values.Where(value => value.Length >= ShortestInText && !IsAddress(value)).OrderByDescending(value => value.Length).Select(Regex.Escape)];
+                // Addresses are left to AnyAddress and certificates' names to
+                // AnyDistinguishedName, which find every one: those met would
+                // otherwise grow this pattern without end.
+                string[] words = [.. _known.Values.Where(value => value.Length >= ShortestInText && !IsAddress(value) && !IsCertificateName(value)).OrderByDescending(value => value.Length).Select(Regex.Escape)];
                 _pattern = words.Length == 0
                     ? null
                     : new Regex(
@@ -448,6 +469,15 @@ public sealed partial class LogAliases
     // colons alone parses as one and names nothing.
     private static bool IsAddress(string candidate) =>
         candidate.Any(char.IsAsciiHexDigit) && IPAddress.TryParse(candidate, out IPAddress? address) && !NamesThisMachine(address);
+
+    // An address in any spelling, also one IPAddress reads and would write
+    // otherwise (010.0.0.1): each spelling met is remembered as a value apart.
+    private static bool IsAnyAddress(string value) =>
+        AddressIn(value) is not null || (IsAddress(value) && AnyAddress().Match(value) is { Success: true, Index: 0 } match && match.Length == value.Length);
+
+    // Whole and with a common name, as Hide takes it.
+    private static bool IsCertificateName(string value) =>
+        AnyDistinguishedName().Match(value) is { Success: true, Index: 0 } match && match.Length == value.Length && match.Groups["common"].Success;
 
     // localhost, a loopback address or every interface names the machine
     // DataRelay runs on, the same in every installation, and nothing of the
@@ -487,9 +517,14 @@ public sealed partial class LogAliases
     // certificate names the PLC and its host. Only a run holding a common
     // name counts, so a lone "C=5" in some message stays as it is. Bare in a
     // sentence, a value may hold spaces and runs to a comma, a semicolon, a
-    // bracket or the line's end: more hidden than meant, never less.
-    [GeneratedRegex(@"(?<![\w.=-])(?:(?:(?<common>CN)|O|OU|DC|L|S|ST|C|E|SERIALNUMBER|STREET|T|G|SN|I)=(?:""[^""\r\n]*""|[^,;\[\]\r\n""]*[^,;\[\]\r\n""\s])(?:,\s*|(?![\w,])))+(?<=[^,\s])", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
+    // bracket or the line's end: more hidden than meant, never less. Nothing
+    // is given back once taken ((?>...)): a certificate's name is as long as
+    // whoever made it likes, and trying every shorter one would take a time
+    // that grows with its square.
+    [GeneratedRegex(@"(?<![\w.=-])" + Attribute + @"(?>,\s*" + Attribute + ")*", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 1000)]
     private static partial Regex AnyDistinguishedName();
+
+    private const string Attribute = @"(?>(?:(?<common>CN)|O|OU|DC|L|S|ST|C|E|SERIALNUMBER|STREET|T|G|SN|I)=(?:""[^""\r\n]*""(?!\w)|[^,;\[\]\r\n""]*[^,;\[\]\r\n""\s]))";
 
     private sealed record Snapshot(SealedFolder Folder, string[] Values, long Version);
 
