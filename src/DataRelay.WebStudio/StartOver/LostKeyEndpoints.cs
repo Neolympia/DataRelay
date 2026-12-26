@@ -22,7 +22,8 @@ public static partial class LostKeyEndpoints
         app.MapGet("/api/access", (LostKey lost) => Results.Ok(new { setupRequired = false, user = (object?)null, lostKey = lost.View() }));
 
         RouteGroupBuilder changes = app.MapGroup("/api/lost-key");
-        changes.MapPost("/start-over", StartOverAsync);
+        changes.MapPost("/start-over", StartOverAsync)
+            .TakesASmallBody();
         changes.MapPost("/restore", PutBackAsync)
             .WithMetadata(new RequestSizeLimitAttribute(KeyCopyEndpoints.MaxBodyBytes));
     }
@@ -51,8 +52,14 @@ public static partial class LostKeyEndpoints
         ArgumentNullException.ThrowIfNull(lost);
         ArgumentNullException.ThrowIfNull(audit);
 
-        // Taken before the checks, so a start over that ends meanwhile is
-        // seen by them.
+        // Before the turn, so whoever lacks the code cannot keep it from who
+        // has it; and again under it, so a start over that ends meanwhile is
+        // seen.
+        if (WhyNot(context, lost, body.Code, lost.CanPutBack) is { } early)
+        {
+            return early;
+        }
+
         using IDisposable? turn = lost.TryTakeTurn();
         if (turn is null)
         {
@@ -157,8 +164,13 @@ public static partial class LostKeyEndpoints
 
     private static async Task<IResult> StartOverAsync(StartOverRequest body, HttpContext context, LostKey lost, AuditLog audit, ILogger<LostKey> logger)
     {
-        // A restore under way would find what it opens moved aside; taken
-        // before the checks, so one that ends meanwhile is seen by them.
+        // Asked before the turn and again under it, as in PutBackAsync.
+        if (WhyNot(context, lost, body.Code, lost.View().Lost) is { } early)
+        {
+            return early;
+        }
+
+        // A restore under way would find what it opens moved aside.
         using IDisposable? turn = lost.TryTakeTurn();
         if (turn is null)
         {

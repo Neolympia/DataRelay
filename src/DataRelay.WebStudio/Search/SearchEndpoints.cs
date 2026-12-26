@@ -16,7 +16,7 @@ public static class SearchEndpoints
         app.MapGet("/api/search", async (PlcSearch search, CancellationToken ct) => (await search.ReadAsync(ct)).ToResult())
             .Requires(Capability.EditConfiguration);
 
-        RouteGroupBuilder changes = app.MapGroup("/api/search");
+        RouteGroupBuilder changes = app.MapGroup("/api/search").TakesASmallBody();
 
         // The body is optional: without one, this computer's networks.
         changes.MapPost("/", async (SearchAsked? body, HttpContext context, PlcSearch search, CancellationToken ct) =>

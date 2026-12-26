@@ -584,6 +584,25 @@ public sealed class LostKeyApiTest : IAsyncDisposable
         Assert.Empty(await _audit!.FindAsync(new AuditQuery(), Ct));
     }
 
+    // Without the right code a start over and a put back are refused for the
+    // code, also while another holds the turn: they never reach it. Risk:
+    // whoever lacks the code keeping the turn from the person who has it, by
+    // asking over and over.
+    [Fact]
+    public async Task WithoutTheCode_NobodyReachesTheTurn()
+    {
+        byte[] working = _folder.KeepThenLose();
+        WebApplication app = await StartAsync(_folder.Seal());
+        using IDisposable? held = app.Services.GetRequiredService<LostKey>().TryTakeTurn();
+        Assert.NotNull(held);
+
+        HttpResponseMessage startOver = await StartOverAsync(_client!, "ABCDE-FGHJK");
+        HttpResponseMessage putBack = await RestoreAsync(_client!, "ABCDE-FGHJK", Copy(working), CopyPassword);
+
+        Assert.Contains("lostKey.wrongCode", await startOver.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.Contains("lostKey.wrongCode", await putBack.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+    }
+
     // While one start over or put back holds the turn, another is refused as
     // 409 keyCopy.busy, the right code and a key that will not open
     // notwithstanding, and nothing moves; once the turn is let go the same

@@ -41,6 +41,31 @@ public sealed class AccessFlowTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // A body past SmallBody.MaxBytes is refused before it is read, on every
+    // route that takes only a name, an address or a reason: a new station,
+    // what is done to one, a string's length asked of a PLC, a certificate's
+    // trust, a search. Several of them write what they are given in the
+    // audit log, where the framework's own limit would let 30 MB in at a time.
+    [Theory]
+    [InlineData("/api/stations")]
+    [InlineData("/api/stations/line1/delete")]
+    [InlineData("/api/stations/line1/apply")]
+    [InlineData("/api/stations/line1/approve")]
+    [InlineData("/api/stations/line1/versions/1/apply")]
+    [InlineData("/api/online/line1/take-offline")]
+    [InlineData("/api/plcs/line1/length")]
+    [InlineData("/api/certificates/ABCD/trust")]
+    [InlineData("/api/search")]
+    [InlineData("/api/search/knock")]
+    public async Task ASmallBodyPastTheLimit_IsRefusedBeforeItIsRead(string path)
+    {
+        HttpClient admin = await Host.AdminAsync();
+
+        HttpResponseMessage response = await StudioHost.PostAsync(admin, path, new { reason = new string('A', SmallBody.MaxBytes) });
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
     // What a caller may do is asked again once the body of their request is
     // in, right before the work: a request held open while the account is
     // demoted, or its session ends, changes nothing. Tried with a station

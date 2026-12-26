@@ -18,7 +18,7 @@ public static class CertificateEndpoints
         app.MapGet("/api/certificates/own", (OwnCertificateList own) => own.List())
             .Requires(Capability.ManageCertificates);
 
-        RouteGroupBuilder changes = app.MapGroup("/api/certificates");
+        RouteGroupBuilder changes = app.MapGroup("/api/certificates").TakesASmallBody();
 
         changes.MapPost("/{thumbprint}/trust", async (string thumbprint, ChangeReason? body, HttpContext context, CertificateChanges certificates, CancellationToken ct) =>
             (await certificates.TrustAsync(thumbprint, body?.Reason, AuditActor.Of(context), ct)).ToResult())

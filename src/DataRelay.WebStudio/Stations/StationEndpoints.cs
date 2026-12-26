@@ -78,7 +78,7 @@ public static class StationEndpoints
             StationAnswers.Children(await browsing.ChildrenAsync(id, address, ct)).ToResult()).Requires(Capability.EditConfiguration);
 
         app.MapPost("/api/stations", async (NewStation body, HttpContext context, StationEditor editor, CancellationToken ct) =>
-            StationAnswers.Edit(await editor.CreateAsync(body.Name, body.Endpoint, body.Controller, body.Fields, AuditActor.Of(context), ct)).ToResult()).Requires(Capability.EditConfiguration);
+            StationAnswers.Edit(await editor.CreateAsync(body.Name, body.Endpoint, body.Controller, body.Fields, AuditActor.Of(context), ct)).ToResult()).TakesASmallBody().Requires(Capability.EditConfiguration);
 
         app.MapPut("/api/stations/{id}", async (string id, JsonElement body, string? stamp, HttpContext context, StationEditor editor, CancellationToken ct) =>
             StationAnswers.Edit(await editor.SaveAsync(id, body, stamp, AuditActor.Of(context), ct)).ToResult()).Requires(Capability.EditConfiguration);
@@ -86,30 +86,30 @@ public static class StationEndpoints
         // A POST rather than a DELETE, for the reason it carries, as taking
         // a station offline below.
         app.MapPost("/api/stations/{id}/delete", async (string id, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
-            StationAnswers.Edit(await editor.DeleteAsync(id, AuditActor.Of(context), body?.Reason, ct)).ToResult()).Requires(Capability.EditConfiguration);
+            StationAnswers.Edit(await editor.DeleteAsync(id, AuditActor.Of(context), body?.Reason, ct)).ToResult()).TakesASmallBody().Requires(Capability.EditConfiguration);
 
         // The body is optional so that a request without one reaches the
         // editor and is told a reason is missing, rather than failing to bind.
         app.MapPost("/api/stations/{id}/apply", async (string id, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
-            StationAnswers.Edit(await editor.ApplyAsync(id, AuditActor.Of(context), body?.Reason, ct)).ToResult()).Requires(Capability.ApplyConfiguration);
+            StationAnswers.Edit(await editor.ApplyAsync(id, AuditActor.Of(context), body?.Reason, ct)).ToResult()).TakesASmallBody().Requires(Capability.ApplyConfiguration);
 
         app.MapPost("/api/stations/{id}/approve", async (string id, ApproveRequest? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
-            StationAnswers.Edit(await editor.ApproveAsync(id, body?.Stamp, AuditActor.Of(context), ct)).ToResult()).Requires(Capability.ApproveStations);
+            StationAnswers.Edit(await editor.ApproveAsync(id, body?.Stamp, AuditActor.Of(context), ct)).ToResult()).TakesASmallBody().Requires(Capability.ApproveStations);
 
         app.MapPost("/api/stations/{id}/versions/{number}/apply", async (string id, int number, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
-            StationAnswers.Edit(await editor.ApplyVersionAsync(id, number, AuditActor.Of(context), body?.Reason, ct)).ToResult()).Requires(Capability.ApplyConfiguration);
+            StationAnswers.Edit(await editor.ApplyVersionAsync(id, number, AuditActor.Of(context), body?.Reason, ct)).ToResult()).TakesASmallBody().Requires(Capability.ApplyConfiguration);
 
         // A string's declared length, found by writes the PLC refuses: they
         // reach the plant, so the request asks also for the right to operate
         // the stations, and is a change in the studio's own sense.
         app.MapPost("/api/plcs/{id}/length", async (string id, LengthRequest? body, HttpContext context, PlcBrowsing browsing, CancellationToken ct) =>
             (await StationAnswers.LengthAsync(browsing, id, body?.Address, AuditActor.Of(context), ct)).ToResult())
-            .Requires(Capability.EditConfiguration).Requires(Capability.OperateStations);
+            .TakesASmallBody().Requires(Capability.EditConfiguration).Requires(Capability.OperateStations);
 
         // A POST rather than a DELETE: the request carries a reason, and a
         // body on a DELETE has no meaning HTTP defines, so proxies may drop it.
         app.MapPost("/api/online/{name}/take-offline", async (string name, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
-            StationAnswers.Edit(await editor.TakeOfflineAsync(name, AuditActor.Of(context), body?.Reason, ct)).ToResult()).Requires(Capability.ApplyConfiguration);
+            StationAnswers.Edit(await editor.TakeOfflineAsync(name, AuditActor.Of(context), body?.Reason, ct)).ToResult()).TakesASmallBody().Requires(Capability.ApplyConfiguration);
 
         // Whoever operates the stations may have one try again now rather
         // than at the end of its wait: it reaches the PLC, as the station
