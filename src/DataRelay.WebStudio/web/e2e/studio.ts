@@ -36,13 +36,16 @@ export async function signIn(page: Page, password = founder.password, name = fou
   await page.getByRole("button", { name: text("access.signIn") }).click();
 }
 
-// The studio's own header, which the server asks of every call to the API.
-export const studioHeader = { "X-DataRelay": "1" };
+// What the page adds to every call to the API: the studio's own header, and
+// the session's proof, which it keeps in its storage.
+export async function studioHeaders(page: Page) {
+  return { "X-DataRelay": "1", "X-DataRelay-Session": await page.evaluate(() => localStorage.getItem("datarelay.session") ?? "") };
+}
 
 // The server's catalog, so a test offers and expects the pieces the studio
 // has instead of naming them.
 export async function readCatalog(page: Page): Promise<Catalog> {
-  const read = await page.request.get("/api/catalog", { headers: studioHeader });
+  const read = await page.request.get("/api/catalog", { headers: await studioHeaders(page) });
   expect(read.ok()).toBe(true);
   return (await read.json()) as Catalog;
 }
@@ -75,13 +78,13 @@ export async function withStation(page: Page, name: string, endpoint: string, bo
   await signIn(page);
   await expect(page.getByRole("link", { name: "Linea1", exact: true })).toBeVisible();
   const chosen = controller ?? (await firstPieces(page)).controller.name;
-  const created = await page.request.post("/api/stations", { headers: studioHeader, data: { name, endpoint, controller: chosen } });
+  const created = await page.request.post("/api/stations", { headers: await studioHeaders(page), data: { name, endpoint, controller: chosen } });
   expect(created.ok()).toBe(true);
   const { id } = (await created.json()) as { id: string };
   try {
     await body();
   } finally {
-    await page.request.post(`/api/stations/${encodeURIComponent(id)}/delete`, { headers: studioHeader, data: { reason: "Browser test" } });
+    await page.request.post(`/api/stations/${encodeURIComponent(id)}/delete`, { headers: await studioHeaders(page), data: { reason: "Browser test" } });
   }
 }
 
@@ -203,7 +206,7 @@ export async function eachPage(page: Page, visit: (name: string) => Promise<void
 export async function signInAsNew(page: Page, name: string, password: string, role: string) {
   await signIn(page);
   await expect(personMenu(page)).toBeVisible();
-  await page.request.post("/api/users", { headers: studioHeader, data: { name, password, role } });
+  await page.request.post("/api/users", { headers: await studioHeaders(page), data: { name, password, role } });
   await fromPersonMenu(page, "access.signOut");
   await page.getByLabel(text("access.name")).fill(name);
   await page.getByLabel(text("access.password")).fill(password);

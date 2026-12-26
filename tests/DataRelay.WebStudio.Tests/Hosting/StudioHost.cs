@@ -185,7 +185,7 @@ internal sealed class StudioHost : IAsyncDisposable
 
     // A page of another site, or of another port of this host, open in the
     // same browser as a client NewClient made: it is sent the same cookies,
-    // but cannot add the studio's header.
+    // but can neither add the studio's header nor read the session's proof.
     public HttpClient ForeignPageOf(HttpClient client)
     {
         ArgumentNullException.ThrowIfNull(client);
@@ -199,11 +199,11 @@ internal sealed class StudioHost : IAsyncDisposable
     // A client of the plain HTTP port, its handler set up by the caller.
     private HttpClient Plain(Action<HttpClientHandler> setUp)
     {
-#pragma warning disable CA2000 // The client disposes its handler, and the host disposes the client
+#pragma warning disable CA2000 // The client disposes its handlers, and the host disposes the client
         var handler = new HttpClientHandler { CheckCertificateRevocationList = true };
-#pragma warning restore CA2000
         setUp(handler);
-        return new HttpClient(handler) { BaseAddress = new Uri(_app!.Urls.Single(url => url.StartsWith(_plain, StringComparison.Ordinal))) };
+        return new HttpClient(handler.UseCookies ? new SessionProofHandler(handler) : handler) { BaseAddress = new Uri(_app!.Urls.Single(url => url.StartsWith(_plain, StringComparison.Ordinal))) };
+#pragma warning restore CA2000
     }
 
     // A service account with one key, made by the administrator signed in on
@@ -229,13 +229,13 @@ internal sealed class StudioHost : IAsyncDisposable
     // fingerprint would.
     public HttpClient NewHttpsClient(string expectedThumbprint)
     {
-#pragma warning disable CA2000 // The client disposes its handler, and the host disposes the client
+#pragma warning disable CA2000 // The client disposes its handlers, and the host disposes the client
         var handler = new HttpClientHandler
-#pragma warning restore CA2000
         {
             ServerCertificateCustomValidationCallback = (_, certificate, _, _) => certificate?.Thumbprint == expectedThumbprint
         };
-        return Kept(new HttpClient(handler) { BaseAddress = new Uri(_app!.Urls.Single(url => url.StartsWith("https:", StringComparison.Ordinal))) });
+        return Kept(new HttpClient(new SessionProofHandler(handler)) { BaseAddress = new Uri(_app!.Urls.Single(url => url.StartsWith("https:", StringComparison.Ordinal))) });
+#pragma warning restore CA2000
     }
 
     public HttpClient NewHttpsClient() => NewHttpsClient(_https!.Certificate.Thumbprint);
@@ -264,15 +264,12 @@ internal sealed class StudioHost : IAsyncDisposable
         return client;
     }
 
-    // The session cookie of a sign-in, held by the test as a copy a
-    // browser's sign-out cannot reach.
-    public async Task<string> SessionCookieAsync(string name, string password)
+    // The session of a sign-in, held by the test.
+    public async Task<SessionCopy> SessionCopyAsync(string name, string password)
     {
         HttpResponseMessage response = await PostAsync(NewCookielessClient(), "/api/access/sign-in", new { name, password });
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
-        return string.Join("; ", response.Headers.GetValues("Set-Cookie")
-            .Where(cookie => cookie.StartsWith("DataRelay.Session", StringComparison.Ordinal))
-            .Select(cookie => cookie.Split(';')[0]));
+        return SessionCopy.Of(response);
     }
 
     // An account added by the first one, an owner, which is made here the

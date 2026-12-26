@@ -1,4 +1,4 @@
-import { expect, signIn, studioHeader, test, text } from "./studio";
+import { expect, signIn, studioHeaders, test, text } from "./studio";
 
 // Rule: a dialog is the browser's modal one. It opens on the field it is
 // for; Tab and Shift+Tab never reach the page underneath; Escape
@@ -41,7 +41,10 @@ test("a window over another keeps its margins on a phone", async ({ page }) => {
   await expect(page.getByRole("button", { name: text("stations.add") })).toBeVisible();
   // Both browsers share one installation: the name is the browser's own, and made once.
   const name = `Margins-${test.info().project.name}`;
-  await page.request.post("/api/users", { headers: studioHeader, data: { name, password: "an observer's password long enough", role: "Observer" } });
+  await page.request.post("/api/users", {
+    headers: await studioHeaders(page),
+    data: { name, password: "an observer's password long enough", role: "Observer" },
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/users");
   await page.getByRole("main").getByRole("button", { name: name, exact: true }).click();

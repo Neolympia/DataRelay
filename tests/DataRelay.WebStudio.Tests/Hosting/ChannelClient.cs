@@ -1,4 +1,5 @@
 using DataRelay.Engine.Secrets;
+using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Commands;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.Hosting;
@@ -13,10 +14,10 @@ internal static class ChannelClient
     public static HttpClient For(LocalChannel channel)
     {
         ArgumentNullException.ThrowIfNull(channel);
-#pragma warning disable CA2000 // The client disposes its handler
+#pragma warning disable CA2000 // The client disposes its handlers
         var handler = new SocketsHttpHandler { ConnectCallback = (_, cancel) => ChannelConnector.ConnectAsync(channel.Address, cancel) };
+        var client = new HttpClient(new SessionProofHandler(handler)) { BaseAddress = new Uri("http://localhost") };
 #pragma warning restore CA2000
-        var client = new HttpClient(handler) { BaseAddress = new Uri("http://localhost") };
         client.DefaultRequestHeaders.Add(StudioRequestsOnly.Header, "1");
         return client;
     }

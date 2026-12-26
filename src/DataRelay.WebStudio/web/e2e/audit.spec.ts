@@ -1,6 +1,6 @@
 import type { Page, TestInfo } from "@playwright/test";
 import { alterNewestAuditEntry } from "./installation.mjs";
-import { expect, founder, signIn, signInAsNew, studioHeader, test, text, personMenu, fromPersonMenu, openAudit } from "./studio";
+import { expect, founder, signIn, signInAsNew, studioHeaders, test, text, personMenu, fromPersonMenu, openAudit } from "./studio";
 
 // The audit's entries: the items of its days that carry an action, not the changes in them.
 const entries = (page: Page) => page.getByRole("listitem").filter({ has: page.getByRole("heading") });
@@ -25,7 +25,7 @@ test("the auditor reads the log, checked, and narrows it", async ({ page }, test
   await signInAsNew(page, `Integrator-${testInfo.project.name}`, password, "Integrator");
   await expect(personMenu(page)).toBeVisible();
   await expect(page.getByRole("banner").getByRole("button", { name: text("nav.auditGroup"), exact: true })).toHaveCount(0);
-  expect((await page.request.get("/api/audit", { headers: studioHeader })).status()).toBe(403);
+  expect((await page.request.get("/api/audit", { headers: await studioHeaders(page) })).status()).toBe(403);
   await fromPersonMenu(page, "access.signOut");
   // Signed out for good before the next sign-in navigates: a navigation
   // could otherwise cut the sign-out short and land on the founder's session.
@@ -70,12 +70,12 @@ test("a change made through MCP is shown as made via MCP", async ({ page }, test
   await signIn(page);
   await expect(personMenu(page)).toBeVisible();
   // Made once per browser: the second run finds it already there.
-  const made = await page.request.post("/api/users/services", { headers: studioHeader, data: { name: service, role: "Administrator" } });
+  const made = await page.request.post("/api/users/services", { headers: await studioHeaders(page), data: { name: service, role: "Administrator" } });
   expect([200, 409]).toContain(made.status());
   // The service manages only the accounts below it, so its key goes to one of those.
   const line = `${service}-line`;
-  expect([200, 409]).toContain((await page.request.post("/api/users/services", { headers: studioHeader, data: { name: line } })).status());
-  const created = await page.request.post(`/api/users/${service}/keys`, { headers: studioHeader, data: { label: "e2e" } });
+  expect([200, 409]).toContain((await page.request.post("/api/users/services", { headers: await studioHeaders(page), data: { name: line } })).status());
+  const created = await page.request.post(`/api/users/${service}/keys`, { headers: await studioHeaders(page), data: { label: "e2e" } });
   expect(created.status()).toBe(200);
   const { id, key } = (await created.json()) as { id: string; key: string };
   const call = await page.request.post("/mcp", {

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import type { ProtectionLevel } from "../src/catalog";
 import type { Key } from "../src/i18n/en";
-import { expect, firstPieces, newStation, pieceShown, signIn, studioHeader, test, text, withStation } from "./studio";
+import { expect, firstPieces, newStation, pieceShown, signIn, studioHeaders, test, text, withStation } from "./studio";
 
 // Rule: a new station offers the controllers of the server's catalog by
 // their labels, starting on the first, and asks for the PLC's address under
@@ -160,9 +160,9 @@ test("settings of a station changed meanwhile are not saved", async ({ page, bro
     await openSettings(page).click();
     await setting(page, "settings.readMs").fill("1500");
 
-    const read = (await (await page.request.get(path, { headers: studioHeader })).json()) as { offline: string };
+    const read = (await (await page.request.get(path, { headers: await studioHeaders(page) })).json()) as { offline: string };
     const theirs = { ...(JSON.parse(read.offline) as object), timeouts: { readMs: 1700, executeMs: 10000, writeMs: 2000 } };
-    expect((await page.request.put(path, { headers: studioHeader, data: theirs })).ok()).toBe(true);
+    expect((await page.request.put(path, { headers: await studioHeaders(page), data: theirs })).ok()).toBe(true);
     await save.click();
     await expect(page.getByRole("alert").filter({ hasText: text("config.edit.changedMeanwhile") })).toBeVisible();
 

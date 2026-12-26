@@ -101,15 +101,51 @@ export type Refused = {
 
 export type Outcome<T = unknown> = { ok: true; data: T } | Refused;
 
-// The header every call to the API carries; without it the server refuses,
-// so a page of another site, or of another port of this host, can neither
-// read nor change anything with the person's session.
-export const studioHeader = { "X-DataRelay": "1" } as const;
+// The other half of the session (SessionProof on the server): the browser
+// sends the cookie to every port of this host, but only this page's origin
+// reads its storage. One for all the tabs, as the cookie is; a browser that
+// refuses the storage keeps it for this tab alone.
+const proofHeader = "X-DataRelay-Session";
+const proofKey = "datarelay.session";
+let tabProof = "";
+
+function sessionProof(): string {
+  try {
+    return localStorage.getItem(proofKey) ?? tabProof;
+  } catch {
+    return tabProof;
+  }
+}
+
+function keepProof(proof: string) {
+  tabProof = proof;
+  try {
+    localStorage.setItem(proofKey, proof);
+  } catch {
+    // Kept for this tab.
+  }
+}
+
+// The headers every call to the API carries; without the first the server
+// refuses, so a page of another site, or of another port of this host, can
+// neither read nor change anything with the person's session. The proof is
+// read again at each call: signing in again gives another.
+export const studioHeader = {
+  "X-DataRelay": "1",
+  get [proofHeader]() {
+    return sessionProof();
+  },
+};
 
 // fetch() with the studio's header: the one way the page calls the API, but
 // for a controller's script, which import() loads.
-export function studioFetch(path: string, init: Omit<RequestInit, "headers"> & { headers?: Record<string, string> } = {}): Promise<Response> {
-  return fetch(path, { ...init, headers: { ...studioHeader, ...init.headers } });
+export async function studioFetch(path: string, init: Omit<RequestInit, "headers"> & { headers?: Record<string, string> } = {}): Promise<Response> {
+  const response = await fetch(path, { ...init, headers: { ...studioHeader, ...init.headers } });
+  const proof = response.headers.get(proofHeader);
+  if (proof !== null) {
+    keepProof(proof);
+  }
+  return response;
 }
 
 export function unreachable(error: unknown): Refused {

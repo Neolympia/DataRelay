@@ -1,7 +1,7 @@
 import type { PlcCertificate } from "../src/certificates";
 import { benchEndpoint, plcThumbprint } from "./installation.mjs";
 import { openBlock, openWorkability, panel } from "./program";
-import { expect, studioHeader, test, text, withStation } from "./studio";
+import { expect, studioHeaders, test, text, withStation } from "./studio";
 
 // The PLC panel against the bench: an S7-1500 reached over OPC UA, so its
 // station is a Siemens one whatever controller the catalog lists first.
@@ -32,7 +32,7 @@ test("a trusted PLC's variables go into the open READ", async ({ page, browserNa
 
       await plc.click();
       await expect(panel(page)).toContainText(text("browse.unreachable", { detail: "" }).trim());
-      const certificates = (await (await page.request.get("/api/certificates", { headers: studioHeader })).json()) as PlcCertificate[];
+      const certificates = (await (await page.request.get("/api/certificates", { headers: await studioHeaders(page) })).json()) as PlcCertificate[];
       const refused = certificates.find((each) => each.standing === "Rejected" && each.thumbprint !== plcThumbprint);
       if (!refused) {
         throw new Error("The bench's certificate was not refused.");
@@ -41,7 +41,7 @@ test("a trusted PLC's variables go into the open READ", async ({ page, browserNa
       // refused it first too, and the certificates page finds none of it.
       const bench = `/api/certificates/${refused.thumbprint}`;
       try {
-        const trusted = await page.request.post(`${bench}/trust`, { headers: studioHeader, data: { reason: "Bench" } });
+        const trusted = await page.request.post(`${bench}/trust`, { headers: await studioHeaders(page), data: { reason: "Bench" } });
         expect(trusted.ok()).toBe(true);
         await plc.click();
         await plc.click();
@@ -78,8 +78,8 @@ test("a trusted PLC's variables go into the open READ", async ({ page, browserNa
         await expect(lengths.last()).toHaveValue("30");
         await expect(panel(page).getByText("String[30]", { exact: true })).toBeVisible();
       } finally {
-        await page.request.post(`${bench}/distrust`, { headers: studioHeader, data: { reason: "Bench" } });
-        await page.request.post(`${bench}/discard`, { headers: studioHeader, data: { reason: "Bench" } });
+        await page.request.post(`${bench}/distrust`, { headers: await studioHeaders(page), data: { reason: "Bench" } });
+        await page.request.post(`${bench}/discard`, { headers: await studioHeaders(page), data: { reason: "Bench" } });
       }
     },
     "Siemens",

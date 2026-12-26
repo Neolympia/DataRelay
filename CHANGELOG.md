@@ -146,6 +146,11 @@ not read; each such change is listed under **Changed** with what to do.
   another in the audit log. An account whose name holds a `/` can now be
   changed and removed from the page and the terminal, and the audit log's page
   shows how somebody got in apart from their name.
+- The session cookie alone no longer opens anything: browsers send it to every
+  port of the computer, so the page keeps a second secret and sends it with
+  every request. Everybody signs in once after the upgrade; a program that
+  signed in with a name and a password must send back the
+  `X-DataRelay-Session` header of the answer, or better use a key.
 - A port the page needs, already held by another program, no longer keeps
   DataRelay from starting: the stations run, the log says so (event 6031), and
   the page answers as soon as the port is free.

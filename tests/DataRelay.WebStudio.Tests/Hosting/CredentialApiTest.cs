@@ -179,7 +179,7 @@ public sealed class CredentialApiTest : IAsyncLifetime
     {
         var clock = new ManualClock();
         Host.Service<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme).TimeProvider = clock;
-        string cookie = await Host.SessionCookieAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+        SessionCopy session = await Host.SessionCopyAsync(StudioHost.AdminName, StudioHost.AdminPassword);
         clock.Advance(TimeSpan.FromMinutes(20));
 
         Assert.False(await RenewsAsync(asked));
@@ -188,7 +188,7 @@ public sealed class CredentialApiTest : IAsyncLifetime
         async Task<bool> RenewsAsync(string path)
         {
             using var request = new HttpRequestMessage(HttpMethod.Get, path);
-            request.Headers.Add("Cookie", cookie);
+            session.SendWith(request);
             using HttpResponseMessage response = await Host.NewCookielessClient().SendAsync(request, Ct);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             return response.Headers.Contains("Set-Cookie");

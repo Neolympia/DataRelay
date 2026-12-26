@@ -172,7 +172,8 @@ The databases' API needs the right to manage credentials:
 Accounts are managed from `/api/users` (by administrators and owners, each
 [within their reach](access-and-audit.md#roles-and-permissions)), one's own
 password from `POST /api/access/password`; an external system calls the API with
-a key, `Authorization: Bearer drk_…`. With the same kind of key an AI's client
+a key, `Authorization: Bearer drk_…`: the page's session needs, beside its
+cookie, the `X-DataRelay-Session` header its sign-in gives. With the same kind of key an AI's client
 calls the MCP server at `/mcp`: see [docs/mcp.md](mcp.md).
 
 `{id}` is the file name without `.sealed`. Every request to `/api` needs the

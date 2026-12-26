@@ -38,6 +38,40 @@ describe("the studio's header", () => {
   });
 });
 
+describe("the session's proof", () => {
+  // The proof an answer opens a session with goes with every call after it,
+  // and another given later takes its place, also when the browser refuses
+  // the page its storage. Risk: a person signed in whom the server takes for
+  // nobody, at once or after changing their own password.
+  it.each([true, false])("goes with every call once given, storage allowed: %s", async (stored) => {
+    const storage = new Map<string, string>();
+    const whenAllowed = <T>(act: () => T) => {
+      if (!stored) {
+        throw new DOMException("refused", "SecurityError");
+      }
+      return act();
+    };
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => whenAllowed(() => storage.get(key) ?? null),
+      setItem: (key: string, value: string) => whenAllowed(() => storage.set(key, value)),
+    });
+    let proof = "first";
+    const fetch = vi.fn<typeof globalThis.fetch>((path) =>
+      Promise.resolve(new Response("{}", path === "/api/stations" ? {} : { headers: { "X-DataRelay-Session": proof } })),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    await send("/api/access/sign-in", {});
+    await read("/api/stations");
+    proof = "second";
+    await send("/api/access/password", {});
+    await read("/api/stations");
+
+    expect(fetch.mock.calls[1][1]?.headers).toMatchObject({ "X-DataRelay-Session": "first" });
+    expect(fetch.mock.calls[3][1]?.headers).toMatchObject({ "X-DataRelay-Session": "second" });
+  });
+});
+
 describe("send", () => {
   // A refusal's JSON body is returned as its status, code, message and
   // values, so the page can translate it in the reader's language. Risk: the

@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import type { FoundDevice, Search } from "../src/search/search";
-import { expect, firstPieces, fromPersonMenu, pieceShown, readCatalog, signIn, studioHeader, test, text } from "./studio";
+import { expect, firstPieces, fromPersonMenu, pieceShown, readCatalog, signIn, studioHeaders, test, text } from "./studio";
 
 async function open(page: Page) {
   await page.getByRole("button", { name: text("stations.add") }).click();
@@ -41,7 +41,7 @@ test("the window searches by itself, stops and starts again, and a station is en
   await expect(page.getByRole("button", { name: text("stations.add") })).toBeVisible();
   // The browser that ran before may have left results that are still kept:
   // those are shown, and the search is begun from the window.
-  const kept = ((await (await page.request.get("/api/search", { headers: studioHeader })).json()) as { search: Search | null }).search;
+  const kept = ((await (await page.request.get("/api/search", { headers: await studioHeaders(page) })).json()) as { search: Search | null }).search;
   const adding = await open(page);
   if (kept !== null && kept.state !== "Running") {
     await adding.getByRole("button", { name: text("search.again") }).click();
@@ -59,7 +59,10 @@ test("the window searches by itself, stops and starts again, and a station is en
   await adding.getByLabel((await firstPieces(page)).address).fill("10.0.5.97");
   await adding.getByRole("button", { name: text("stations.create") }).click();
   await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible();
-  await page.request.post(`/api/stations/${encodeURIComponent(name.toLowerCase())}/delete`, { headers: studioHeader, data: { reason: "Browser test" } });
+  await page.request.post(`/api/stations/${encodeURIComponent(name.toLowerCase())}/delete`, {
+    headers: await studioHeaders(page),
+    data: { reason: "Browser test" },
+  });
 });
 
 // Rule: a device a station can be made for is a button that fills in the

@@ -18,6 +18,9 @@ sign-in locks, the closed sessions and the audit log copy's target and progress
 are encrypted the same way. Every API needs a session, or a service account's
 key, and refuses what the account's role and permissions do not allow. Signing
 out ends the session on the server too: a copy of its cookie no longer works.
+A browser sends a cookie to every port of a computer, so the cookie alone opens
+nothing: the page keeps a second secret of the session, which only pages served
+from DataRelay's own address and port can read, and sends it with every request.
 
 ## Roles and permissions
 

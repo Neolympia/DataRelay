@@ -36,6 +36,7 @@ A key drawn with HKDF gives away neither the data key nor another drawn key.
 | Key copy | AES-256-GCM | PBKDF2-SHA256 of its own password, as above |
 | Snapshot | AES-256-GCM; under a password, a second layer like the key copy's | Data key, and the password if there is one |
 | Session cookie, in the browser | AES-256-CBC with HMAC-SHA256 | Session keys |
+| Session proof, in the page's own storage | SHA-256 of 256 random bits: only the hash is in the cookie | None |
 | Account passwords | PBKDF2-SHA256, 600,000 iterations, 128-bit salt: only the hash is kept | None |
 | Keys of service accounts | SHA-256 of 256 random bits: only the hash is kept | None |
 | DataRelay's own HTTPS private key | PKCS#12, AES-256-CBC with HMAC-SHA256 | Password drawn from the data key |

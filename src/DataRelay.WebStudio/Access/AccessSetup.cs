@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Security.Claims;
-using System.Security.Cryptography;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Common;
 using Microsoft.AspNetCore.Authentication;
@@ -103,7 +102,7 @@ public static class AccessSetup
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(user);
 
-        string session = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+        string session = SessionProof.Give(context.Response);
         return context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Principal(user, DateTimeOffset.UtcNow, session));
     }
 
@@ -191,6 +190,14 @@ public static class AccessSetup
 
     private static async Task ValidateAsync(CookieValidatePrincipalContext context)
     {
+        // The cookie stays: a page of another port sends requests with it too,
+        // and deleting it would let that page sign the person out.
+        if (!SessionProof.StandsBehind(context.HttpContext, context.Principal?.FindFirstValue(SessionClaim)))
+        {
+            context.RejectPrincipal();
+            return;
+        }
+
         UserStore users = context.HttpContext.RequestServices.GetRequiredService<UserStore>();
         ClosedSessions closed = context.HttpContext.RequestServices.GetRequiredService<ClosedSessions>();
         if (context.Principal is not { } principal || StillValid(principal, users, closed) is not { } user)

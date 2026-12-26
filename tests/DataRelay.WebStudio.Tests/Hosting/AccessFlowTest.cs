@@ -511,12 +511,12 @@ public sealed class AccessFlowTest : IAsyncLifetime
     public async Task SignOut_EndsTheSession_EvenForACopyOfItsCookie()
     {
         HttpClient admin = await Host.AdminAsync();
-        string copy = await Host.SessionCookieAsync(StudioHost.AdminName, StudioHost.AdminPassword);
-        Assert.Equal(HttpStatusCode.OK, (await WithCookieAsync(HttpMethod.Get, "/api/state", copy)).StatusCode);
+        SessionCopy copy = await Host.SessionCopyAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+        Assert.Equal(HttpStatusCode.OK, (await AsAsync(HttpMethod.Get, "/api/state", copy)).StatusCode);
 
-        await WithCookieAsync(HttpMethod.Post, "/api/access/sign-out", copy);
+        await AsAsync(HttpMethod.Post, "/api/access/sign-out", copy);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, (await WithCookieAsync(HttpMethod.Get, "/api/state", copy)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AsAsync(HttpMethod.Get, "/api/state", copy)).StatusCode);
         await StudioHost.PostAsync(admin, "/api/access/sign-out");
         Assert.Equal(HttpStatusCode.Unauthorized, (await admin.GetAsync("/api/state", Ct)).StatusCode);
     }
@@ -528,9 +528,9 @@ public sealed class AccessFlowTest : IAsyncLifetime
     public async Task SignOut_LeavesTheAccountsOtherSessionsOpen()
     {
         HttpClient admin = await Host.AdminAsync();
-        string other = await Host.SessionCookieAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+        SessionCopy other = await Host.SessionCopyAsync(StudioHost.AdminName, StudioHost.AdminPassword);
 
-        await WithCookieAsync(HttpMethod.Post, "/api/access/sign-out", other);
+        await AsAsync(HttpMethod.Post, "/api/access/sign-out", other);
 
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync("/api/state", Ct)).StatusCode);
     }
@@ -545,27 +545,50 @@ public sealed class AccessFlowTest : IAsyncLifetime
     public async Task SignOut_PastTheLimitOfClosedSessions_EndsEveryOneOfTheAccount(int alreadyClosed, HttpStatusCode otherSession, bool listed)
     {
         HttpClient admin = await Host.AdminAsync();
-        string leaving = await Host.SessionCookieAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+        SessionCopy leaving = await Host.SessionCopyAsync(StudioHost.AdminName, StudioHost.AdminPassword);
         for (int i = 0; i < alreadyClosed; i++)
         {
             Host.ClosedSessions.Close(StudioHost.AdminName, $"closed-{i}", DateTimeOffset.UtcNow + TimeSpan.FromHours(1));
         }
 
-        await WithCookieAsync(HttpMethod.Post, "/api/access/sign-out", leaving);
+        await AsAsync(HttpMethod.Post, "/api/access/sign-out", leaving);
 
         Assert.Equal(otherSession, (await admin.GetAsync("/api/state", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await WithCookieAsync(HttpMethod.Get, "/api/state", leaving)).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AsAsync(HttpMethod.Get, "/api/state", leaving)).StatusCode);
         for (int i = 0; i < alreadyClosed; i++)
         {
             Assert.Equal(listed, Host.ClosedSessions.IsClosed($"closed-{i}", DateTimeOffset.UtcNow));
         }
     }
 
-    // A request carrying the cookie by hand, as a copy of it would be used.
-    private async Task<HttpResponseMessage> WithCookieAsync(HttpMethod method, string path, string cookie)
+    // The cookie alone opens nothing: without the proof the page keeps for its
+    // own origin, or with another session's, its copy is nobody, and cannot
+    // even open the live channel. The person it was taken from stays signed
+    // in. A browser sends the cookie to every port of the host. Risk: another
+    // account's server on DataRelay's computer, opened once in a signed-in
+    // browser, acting as that person.
+    [Theory]
+    [InlineData("GET", "/api/state")]
+    [InlineData("POST", "/hub/live/negotiate?negotiateVersion=1")]
+    public async Task ACookieWithoutItsProof_IsNobody_AndSignsNobodyOut(string method, string path)
+    {
+        await Host.AdminAsync();
+        SessionCopy session = await Host.SessionCopyAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+        SessionCopy other = await Host.SessionCopyAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+
+        HttpResponseMessage alone = await AsAsync(new HttpMethod(method), path, session with { Proof = "" });
+        HttpResponseMessage mixed = await AsAsync(new HttpMethod(method), path, session with { Proof = other.Proof });
+
+        Assert.Equal((HttpStatusCode.Unauthorized, HttpStatusCode.Unauthorized), (alone.StatusCode, mixed.StatusCode));
+        Assert.False(alone.Headers.Contains("Set-Cookie"));
+        Assert.Equal(HttpStatusCode.OK, (await AsAsync(new HttpMethod(method), path, session)).StatusCode);
+    }
+
+    // A request carrying a session by hand, as a copy of it would be used.
+    private async Task<HttpResponseMessage> AsAsync(HttpMethod method, string path, SessionCopy session)
     {
         using var request = new HttpRequestMessage(method, path);
-        request.Headers.Add("Cookie", cookie);
+        session.SendWith(request);
         return await Host.NewCookielessClient().SendAsync(request, Ct);
     }
 

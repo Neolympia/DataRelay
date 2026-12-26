@@ -86,12 +86,13 @@ public sealed class LiveChannelTest : IAsyncLifetime
     [Fact]
     public async Task ASessionsChannel_StaysOpen_UntilThePasswordChanges()
     {
-        System.Net.CookieContainer cookies = await MarioSignedInAsync();
+        (System.Net.CookieContainer cookies, string proof) = await MarioSignedInAsync();
 
         await using HubConnection channel = await OpenAsync(options =>
         {
             options.Cookies = cookies;
             options.Headers[StudioRequestsOnly.Header] = "1";
+            options.Headers[SessionProof.Header] = proof;
         });
         Task closed = ClosedAsync(channel);
         await Task.Delay(TimeSpan.FromSeconds(1), Ct);
@@ -111,7 +112,7 @@ public sealed class LiveChannelTest : IAsyncLifetime
     [Fact]
     public async Task ASessionsChannel_OpensOnlyThroughANegotiationWithTheHeader()
     {
-        System.Net.CookieContainer cookies = await MarioSignedInAsync();
+        (System.Net.CookieContainer cookies, string proof) = await MarioSignedInAsync();
         HttpClient client = Host.NewClient();
 
         await Assert.ThrowsAnyAsync<HttpRequestException>(() => OpenAsync(options => options.Cookies = cookies));
@@ -125,6 +126,7 @@ public sealed class LiveChannelTest : IAsyncLifetime
         {
             options.Cookies = cookies;
             options.Headers[StudioRequestsOnly.Header] = "1";
+            options.Headers[SessionProof.Header] = proof;
         });
         Assert.Equal(HubConnectionState.Connected, channel.State);
     }
@@ -186,8 +188,9 @@ public sealed class LiveChannelTest : IAsyncLifetime
         return closed.Task;
     }
 
-    // Mario, an observer, signed in as a browser does: the cookies it keeps.
-    private async Task<System.Net.CookieContainer> MarioSignedInAsync()
+    // Mario, an observer, signed in as a browser does: the cookies it keeps,
+    // and the proof its page does.
+    private async Task<(System.Net.CookieContainer Cookies, string Proof)> MarioSignedInAsync()
     {
         await Host.Users.AddAsync("Mario", "a long enough secret", Role.Observer, [], By, Ct);
         var cookies = new System.Net.CookieContainer();
@@ -196,6 +199,6 @@ public sealed class LiveChannelTest : IAsyncLifetime
         browser.DefaultRequestHeaders.Add(StudioRequestsOnly.Header, "1");
         HttpResponseMessage signedIn = await StudioHost.PostAsync(browser, "/api/access/sign-in", new { name = "Mario", password = "a long enough secret" });
         Assert.True(signedIn.IsSuccessStatusCode);
-        return cookies;
+        return (cookies, SessionCopy.Of(signedIn).Proof);
     }
 }

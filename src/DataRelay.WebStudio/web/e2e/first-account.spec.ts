@@ -1,5 +1,5 @@
 import { command, fileOf, incoming, stationFiles } from "./installation.mjs";
-import { expect, founder, studioHeader, test, text, personMenu } from "./studio";
+import { expect, founder, studioHeaders, test, text, personMenu } from "./studio";
 
 // Rule: a fresh installation, opened from the machine it runs on, offers a new
 // installation or a restore from a snapshot and no sign-in; the restore takes a
@@ -96,6 +96,6 @@ test("an unknown path opens the page, an unknown route answers 404", async ({ pa
   await expect(page.getByRole("banner").getByText(text("app.title"))).toBeVisible();
 
   for (const route of ["/api/no-such-route", "/hub/no-such-channel", "/mcp/no-such-route"]) {
-    expect((await page.request.get(route, { headers: studioHeader })).status(), route).toBe(404);
+    expect((await page.request.get(route, { headers: await studioHeaders(page) })).status(), route).toBe(404);
   }
 });

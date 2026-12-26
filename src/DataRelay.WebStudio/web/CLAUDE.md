@@ -18,7 +18,8 @@
   A new server code is added as a key in every language.
 - **Every call to the API goes through `studioFetch()`** in `access.ts`
   (`send()` for changes, `read()` for reads), which adds the `X-DataRelay`
-  header: without it, the server refuses, reads included. `access.test.ts`
+  header, without which the server refuses, reads included, and the
+  session's proof, without which the cookie is nobody's. `access.test.ts`
   fails if another module calls `fetch()` itself.
 - Tabs are shown by the user's capabilities (`Shell`, `App`), never by the
   role's name.

@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { JSHandle, Locator, Page } from "@playwright/test";
 import type { Access } from "../src/access";
-import { expect, firstPieces, founder, searchWith, serveSearch, signIn, studioHeader, test, text, transactionRow, fromPersonMenu, eachPage } from "./studio";
+import { expect, firstPieces, founder, searchWith, serveSearch, signIn, studioHeaders, test, text, transactionRow, fromPersonMenu, eachPage } from "./studio";
 
 // What axe finds against the rules of WCAG 2.2 at levels A and AA on the page
 // as it stands, one line per element: the rule, then where.
@@ -40,7 +40,10 @@ test("the pages meet WCAG 2.2 AA as far as a machine can tell", async ({ page })
 
   // An account the founder manages, since only those open a window; made once per browser.
   const managed = `Axe-${test.info().project.name}`;
-  await page.request.post("/api/users", { headers: studioHeader, data: { name: managed, password: "an observer's password long enough", role: "Observer" } });
+  await page.request.post("/api/users", {
+    headers: await studioHeaders(page),
+    data: { name: managed, password: "an observer's password long enough", role: "Observer" },
+  });
   await page.getByRole("button", { name: text("nav.users") }).click();
   await page.getByRole("button", { name: text("users.newPerson") }).click();
   const newPerson = page.getByRole("dialog", { name: text("users.newPerson") });
@@ -82,7 +85,7 @@ test("the pages meet WCAG 2.2 AA as far as a machine can tell", async ({ page })
   await page.goBack();
 
   // Applied here, so there is a version whatever ran before.
-  const applied = await page.request.post("/api/stations/linea1/apply", { headers: studioHeader, data: { reason: "A version to compare" } });
+  const applied = await page.request.post("/api/stations/linea1/apply", { headers: await studioHeaders(page), data: { reason: "A version to compare" } });
   expect(applied.ok()).toBe(true);
   await page.getByRole("button", { name: text("versions.title"), exact: true }).click();
   const version = page.getByRole("button", { name: new RegExp(`^${text("versions.name", { number: "\\d+" })}$`) }).first();

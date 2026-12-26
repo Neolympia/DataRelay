@@ -30,15 +30,15 @@ public sealed partial class StudioClient : IAsyncDisposable
     public static StudioClient Over(ChannelAddress address)
     {
         ArgumentNullException.ThrowIfNull(address);
-#pragma warning disable CA2000 // the client disposes its handler
+#pragma warning disable CA2000 // the client disposes its handlers
         var handler = new SocketsHttpHandler
         {
             ConnectCallback = (_, cancel) => ChannelConnector.ConnectAsync(address, cancel),
             CookieContainer = new CookieContainer(),
             AllowAutoRedirect = false
         };
+        var http = new HttpClient(new SessionProofHandler(handler)) { BaseAddress = new Uri("http://localhost") };
 #pragma warning restore CA2000
-        var http = new HttpClient(handler) { BaseAddress = new Uri("http://localhost") };
         http.DefaultRequestHeaders.Add(StudioRequestsOnly.Header, "command");
         return new StudioClient(http);
     }

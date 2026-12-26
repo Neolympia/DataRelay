@@ -1,4 +1,4 @@
-import { addTransaction, expect, firstPieces, founder, newStation, signIn, studioHeader, test, text, transactionRow, withStation } from "./studio";
+import { addTransaction, expect, firstPieces, founder, newStation, signIn, studioHeaders, test, text, transactionRow, withStation } from "./studio";
 import { damageStation } from "./installation.mjs";
 
 // Rule: the grid shows a tile for each station of the stations folder, by
@@ -194,10 +194,10 @@ test("what differs from what runs is compared, for the station and for one trans
 test("a station goes back to one of its versions", async ({ page }) => {
   await signIn(page);
   await expect(page.getByRole("link", { name: "Linea1", exact: true })).toBeVisible();
-  const { offline } = (await (await page.request.get("/api/stations/linea1", { headers: studioHeader })).json()) as { offline: string };
+  const { offline } = (await (await page.request.get("/api/stations/linea1", { headers: await studioHeaders(page) })).json()) as { offline: string };
   const saved = JSON.parse(offline) as { timeouts?: object };
-  const save = (station: object) => page.request.put("/api/stations/linea1", { headers: studioHeader, data: station });
-  const apply = (reason: string) => page.request.post("/api/stations/linea1/apply", { headers: studioHeader, data: { reason } });
+  const save = async (station: object) => page.request.put("/api/stations/linea1", { headers: await studioHeaders(page), data: station });
+  const apply = async (reason: string) => page.request.post("/api/stations/linea1/apply", { headers: await studioHeaders(page), data: { reason } });
   expect((await apply("The version to go back to")).ok()).toBe(true);
   expect((await save({ ...saved, timeouts: { ...saved.timeouts, readMs: 4321 } })).ok()).toBe(true);
   const applied = await apply("A longer wait");
@@ -223,7 +223,7 @@ test("a station goes back to one of its versions", async ({ page }) => {
   await page.getByRole("button", { name: text("versions.title"), exact: true }).click();
   await expect(row(version + 1)).toContainText(text("versions.from", { number: version - 1 }));
   await expect(row(version + 1)).toContainText(text("compare.online"));
-  const kept = (await (await page.request.get("/api/stations/linea1", { headers: studioHeader })).json()) as { offline: string };
+  const kept = (await (await page.request.get("/api/stations/linea1", { headers: await studioHeaders(page) })).json()) as { offline: string };
   expect(JSON.parse(kept.offline)).toMatchObject({ timeouts: { readMs: 4321 } });
 
   // The file as the other tests find it: what runs again.
@@ -239,10 +239,10 @@ test("with four eyes on, a change goes online once somebody else has approved it
   const approver = { name: `Approver-${browserName}`, password: "an approver's password long enough" };
   await signIn(page);
   await expect(page.getByRole("link", { name: "Linea1", exact: true })).toBeVisible();
-  await page.request.post("/api/users", { headers: studioHeader, data: { ...approver, role: "Observer", grants: ["ApproveStations"] } });
-  const { offline } = (await (await page.request.get("/api/stations/linea1", { headers: studioHeader })).json()) as { offline: string };
+  await page.request.post("/api/users", { headers: await studioHeaders(page), data: { ...approver, role: "Observer", grants: ["ApproveStations"] } });
+  const { offline } = (await (await page.request.get("/api/stations/linea1", { headers: await studioHeaders(page) })).json()) as { offline: string };
   const saved = JSON.parse(offline) as { timeouts?: object };
-  const save = (station: object) => page.request.put("/api/stations/linea1", { headers: studioHeader, data: station });
+  const save = async (station: object) => page.request.put("/api/stations/linea1", { headers: await studioHeaders(page), data: station });
 
   await page.getByRole("button", { name: text("nav.users") }).click();
   await page.getByRole("button", { name: text("fourEyes.turnOn") }).click();
@@ -279,9 +279,9 @@ test("with four eyes on, a change goes online once somebody else has approved it
   } finally {
     await other.close();
     // As the other tests find it: four eyes off, and the file as it was, running.
-    await page.request.post("/api/four-eyes/off", { headers: studioHeader });
+    await page.request.post("/api/four-eyes/off", { headers: await studioHeaders(page) });
     await save(saved);
-    await page.request.post("/api/stations/linea1/apply", { headers: studioHeader, data: { reason: "Browser test over" } });
+    await page.request.post("/api/stations/linea1/apply", { headers: await studioHeaders(page), data: { reason: "Browser test over" } });
   }
 });
 
