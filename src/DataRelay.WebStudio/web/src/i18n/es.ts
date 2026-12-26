@@ -1146,6 +1146,8 @@ const es: Messages = {
   "credentials.partsMissing": "Introduzca tanto el servidor como la base de datos.",
   "credentials.passwordMissing": "Introduzca la contraseña del usuario.",
   "credentials.valueUnencrypted": "La cadena de conexión desactiva el cifrado; DataRelay siempre se conecta cifrado a las bases de datos.",
+  "credentials.valueRunsAsDataRelay":
+    "La cadena de conexión pide LocalDB, una instancia de usuario o un archivo de base de datos, que se ejecutarían con la cuenta de DataRelay; indique un SQL Server que funcione por su cuenta.",
   "credentials.providerUnknown": "Elija el proveedor de base de datos.",
   "credentials.nameInvalid": "El nombre solo puede contener letras, dígitos y guiones bajos.",
   "credentials.notFound": "Esta base de datos ya no está definida.",

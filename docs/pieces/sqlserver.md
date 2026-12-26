@@ -20,6 +20,17 @@ connection is always encrypted: a connection string with `Encrypt=False`
 certificate no authority signed still encrypts with
 `TrustServerCertificate=true`.
 
+A connection string that asks for LocalDB, a user instance
+(`User Instance=true`) or a database file (`AttachDbFilename`) is refused as
+well: SQL Server would then run as the account DataRelay runs as, and a
+procedure could do whatever that account may. One set before this rule keeps
+working until it is set again.
+
+With `Integrated Security=true` DataRelay signs in with its own Windows
+account to whatever server the credential names. Whoever may set credentials,
+an integrator or a role above, can therefore have that account sign in to a
+server of their choice: give it no rights beyond DataRelay's own needs.
+
 ## Parameters
 
 A parameter's type is written as SQL Server states it, in any case: `bit`,

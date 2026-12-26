@@ -1170,6 +1170,8 @@ const de: Messages = {
   "credentials.partsMissing": "Geben Sie Server und Datenbank ein.",
   "credentials.passwordMissing": "Geben Sie das Passwort des Benutzers ein.",
   "credentials.valueUnencrypted": "Die Verbindungszeichenfolge schaltet die Verschlüsselung ab; DataRelay verbindet sich mit Datenbanken immer verschlüsselt.",
+  "credentials.valueRunsAsDataRelay":
+    "Die Verbindungszeichenfolge verlangt LocalDB, eine Benutzerinstanz oder eine Datenbankdatei; sie liefen unter dem Konto von DataRelay. Geben Sie einen eigenständig laufenden SQL Server an.",
   "credentials.providerUnknown": "Wählen Sie den Datenbankanbieter.",
   "credentials.nameInvalid": "Der Name darf nur Buchstaben, Ziffern und Unterstriche enthalten.",
   "credentials.notFound": "Diese Datenbank ist nicht mehr festgelegt.",

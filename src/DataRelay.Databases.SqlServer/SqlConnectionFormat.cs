@@ -19,8 +19,19 @@ internal sealed class SqlConnectionFormat : IConnectionFormat
             return ConnectionFault.Malformed;
         }
 
-        return builder.Encrypt == SqlConnectionEncryptOption.Optional ? ConnectionFault.Unencrypted : ConnectionFault.None;
+        return builder.Encrypt == SqlConnectionEncryptOption.Optional ? ConnectionFault.Unencrypted
+            : RunsAsDataRelay(builder) ? ConnectionFault.RunsAsDataRelay
+            : ConnectionFault.None;
     }
+
+    // LocalDB and a user instance start SQL Server's process as whoever
+    // connects, which there is its administrator, and a file attached may be
+    // anybody's: whoever sets a credential could have their own procedures
+    // run commands as the account DataRelay runs as, which opens the data key.
+    private static bool RunsAsDataRelay(SqlConnectionStringBuilder builder) =>
+        builder.UserInstance
+        || builder.AttachDBFilename.Length > 0
+        || new[] { builder.DataSource, builder.FailoverPartner }.Any(server => server.Contains("(localdb)", StringComparison.OrdinalIgnoreCase));
 
     // As SqlClient's errors repeat them: the server as written and its host
     // alone, the failover partner, the database, the login.

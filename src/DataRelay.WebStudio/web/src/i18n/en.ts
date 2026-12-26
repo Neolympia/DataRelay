@@ -1128,6 +1128,8 @@ const en = {
   "credentials.partsMissing": "Enter both the server and the database.",
   "credentials.passwordMissing": "Enter the user's password.",
   "credentials.valueUnencrypted": "The connection string turns encryption off; DataRelay always connects to a database encrypted.",
+  "credentials.valueRunsAsDataRelay":
+    "The connection string asks for LocalDB, a user instance or a database file, which would run as DataRelay's own account; name a SQL Server that runs on its own.",
   "credentials.providerUnknown": "Choose the database provider.",
   "credentials.nameInvalid": "The name may hold only letters, digits and underscores.",
   "credentials.notFound": "This database is no longer set.",

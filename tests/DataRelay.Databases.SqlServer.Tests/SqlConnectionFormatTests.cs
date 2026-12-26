@@ -48,6 +48,26 @@ public sealed class SqlConnectionFormatTests
         Assert.Equal(fault, new SqlConnectionFormat().FaultIn(new Secret(value)));
     }
 
+    // A connection string that has SQL Server start as the account DataRelay
+    // runs as, or open a database file, is refused, whatever the spelling:
+    // LocalDB, as the server or its failover partner, a user instance, a
+    // file attached. A named instance and a server reached by its pipe pass.
+    // Kept, it would let whoever sets a credential run commands as that
+    // account, which opens the data key and with it everything DataRelay keeps.
+    [Theory]
+    [InlineData(@"Server=(localdb)\MSSQLLocalDB;Integrated Security=true", ConnectionFault.RunsAsDataRelay)]
+    [InlineData(@"Server= (LocalDB)\.\shared;Integrated Security=true", ConnectionFault.RunsAsDataRelay)]
+    [InlineData(@"Server=sql01;Failover Partner=(localdb)\x;Database=Plant", ConnectionFault.RunsAsDataRelay)]
+    [InlineData("Server=.;User Instance=true;Integrated Security=true", ConnectionFault.RunsAsDataRelay)]
+    [InlineData(@"Server=.;AttachDbFilename=\\elsewhere\share\x.mdf", ConnectionFault.RunsAsDataRelay)]
+    [InlineData(@"Server=.;Initial File Name=C:\x.mdf", ConnectionFault.RunsAsDataRelay)]
+    [InlineData(@"Server=.\SQLEXPRESS;Database=Plant", ConnectionFault.None)]
+    [InlineData("Server=np:.;Database=Plant", ConnectionFault.None)]
+    public void AConnectionStringThatRunsSqlServerAsDataRelay_IsRefused(string value, ConnectionFault fault)
+    {
+        Assert.Equal(fault, new SqlConnectionFormat().FaultIn(new Secret(value)));
+    }
+
     // A connection string names its server as written and by its host
     // alone, the database and the login, never the password; one that does
     // not read names nothing. Tried with a protocol, an instance and a port

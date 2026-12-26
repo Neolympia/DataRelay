@@ -1124,6 +1124,8 @@ const ja: Messages = {
   "credentials.partsMissing": "サーバーとデータベースの両方を入力してください。",
   "credentials.passwordMissing": "ユーザーのパスワードを入力してください。",
   "credentials.valueUnencrypted": "接続文字列が暗号化を無効にしています。DataRelay は常に暗号化してデータベースに接続します。",
+  "credentials.valueRunsAsDataRelay":
+    "接続文字列が LocalDB、ユーザー インスタンス、またはデータベース ファイルを指定しています。これらは DataRelay 自身のアカウントで動作してしまいます。独立して動作している SQL Server を指定してください。",
   "credentials.providerUnknown": "データベースの種類を選択してください。",
   "credentials.nameInvalid": "名前に使えるのは英数字とアンダースコアのみです。",
   "credentials.notFound": "このデータベースはもう設定されていません。",

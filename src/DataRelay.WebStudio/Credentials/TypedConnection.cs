@@ -59,6 +59,7 @@ public sealed class TypedConnection
         {
             ConnectionFault.Malformed => No(new Refusal("credentials.valueMalformed", "That is not a connection string.")),
             ConnectionFault.Unencrypted => No(new Refusal("credentials.valueUnencrypted", "The connection string turns encryption off; a credential always connects encrypted.")),
+            ConnectionFault.RunsAsDataRelay => No(new Refusal("credentials.valueRunsAsDataRelay", "The connection string asks for LocalDB, a user instance or a database file, which would run as DataRelay's own account; name a SQL Server that runs on its own.")),
             _ => null
         };
         return refused is null ? (chosen, connection) : null;

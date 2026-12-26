@@ -112,6 +112,9 @@ not read; each such change is listed under **Changed** with what to do.
   say how to close a data folder made on another drive.
 - Restoring a snapshot at the first start through the API takes the one-time
   code in the `X-DataRelay-Setup-Code` header, no longer in the body.
+- A database's connection string that asks for LocalDB, a user instance or a
+  database file is refused when it is set, since SQL Server would run as
+  DataRelay's own account. One set before keeps working until it is set again.
 - Long texts, large files, slow readers and many sign-ins at once can no
   longer stop DataRelay's page or take its memory.
 
