@@ -14,7 +14,8 @@ public static class SearchEndpoints
         ArgumentNullException.ThrowIfNull(app);
 
         app.MapGet("/api/search", async (PlcSearch search, CancellationToken ct) => (await search.ReadAsync(ct)).ToResult())
-            .Requires(Capability.EditConfiguration);
+            .Requires(Capability.EditConfiguration)
+            .WithMetadata(AskedByThePageItself.Mark);
 
         RouteGroupBuilder changes = app.MapGroup("/api/search").TakesASmallBody();
 

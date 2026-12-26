@@ -13,7 +13,8 @@ public static class CertificateEndpoints
         ArgumentNullException.ThrowIfNull(app);
 
         app.MapGet("/api/certificates", (IPlcCertificates certificates, CancellationToken ct) => certificates.ListAsync(ct))
-            .Requires(Capability.ManageCertificates);
+            .Requires(Capability.ManageCertificates)
+            .WithMetadata(AskedByThePageItself.Mark);
 
         app.MapGet("/api/certificates/own", (OwnCertificateList own) => own.List())
             .Requires(Capability.ManageCertificates);

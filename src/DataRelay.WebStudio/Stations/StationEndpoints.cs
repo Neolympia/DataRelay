@@ -22,7 +22,8 @@ public static class StationEndpoints
             .Requires(Capability.ViewConfiguration);
 
         app.MapGet("/api/stations", async (StationOverview overview, CancellationToken ct) => Results.Ok(await StationAnswers.ListAsync(overview, ct)))
-            .Requires(Capability.ViewConfiguration);
+            .Requires(Capability.ViewConfiguration)
+            .WithMetadata(AskedByThePageItself.Mark);
 
         app.MapGet("/api/stations/{id}", async (string id, StationOverview overview, CancellationToken ct) =>
             Reply.OkOrNotFound(await overview.GetAsync(id, ct)).ToResult())
@@ -72,7 +73,8 @@ public static class StationEndpoints
         // signature above: they are there to fill a block, and they open a
         // session on the PLC, of which a controller has only a few.
         app.MapGet("/api/plcs", async (PlcBrowsing browsing, CancellationToken ct) => Results.Ok(await StationAnswers.PlcsAsync(browsing, ct)))
-            .Requires(Capability.EditConfiguration);
+            .Requires(Capability.EditConfiguration)
+            .WithMetadata(AskedByThePageItself.Mark);
 
         app.MapGet("/api/plcs/{id}/children", async (string id, string? address, PlcBrowsing browsing, CancellationToken ct) =>
             StationAnswers.Children(await browsing.ChildrenAsync(id, address, ct)).ToResult()).Requires(Capability.EditConfiguration);

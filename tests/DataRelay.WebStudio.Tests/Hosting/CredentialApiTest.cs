@@ -163,19 +163,26 @@ public sealed class CredentialApiTest : IAsyncLifetime
         Assert.Equal(ConnectionStanding.Online, (await kept.Content.ReadFromJsonAsync<DatabaseStanding>(StudioJson, Ct))!.Standing);
     }
 
-    // The standings a page left open asks for by itself do not lengthen its
-    // person's session, while any request the person makes does; tried past
-    // half of the idle time, when the cookie is renewed. Risk: a page forgotten
-    // open on a panel that never signs its integrator out.
-    [Fact]
-    public async Task StandingsAskedByThePageItself_DoNotLengthenTheSession()
+    // What a page left open asks for by itself does not lengthen its person's
+    // session, while any request the person makes does; tried with every list
+    // a page asks again on a timer, past half of the idle time, when the
+    // cookie is renewed. Risk: a page forgotten open on a panel that never
+    // signs its integrator out.
+    [Theory]
+    [InlineData("/api/credentials/standings")]
+    [InlineData("/api/certificates")]
+    [InlineData("/api/audit-copy")]
+    [InlineData("/api/search")]
+    [InlineData("/api/plcs")]
+    [InlineData("/api/stations")]
+    public async Task WhatThePageAsksByItself_DoesNotLengthenTheSession(string asked)
     {
         var clock = new ManualClock();
         Host.Service<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme).TimeProvider = clock;
-        string cookie = await Host.SessionCookieAsync(IntegratorName, AccountPassword);
+        string cookie = await Host.SessionCookieAsync(StudioHost.AdminName, StudioHost.AdminPassword);
         clock.Advance(TimeSpan.FromMinutes(20));
 
-        Assert.False(await RenewsAsync("/api/credentials/standings"));
+        Assert.False(await RenewsAsync(asked));
         Assert.True(await RenewsAsync("/api/credentials"));
 
         async Task<bool> RenewsAsync(string path)

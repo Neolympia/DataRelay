@@ -16,7 +16,8 @@ public static class AuditCopyEndpoints
         ArgumentNullException.ThrowIfNull(app);
 
         app.MapGet("/api/audit-copy", (AuditCopySettings settings, AuditCopier copier) => AuditCopyView.Of(settings, copier))
-            .Requires(Capability.ViewAuditCopy);
+            .Requires(Capability.ViewAuditCopy)
+            .WithMetadata(AskedByThePageItself.Mark);
 
         RouteGroupBuilder changes = app.MapGroup("/api/audit-copy");
 
