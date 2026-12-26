@@ -20,7 +20,7 @@ public sealed class RunningMark : IDisposable
     // open it.
     public static RunningMark TakeForStudio(string dataDirectory)
     {
-        Directory.CreateDirectory(dataDirectory);
+        PrivateFolder.Create(dataDirectory);
         return new RunningMark(new FileStream(PathIn(dataDirectory), PrivateFile.Options(FileMode.OpenOrCreate, FileAccess.ReadWrite)));
     }
 

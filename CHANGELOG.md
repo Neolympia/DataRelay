@@ -112,6 +112,9 @@ not read; each such change is listed under **Changed** with what to do.
   say how to close a data folder made on another drive.
 - Restoring a snapshot at the first start through the API takes the one-time
   code in the `X-DataRelay-Setup-Code` header, no longer in the body.
+- On Windows a data or stations folder that DataRelay makes is closed to the
+  computer's other accounts, and a start on one they can open warns in the log
+  with the command that closes it (event 6028).
 - A database's connection string that asks for LocalDB, a user instance or a
   database file is refused when it is set, since SQL Server would run as
   DataRelay's own account. One set before keeps working until it is set again.

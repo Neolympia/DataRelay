@@ -118,7 +118,12 @@ return await ProcessExit.RunAsync(report, where, async exit =>
         return exit.Refuse(noChannel);
     }
 
-    StudioApp.EnsureConfigurationDirectory(command.ConfigurationPath);
+    // A plant with nothing configured yet starts from an empty folder, which
+    // is made rather than refused. Inside the data folder it is closed with it.
+    PrivateFolder.Create(command.ConfigurationPath);
+    StartupReport.WriteOpenFolders(report, command.ConfigurationPath.StartsWith(data + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)
+        ? [data]
+        : [data, command.ConfigurationPath]);
 
     // The keeper that tells a key locked under the administrators' passwords
     // from one that will not open.

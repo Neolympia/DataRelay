@@ -107,18 +107,8 @@ public static class NewPrivateFile
     {
         using WindowsIdentity self = WindowsIdentity.GetCurrent();
         var security = new FileSecurity();
-        security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
         security.SetOwner(self.User!);
-        foreach (SecurityIdentifier sid in new[]
-        {
-            self.User!,
-            new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
-            new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null)
-        })
-        {
-            security.AddAccessRule(new FileSystemAccessRule(sid, FileSystemRights.FullControl, AccessControlType.Allow));
-        }
-
+        OwnAccess.Close(security);
         return new FileInfo(path).Create(FileMode.CreateNew, FileSystemRights.Write | FileSystemRights.Delete, FileShare.None, 4096, FileOptions.None, security);
     }
 }

@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using DataRelay.Contracts;
 using DataRelay.Engine.Pieces;
-using DataRelay.WebStudio.Hosting;
 using Xunit;
 
 namespace DataRelay.WebStudio.Tests.Hosting;
@@ -199,21 +198,6 @@ public sealed class StudioAppTest : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
         Assert.False(response.Headers.Contains("Set-Cookie"));
-    }
-
-    // Starting creates the configuration folder if it is missing, with its
-    // parents. A plant with nothing configured yet starts from an empty
-    // folder, so a missing one must not stop the start.
-    [Fact]
-    public void EnsureConfigurationDirectory_CreatesAMissingFolder()
-    {
-        string root = Directory.CreateTempSubdirectory("datarelay-ensure-").FullName;
-        string folder = Path.Combine(root, "fresh", "stations");
-
-        StudioApp.EnsureConfigurationDirectory(folder);
-
-        Assert.True(Directory.Exists(folder));
-        Directory.Delete(root, recursive: true);
     }
 
     // A file standing where the log's folder should be is a disk nobody can

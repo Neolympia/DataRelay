@@ -99,7 +99,7 @@ internal sealed class StudioHost : IAsyncDisposable
             host._plain = "http://[::1]:";
         }
 
-        StudioApp.EnsureConfigurationDirectory(host.Stations);
+        PrivateFolder.Create(host.Stations);
         if (prepareStations is not null)
         {
             await prepareStations(host.Stations);

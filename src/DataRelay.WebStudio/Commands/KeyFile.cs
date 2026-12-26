@@ -1,6 +1,5 @@
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
-using System.Security.Principal;
 using System.Text;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Common;
@@ -76,23 +75,12 @@ public static class KeyFile
     {
         const FileSystemRights Reach = FileSystemRights.ReadData | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
         FileSecurity security = new FileInfo(path).GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner);
-        using WindowsIdentity self = WindowsIdentity.GetCurrent();
-        bool Ours(SecurityIdentifier sid) => sid == self.User
-            || sid.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
-            || sid.IsWellKnown(WellKnownSidType.LocalSystemSid);
-        var owner = security.GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
-        if (owner is null || !Ours(owner))
+        if (OwnAccess.StrangerOwning(security) is { } owner)
         {
-            return $"belongs to {(owner is null ? "nobody" : WindowsAccount.Name(owner))}";
+            return $"belongs to {owner}";
         }
 
-        string[] others = [.. security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
-            .Cast<FileSystemAccessRule>()
-            .Where(rule => rule.AccessControlType == AccessControlType.Allow && (rule.FileSystemRights & Reach) != 0)
-            .Select(rule => (SecurityIdentifier)rule.IdentityReference)
-            .Where(sid => !Ours(sid))
-            .Distinct()
-            .Select(WindowsAccount.Name)];
-        return others.Length == 0 ? null : $"can be read by {string.Join(", ", others)}";
+        IReadOnlyList<FileSystemAccessRule> others = OwnAccess.RulesForStrangers(security, Reach);
+        return others.Count == 0 ? null : $"can be read by {OwnAccess.Names(others)}";
     }
 }

@@ -409,13 +409,4 @@ public static class StudioApp
 
     [SupportedOSPlatform("windows")]
     private static void NameAsDataRelay(EventLogSettings settings) => settings.SourceName = EventLogSource;
-
-    // A plant with nothing configured yet starts from an empty directory,
-    // which is created rather than refused.
-    public static void EnsureConfigurationDirectory(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        Directory.CreateDirectory(path);
-    }
 }

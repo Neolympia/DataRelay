@@ -160,14 +160,17 @@ as safely as the machine, since the audit log in it records who did what.
 
 `DATARELAY_CONFIG` and `DATARELAY_DATA` move the stations and the rest of the
 data elsewhere, each to a folder the service's account can write to. A folder
-made on a data drive can usually be changed by every account of the computer:
-close it before the first start, so that only administrators, the system and
-the service open it.
+that does not exist is made at the start, closed to everybody but the service,
+the administrators and the system. One made by hand on a data drive can usually
+be changed by every account of the computer: close it before the first start.
 
 ```powershell
 New-Item -ItemType Directory D:\DataRelay | Out-Null
 icacls D:\DataRelay /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "NT SERVICE\DataRelay:(OI)(CI)M"
 ```
+
+A start on a folder other accounts can open goes on, and warns in the log
+(event 6028) with who they are and the command that closes it.
 
 Without
 `DATARELAY_CONFIG`, `stations\` stays inside the data folder, wherever

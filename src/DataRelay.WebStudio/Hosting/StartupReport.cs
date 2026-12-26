@@ -33,6 +33,27 @@ public static partial class StartupReport
         }
     }
 
+    // Each folder of DataRelay's that others can open, said at every start
+    // until it is closed, and never a refusal: an installation that always ran
+    // so must not leave the plant stopped after an update.
+    public static void WriteOpenFolders(ILogger logger, IReadOnlyList<string> folders)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(folders);
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        foreach (string folder in folders)
+        {
+            if (PrivateFolder.OpenTo(folder) is var (who, commands))
+            {
+                Log.OpenFolder(logger, folder, who, commands);
+            }
+        }
+    }
+
     // Where the terminal's commands reach DataRelay, said once at each start.
     public static void WriteChannel(ILogger logger, LocalChannel channel)
     {
@@ -246,6 +267,9 @@ public static partial class StartupReport
 
     private static partial class Log
     {
+        [LoggerMessage(6028, LogLevel.Warning, "Other accounts can open {Folder}, where DataRelay keeps its files: {Who}. They could delete, replace or read what is there. Close it from a command prompt opened as administrator, with: {Commands}")]
+        public static partial void OpenFolder(ILogger logger, string folder, string who, string commands);
+
         [LoggerMessage(6018, LogLevel.Warning, "The dictionary of the logs' aliases would not open, so it was kept at {Path} and a new one begun: aliases in older lines can no longer be told back.")]
         public static partial void AliasesSetAside(ILogger logger, string path);
 
