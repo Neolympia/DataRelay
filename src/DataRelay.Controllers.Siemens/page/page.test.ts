@@ -411,6 +411,28 @@ describe("what a TIA source leaves out", () => {
     expect(leaves(three, ["W"], { limit: 3 }).cut).toBe(false);
   });
 
+  // Rule: what a file holds without giving a row counts towards the limit
+  // too, an array of more dimensions than TIA Portal compiles is no array the
+  // page knows, and any number of blocks is gone through in a moment. Tried
+  // with members nobody may read in an array of a million structures, with an
+  // array of five thousand dimensions, and with fifty thousand empty blocks.
+  // Risk: a file made by hand freezing the page or running it out of stack.
+  it("ends on a file that gives no rows", () => {
+    const unread = Array.from({ length: 50 }, (_, at) => `M${at} { ExternalAccessible := 'False'} : Int;`).join(" ");
+    const hidden = leaves(read(`DATA_BLOCK "W" VAR A : Array[0..1000000] of Struct ${unread} END_STRUCT; END_VAR BEGIN END_DATA_BLOCK`), ["W"]);
+    expect(hidden.cut).toBe(true);
+    expect(hidden.hidden).toBeLessThanOrEqual(16 * maxTags + 1);
+
+    const deep = Array.from({ length: 5000 }, () => "0..0").join(",");
+    expect(leaves(read(`DATA_BLOCK "W" VAR A : Array[${deep}] of Struct END_STRUCT; END_VAR BEGIN END_DATA_BLOCK`), ["W"]).unknownTypes).toEqual(["Array"]);
+
+    const names = Array.from({ length: 50_000 }, (_, at) => `B${at}`);
+    const many = read(names.map((name) => `DATA_BLOCK "${name}" VAR END_VAR BEGIN END_DATA_BLOCK`).join("\n"));
+    const start = performance.now();
+    leaves(many, names);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+
   // Rule: a type that holds itself, directly or through another, ends where
   // it comes back and is named as missing. Tried with A holding B holding A.
   // Risk: a file made by hand running the page out of stack.

@@ -133,15 +133,20 @@ function scanner(text) {
   };
 
   // Past the line that ends a block. What comes before it is the block's
-  // values or its code, which may hold anything.
+  // values or its code, which may hold anything. Searched where it stands: a
+  // copy of the rest of the file for each block would be the square of it.
   /** @param {string} ending */
   const skipTo = (ending) => {
-    const found = new RegExp(`^[ \\t]*${ending}\\b`, "im").exec(`\n${text.slice(at)}`);
+    const here = new RegExp(`[ \\t]*${ending}\\b`, "iy");
+    const later = new RegExp(`^[ \\t]*${ending}\\b`, "gim");
+    here.lastIndex = at;
+    later.lastIndex = at;
+    const found = here.exec(text) ?? later.exec(text);
     if (!found) {
       at = text.length;
       return fail();
     }
-    at += found.index + found[0].length - 1;
+    at = found.index + found[0].length;
   };
 
   return { next, peek, skipLine, skipTo, fail };
@@ -211,6 +216,9 @@ function bracketed(scan) {
  * @returns {[number, number][] | null}
  */
 function boundsOf(text) {
+  if (text.split(",", mostDimensions + 1).length > mostDimensions) {
+    return null;
+  }
   if (!/^-?\d+\.\.-?\d+(,-?\d+\.\.-?\d+)*$/.test(text)) {
     return null;
   }
@@ -462,6 +470,9 @@ const blocksWithoutData = new Map([
 // billion elements with nothing to pass ends here, not in a frozen page.
 const membersPerRow = 16;
 
+// TIA Portal's own limit: an array of more is no array it would compile.
+const mostDimensions = 6;
+
 // A name as a station writes it: bare when it is an identifier of TIA
 // Portal's SCL, in quotes otherwise ("With Space"). The engine reads
 // addresses by the same rule (SiemensAddress).
@@ -514,6 +525,14 @@ function rowsOf(source, blocks, options) {
     }
   };
 
+  // Every member looked at counts, those that give no row included: a file
+  // may hold any number of them.
+  const look = () => {
+    if (++looked > options.limit * membersPerRow) {
+      cut = true;
+    }
+  };
+
   /**
    * @param {TiaMember[]} members
    * @param {string} name
@@ -530,6 +549,7 @@ function rowsOf(source, blocks, options) {
         visit(each.type, `${name}.${each.name}`, `${address}.${written(each.name)}`, writable && each.writable, within);
       } else {
         hidden++;
+        look();
       }
     }
   };
@@ -577,8 +597,8 @@ function rowsOf(source, blocks, options) {
    * @param {string[]} within
    */
   const visit = (type, name, address, writable, within) => {
-    if (++looked > options.limit * membersPerRow) {
-      cut = true;
+    look();
+    if (cut) {
       return;
     }
     switch (type.kind) {
@@ -607,8 +627,9 @@ function rowsOf(source, blocks, options) {
     }
   };
 
+  const named = new Set(blocks);
   for (const { name, body } of source.dataBlocks) {
-    if (blocks.includes(name) && !cut) {
+    if (named.has(name) && !cut) {
       visit(body, name, written(name), true, []);
     }
   }
