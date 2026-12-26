@@ -138,12 +138,16 @@ if ($KeepData -and $dataFolders) {
         $identity = New-Object Security.Principal.SecurityIdentifier $trustee
         $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($identity, 'FullControl', 'ContainerInherit,ObjectInherit', 'None', 'Allow')))
     }
+    # An empty folder somebody else made stays theirs to open unless its owner
+    # changes too.
+    $acl.SetOwner((New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544'))
     Set-Acl -LiteralPath $KeepData -AclObject $acl
 
     foreach ($folder in $dataFolders) {
         $target = Join-Path $KeepData $folder.Key
-        # /COPY:DATS keeps each file's own permissions; robocopy fails from 8 up.
-        robocopy $folder.Value $target /E /COPY:DATS /DCOPY:DAT /R:0 /NFL /NDL /NJH /NJS /NP | Out-Null
+        # /COPY:DAT leaves out each file's own permissions, which may let others
+        # in, so every one takes the new folder's; robocopy fails from 8 up.
+        robocopy $folder.Value $target /E /COPY:DAT /DCOPY:DAT /R:0 /NFL /NDL /NJH /NJS /NP | Out-Null
         if ($LASTEXITCODE -ge 8) {
             throw "Copying $($folder.Value) failed (robocopy $LASTEXITCODE). No data was deleted."
         }
@@ -154,6 +158,11 @@ if ($KeepData -and $dataFolders) {
 # One setting's folder may lie inside another's, already deleted with it.
 foreach ($folder in $dataFolders) {
     if (Test-Path -LiteralPath $folder.Value) {
+        # A link goes as a link: following one would delete, as administrator,
+        # whatever the one who could write here pointed it at.
+        foreach ($link in @(Get-ChildItem -LiteralPath $folder.Value -Recurse -Force -Attributes ReparsePoint)) {
+            if ($link.PSIsContainer) { [IO.Directory]::Delete($link.FullName) } else { [IO.File]::Delete($link.FullName) }
+        }
         Remove-Item -LiteralPath $folder.Value -Recurse -Force
     }
     Write-Host "Data deleted: $($folder.Value)"
