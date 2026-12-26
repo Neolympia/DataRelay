@@ -6,7 +6,7 @@ import { Button } from "./Button";
 
 type Props = { onSave: () => Promise<Outcome> };
 
-// A file nobody is known to have saved can be approved by nobody. Saved again as it is, it
+// A file nobody is known to have saved, or a key saved, can be approved by nobody. Saved again as it is, it
 // takes this person's name, and somebody else can approve it; the page reads it again by
 // itself, so only a refusal is said here.
 export function SaveAgain({ onSave }: Props) {

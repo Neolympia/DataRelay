@@ -196,6 +196,7 @@ const de: Messages = {
   "approval.waiting": "Wartet auf die Freigabe durch jemand anderen als {names}.",
   "approval.unknown":
     "Es ist nicht bekannt, wer diese Datei gespeichert hat, daher kann niemand sie freigeben. Sobald jemand sie erneut speichert, kann es jemand anderes.",
+  "approval.byKey": "Mit einem API-Schlüssel gespeichert. Sobald eine Person die Datei erneut speichert, kann jemand anderes sie freigeben.",
   "approval.given": "Freigegeben von {name}, {when}.",
   "approval.review": "Prüfen und freigeben",
   "approval.approve": "Freigeben",
@@ -672,6 +673,8 @@ const de: Messages = {
   "users.saved": "Gespeichert.",
   "users.nameTaken": "Dieser Name ist bereits vergeben.",
   "users.ownPasswordFromMenu": "Ihr eigenes Passwort ändern Sie unter Mein Konto, mit dem aktuellen Passwort.",
+  "users.byAPerson":
+    "Nur eine Person, die mit ihrem eigenen Konto angemeldet ist, kann das Konto einer Person anlegen oder dessen Passwort setzen, nie ein API-Schlüssel.",
   "users.notFound": "Dieses Konto existiert nicht.",
   "users.roleRequired": "Ein Konto braucht eine Rolle.",
   "users.notManaged": "Sie verwalten nur Konten mit einer niedrigeren Rolle als Ihrer, nie Ihr eigenes.",
@@ -845,6 +848,8 @@ const de: Messages = {
   "config.edit.nothingToApprove": "Es gibt nichts freizugeben: Die gespeicherte Datei ist bereits freigegeben oder entspricht dem zuletzt übernommenen Stand.",
   "config.edit.savedByUnknown":
     "Es ist nicht bekannt, wer diese Datei gespeichert hat, daher kann niemand sie freigeben: Speichern Sie die Station erneut, dann kann es jemand anderes.",
+  "config.edit.savedByKey":
+    "Diese Datei wurde mit einem API-Schlüssel gespeichert, daher steht noch keine Person dafür ein: Eine Person muss die Station erneut speichern, dann kann jemand anderes sie freigeben.",
   "config.edit.ownChange": "Sie haben diese Station seit der letzten Übernahme gespeichert: Jemand anderes muss sie freigeben.",
   "config.edit.credentialSpellings":
     "'{credential}' und '{spelt}' in {file} sind dieselben Anmeldedaten, da Namen nicht nach Groß- und Kleinschreibung unterschieden werden; schreiben Sie sie gleich.",
@@ -1088,6 +1093,8 @@ const de: Messages = {
   "snapshot.notRestorable":
     "Dieser Snapshot kann nicht wiederhergestellt werden: Ein Teil des Inhalts lässt sich nicht einsetzen, oder er enthält keinen Eigentümer.",
   "snapshot.nothingPending": "Kein Snapshot wartet auf die Wiederherstellung.",
+  "snapshot.ownerWithFourEyes":
+    "Das Vier-Augen-Prinzip ist aktiv, daher kann nur ein Eigentümer einen Snapshot wiederherstellen: Er bringt Stationen online, die niemand freigegeben hat.",
   "keyCopy.intro":
     "Eine Schlüsselkopie enthält nur den Datenschlüssel, geschützt durch ein Passwort Ihrer Wahl. Ein Snapshot lässt sich nur mit diesem Schlüssel öffnen; bewahren Sie beide daher getrennt auf: Auf einem neuen Computer oder nach Verlust des Schlüssels werden beide benötigt, und jede Datei allein ist für jemanden, der sie findet, wertlos.",
   "keyCopy.neverCopied":

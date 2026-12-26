@@ -189,6 +189,7 @@ const ja: Messages = {
   "apply.consequence": "ステーションは保存済みのファイルで動作し、実行中の構成を置き換えます。",
   "approval.waiting": "{names} 以外の人の承認を待っています。",
   "approval.unknown": "このファイルを誰が保存したか不明なため、誰も承認できません。誰かがもう一度保存すると、ほかの人が承認できます。",
+  "approval.byKey": "API キーで保存されました。人がもう一度保存すると、ほかの人が承認できます。",
   "approval.given": "{name} が承認しました（{when}）。",
   "approval.review": "確認して承認",
   "approval.approve": "承認",
@@ -647,6 +648,7 @@ const ja: Messages = {
   "users.saved": "保存しました。",
   "users.nameTaken": "その名前はすでに使われています。",
   "users.ownPasswordFromMenu": "自分のパスワードは、マイアカウントで現在のパスワードを入力して変更します。",
+  "users.byAPerson": "人のアカウントの追加やパスワードの設定ができるのは、自分のアカウントでサインインした人だけです。API キーではできません。",
   "users.notFound": "そのアカウントは存在しません。",
   "users.roleRequired": "アカウントにはロールが必要です。",
   "users.notManaged": "管理できるのは、自分より下のロールのアカウントだけです。自分のアカウントは管理できません。",
@@ -819,6 +821,8 @@ const ja: Messages = {
   "config.edit.approvedByAPerson": "ステーションを承認できるのは、自分のアカウントでサインインした人だけです。キーでは承認できません。",
   "config.edit.nothingToApprove": "承認するものはありません。保存済みのファイルはすでに承認されているか、最後に適用した内容と同じです。",
   "config.edit.savedByUnknown": "このファイルを誰が保存したか不明なため、誰も承認できません。ステーションをもう一度保存すると、ほかの人が承認できます。",
+  "config.edit.savedByKey":
+    "このファイルは API キーで保存されたため、まだ誰も責任を負っていません。人がステーションをもう一度保存すると、ほかの人が承認できます。",
   "config.edit.ownChange": "最後に適用された後にあなたがこのステーションを保存しています。ほかの人が承認する必要があります。",
   "config.edit.credentialSpellings":
     "{file} 内の '{credential}' と '{spelt}' は同じ資格情報です。名前は大文字と小文字を区別しないため、同じ表記にしてください。",
@@ -1043,6 +1047,8 @@ const ja: Messages = {
   "snapshot.otherKey": "このスナップショットは別のデータ鍵で封印されたか、その後に改変されています。その鍵が使われている場所でしか開けません。",
   "snapshot.notRestorable": "このスナップショットは復元できません。内容の一部を配置できないか、オーナーがいません。",
   "snapshot.nothingPending": "保留中のスナップショットはありません。",
+  "snapshot.ownerWithFourEyes":
+    "二人確認が有効なため、スナップショットを復元できるのはオーナーだけです。誰も承認していないステーションがオンラインになるためです。",
   "keyCopy.intro":
     "鍵のコピーには、設定したパスワードで保護されたデータ鍵だけが入っています。スナップショットはその鍵でしか開けないため、両方を別々に保管してください。新しいコンピューターやデータ鍵を失った後では両方が必要で、どちらか一方だけでは見つけた人にも使えません。",
   "keyCopy.neverCopied":

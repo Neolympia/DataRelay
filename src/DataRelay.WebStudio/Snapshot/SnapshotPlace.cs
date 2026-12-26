@@ -1,5 +1,7 @@
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
+using DataRelay.WebStudio.Common;
+using DataRelay.WebStudio.Stations;
 
 namespace DataRelay.WebStudio.Snapshot;
 
@@ -17,6 +19,10 @@ public sealed class SnapshotPlace(string dataDirectory, string stations, string 
     public LastSnapshot Last => new(_kept);
 
     public PendingRestore Pending => new(_kept);
+
+    public FourEyesSwitch FourEyes => new(dataDirectory, seal);
+
+    public bool LetsRestore(Role restorer) => !FourEyes.On || RoleCapabilities.Of(restorer, []).Contains(Capability.ManageFourEyes);
 
     public ClosedSessions Sessions(TimeProvider clock) => new(clock, AccessSetup.FolderIn(dataDirectory, seal));
 

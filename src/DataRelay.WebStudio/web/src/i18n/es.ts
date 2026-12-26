@@ -190,6 +190,7 @@ const es: Messages = {
   "apply.consequence": "La estación se ejecutará desde el archivo guardado, sustituyendo la configuración en ejecución.",
   "approval.waiting": "Pendiente de la aprobación de alguien que no sea {names}.",
   "approval.unknown": "No se sabe quién guardó este archivo, así que nadie puede aprobarlo. Cuando alguien lo guarde de nuevo, otra persona podrá hacerlo.",
+  "approval.byKey": "Guardado con una clave API. Cuando una persona lo guarde de nuevo, otra podrá aprobarlo.",
   "approval.given": "Aprobado por {name}, {when}.",
   "approval.review": "Revisar y aprobar",
   "approval.approve": "Aprobar",
@@ -657,6 +658,8 @@ const es: Messages = {
   "users.saved": "Guardado.",
   "users.nameTaken": "Ese nombre ya está en uso.",
   "users.ownPasswordFromMenu": "Su propia contraseña se cambia en Mi cuenta, con la actual.",
+  "users.byAPerson":
+    "Solo una persona que ha iniciado sesión con su propia cuenta puede añadir la cuenta de una persona o establecer su contraseña, nunca una clave API.",
   "users.notFound": "Esa cuenta no existe.",
   "users.roleRequired": "Una cuenta necesita un rol.",
   "users.notManaged": "Solo gestiona cuentas con un rol inferior al suyo, nunca la suya.",
@@ -826,6 +829,8 @@ const es: Messages = {
   "config.edit.nothingToApprove": "No hay nada que aprobar: el archivo guardado ya está aprobado, o es lo último que se aplicó.",
   "config.edit.savedByUnknown":
     "No se sabe quién guardó este archivo, así que nadie puede aprobarlo: guarde de nuevo la estación y otra persona podrá hacerlo.",
+  "config.edit.savedByKey":
+    "Este archivo se guardó con una clave API, así que ninguna persona responde aún de él: una persona tiene que guardar de nuevo la estación y después otra podrá aprobarla.",
   "config.edit.ownChange": "Usted ha guardado esta estación desde la última vez que se aplicó: tiene que aprobarla otra persona.",
   "config.edit.credentialSpellings":
     "'{credential}' y '{spelt}' en {file} son la misma credencial, ya que los nombres no distinguen mayúsculas de minúsculas; escríbalos igual.",
@@ -1064,6 +1069,8 @@ const es: Messages = {
   "snapshot.otherKey": "Este snapshot se selló con otra clave de datos, o se alteró después: solo se abre donde esa clave está en uso.",
   "snapshot.notRestorable": "Este snapshot no se puede restaurar: parte de su contenido no se puede aplicar, o no tiene ningún Propietario.",
   "snapshot.nothingPending": "No hay ningún snapshot pendiente de restaurar.",
+  "snapshot.ownerWithFourEyes":
+    "Los cuatro ojos están activados, así que solo un Propietario puede restaurar un snapshot: pone en línea estaciones que nadie ha aprobado.",
   "keyCopy.intro":
     "Una copia de la clave contiene solo la clave de datos, protegida con una contraseña que usted elige. Un snapshot solo se abre con esa clave, así que guarde ambos por separado: en un equipo nuevo, o si se pierde la clave, se necesitan los dos, y cada uno por sí solo no sirve de nada a quien lo encuentre.",
   "keyCopy.neverCopied":

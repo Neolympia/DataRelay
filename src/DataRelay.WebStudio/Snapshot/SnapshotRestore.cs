@@ -39,8 +39,25 @@ public static class SnapshotRestore
         using AuditLog log = openLog();
         SnapshotContent content = waiting.Content;
         string asked = string.Create(CultureInfo.InvariantCulture, $"Asked by {waiting.By ?? "an unnamed account"}, as {waiting.Restorer}, at {waiting.At:u}");
+        var itself = new AuditActor(null, AuditActor.DataRelay, null);
+
+        // Asked again here, since four eyes may have been turned on after the
+        // snapshot was put aside, and are read before it replaces them.
+        if (!place.LetsRestore(waiting.Restorer))
+        {
+            await log.RecordAsync(
+                new AuditRecord(AuditAction.SnapshotRestoreCancelled, itself, Detail: $"{asked}; four eyes are on now, and only an Owner restores with them"),
+                () =>
+                {
+                    place.Pending.Cancel();
+                    return Task.CompletedTask;
+                },
+                ct);
+            return RestoreOutcome.Discarded;
+        }
+
         await log.RecordAsync(
-            new AuditRecord(AuditAction.SnapshotRestored, new AuditActor(null, AuditActor.DataRelay, null), Detail: $"{asked}: {place.Folders.Summarize(content).Detail()}"),
+            new AuditRecord(AuditAction.SnapshotRestored, itself, Detail: $"{asked}: {place.Folders.Summarize(content).Detail()}"),
             () =>
             {
                 place.Sessions(clock).CloseAll();

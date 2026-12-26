@@ -28,6 +28,7 @@ public static class StationErrorCodes
     public const string ApprovedByAPerson = "config.edit.approvedByAPerson";
     public const string NothingToApprove = "config.edit.nothingToApprove";
     public const string SavedByUnknown = "config.edit.savedByUnknown";
+    public const string SavedByKey = "config.edit.savedByKey";
     public const string OwnChange = "config.edit.ownChange";
     public const string CannotSeal = "config.edit.cannotSeal";
     public const string CredentialSpellings = "config.edit.credentialSpellings";

@@ -47,7 +47,9 @@ signs in with a DataRelay account, as on the page.
   is always asked, without echo.
 - `--key-file <file>` signs in with a service account's API key instead,
   read from a file only its owner can read; a file other accounts can read
-  is refused.
+  is refused. The commands that take a person do not have it: those that
+  export the key copy, turn the key passwords on or off, change one's own
+  password, add a person's account or set somebody's password.
 - When the input is piped, each answer is one line of it, in the order the
   questions come.
 

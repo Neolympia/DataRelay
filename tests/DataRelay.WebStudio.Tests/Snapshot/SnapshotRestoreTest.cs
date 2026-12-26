@@ -159,6 +159,29 @@ public sealed class SnapshotRestoreTest : IDisposable
         }
     }
 
+    // A snapshot an administrator put aside is discarded at the start when
+    // four eyes were turned on meanwhile, with an entry that says why, and the
+    // data folder stays as it is; an owner's is restored all the same. Risk: a
+    // restore brought just before the second person was asked for, which would
+    // put online what nobody approved.
+    [Theory]
+    [InlineData(Role.Administrator, RestoreOutcome.Discarded, "before")]
+    [InlineData(Role.Owner, RestoreOutcome.Restored, "restored")]
+    public async Task WithFourEyesTurnedOnMeanwhile_OnlyAnOwnersSnapshotIsRestored(Role restorer, RestoreOutcome outcome, string station)
+    {
+        _place.Pending.Put(await SnapshotAsync(), "Ada", restorer, DateTimeOffset.UnixEpoch);
+        _place.FourEyes.Set(true);
+
+        Assert.Equal(outcome, await StartAsync());
+
+        Assert.Equal([station], _stations.Ids());
+        Assert.Equal(SealedState.Absent, _place.Pending.Read().State);
+        using AuditLog log = NewLog();
+        Assert.Contains(await log.FindAsync(new AuditQuery(), Ct), entry =>
+            entry.Action == (outcome == RestoreOutcome.Restored ? AuditAction.SnapshotRestored : AuditAction.SnapshotRestoreCancelled)
+            && entry.Detail!.Contains("Ada", StringComparison.Ordinal));
+    }
+
     // With nothing waiting a start touches nothing and does not even open the
     // log, which could be out of reach: a plant must not stop over a restore
     // nobody asked for.

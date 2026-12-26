@@ -93,6 +93,11 @@ public sealed class InstallationSnapshot(SnapshotPlace place, SnapshotFile file,
     private SnapshotContent Restorable(SnapshotContent content, byte[]? key) =>
         place.Folders.CanBeRestored(content, key) ? content : throw new SnapshotException(SnapshotRefusal.NotRestorable);
 
+    // A restore puts stations online that nobody approved, and brings back
+    // accounts with the passwords they had: with four eyes on it is only for
+    // whoever may turn them off.
+    public bool MayRestore(Role restorer) => place.LetsRestore(restorer);
+
     public void PutAside(SnapshotContent content, string? by, Role restorer) => place.Pending.Put(content, by, restorer, clock.GetUtcNow());
 
     public bool IsPending => place.Pending.IsWaiting;

@@ -128,6 +128,12 @@ public static class SnapshotEndpoints
             return new Refusal("users.actorGone", "Your account is no longer there.").As(StatusCodes.Status409Conflict);
         }
 
+        if (!snapshot.MayRestore(restorer.Role))
+        {
+            return new Refusal("snapshot.ownerWithFourEyes", "Four eyes are on: only an Owner restores a snapshot, since it puts stations online that nobody approved.")
+                .As(StatusCodes.Status409Conflict);
+        }
+
         byte[]? file = CopyRequest.FileFrom(body.File);
         if (file is null)
         {

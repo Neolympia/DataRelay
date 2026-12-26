@@ -7,7 +7,7 @@ import type { Problem } from "./transactions";
 // A saved file that needs a second person before it goes online, mirroring
 // DraftApproval: who saved it since the station was last applied, null when
 // that is not known, and who approved it, null while it waits for one.
-export type DraftApproval = { savedBy: string[] | null; given: { by: string; at: string } | null };
+export type DraftApproval = { savedBy: string[] | null; byKey: boolean; given: { by: string; at: string } | null };
 
 // A station file as the editor lists it, mirroring StationSummary. Its
 // approval is null when it can be applied without one.

@@ -284,7 +284,7 @@ reopen or lift; a certificate given with `DATARELAY_HTTPS_CERT`.
 A maintenance technician and every role above can take one, and so can an
 operator given the [permission](access-and-audit.md#roles-and-permissions).
 Restoring one replaces accounts and credentials, so it takes an administrator or
-an owner. A snapshot with no owner's account in it is refused. Roles are kept by
+an owner, and with [four eyes](studio.md#four-eyes) on an owner. A snapshot with no owner's account in it is refused. Roles are kept by
 name: a users file or a snapshot that names a role this version does not know
 does not open.
 
@@ -332,7 +332,9 @@ says so (event 6012). Every session open before it ends: whoever was signed in
 signs in again. If the snapshot cannot be put in place, DataRelay stops with the
 reason (event 6008) rather than run on a mix of old and new, and does it all
 again at the next start. A snapshot waiting that no longer opens is reported
-(event 6013) and leaves the data folder as it is.
+(event 6013) and leaves the data folder as it is; one an administrator brought
+before four eyes were turned on is discarded, with an entry in the audit log
+(event 6029).
 
 **Any later restart applies it too**, even a blackout weeks later: restart when
 you upload, or discard it.

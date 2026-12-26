@@ -125,7 +125,7 @@ public sealed class KeptFormatsTest : IDisposable
     [Fact]
     public void ADraftsApproval_AndFourEyes_AreReadAsTheyWereKept()
     {
-        Keep("drafts/line1.sealed", "DataRelay station draft LINE1", """{"Stamp":"ab","SavedBy":["Mario"],"Approval":{"By":"Anna","At":"2026-11-25T08:00:00+00:00"}}""");
+        Keep("drafts/line1.sealed", "DataRelay station draft LINE1", """{"Stamp":"ab","SavedBy":["Mario"],"ByKey":true,"Approval":{"By":"Anna","At":"2026-11-25T08:00:00+00:00"}}""");
         Keep("drafts/line2.sealed", "DataRelay station draft LINE2", """{"Stamp":"ab","Approval":null}""");
         Keep("four-eyes.sealed", "DataRelay four eyes FOUR-EYES", "on");
         var drafts = new DraftFolder(_data, Seal);
@@ -134,6 +134,7 @@ public sealed class KeptFormatsTest : IDisposable
 
         Assert.Equal(("ab", new Approval("Anna", At)), (draft?.Stamp, draft?.Approval));
         Assert.Equal(["Mario"], draft!.SavedBy);
+        Assert.True(draft.ByKey);
         Assert.Null(drafts.Read("line2"));
         Assert.True(new FourEyesSwitch(_data, Seal).On);
     }

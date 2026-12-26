@@ -10,12 +10,17 @@ namespace DataRelay.WebStudio.Access;
 // with the change; a slot that cannot be taken refuses the change, and a
 // refused change leaves the slot. Whether the change may be made at all is
 // asked before the slot is touched, so nobody can have the slot of somebody
-// they do not manage taken away even for a moment.
+// they do not manage taken away even for a moment. A key makes no person's
+// account and sets no person's password: whoever holds it could otherwise
+// sign in as a second person, and approve what they saved themselves.
 public sealed class AccountChanges(UserStore users, IAdministratorSlots slots)
 {
     public Task<Reply> AddPersonAsync(string? name, string? password, Role? role, IReadOnlyList<Grant>? grants, AuditActor actor, CancellationToken ct) =>
         AccountRefusedException.ReplyAsync(async () =>
-            Reply.Ok(AccountViews.Describe(await users.AddAsync(name ?? string.Empty, password ?? string.Empty, RoleOrRefuse(role), grants ?? [], actor, ct), users, slots, actor.Name)));
+        {
+            SignedInOrRefuse(actor);
+            return Reply.Ok(AccountViews.Describe(await users.AddAsync(name ?? string.Empty, password ?? string.Empty, RoleOrRefuse(role), grants ?? [], actor, ct), users, slots, actor.Name));
+        });
 
     // A service reads the state and the configuration unless given more.
     public Task<Reply> AddServiceAsync(string? name, Role? role, IReadOnlyList<Grant>? grants, AuditActor actor, CancellationToken ct) =>
@@ -55,6 +60,7 @@ public sealed class AccountChanges(UserStore users, IAdministratorSlots slots)
     public Task<Reply> SetPasswordAsync(string name, string? password, AuditActor actor, CancellationToken ct) =>
         AccountRefusedException.ReplyAsync(async () =>
         {
+            SignedInOrRefuse(actor);
             if (string.Equals(users.Find(name)?.Name, actor.Name, StringComparison.OrdinalIgnoreCase))
             {
                 return Reply.No(
@@ -81,6 +87,14 @@ public sealed class AccountChanges(UserStore users, IAdministratorSlots slots)
                 return Reply.Done;
             }, ct);
         });
+
+    private static void SignedInOrRefuse(AuditActor actor)
+    {
+        if (!actor.IsSignedIn())
+        {
+            throw new AccountRefusedException("users.byAPerson", "Only a person signed in with their own account makes a person's account or sets its password, never a key.");
+        }
+    }
 
     private static Role RoleOrRefuse(Role? role) =>
         role is { } named && Enum.IsDefined(named) ? named : throw new AccountRefusedException("users.roleRequired", "An account needs a role.");

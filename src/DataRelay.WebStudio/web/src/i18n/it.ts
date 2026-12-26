@@ -192,6 +192,7 @@ const it: Messages = {
   "apply.consequence": "La stazione verrà eseguita dal file salvato, che sostituisce la configurazione in esecuzione.",
   "approval.waiting": "In attesa dell'approvazione di qualcuno che non sia {names}.",
   "approval.unknown": "Non si sa chi ha salvato questo file, quindi nessuno può approvarlo. Quando qualcuno lo salva di nuovo, potrà farlo un'altra persona.",
+  "approval.byKey": "Salvato con una chiave API. Quando una persona lo salva di nuovo, potrà approvarlo un'altra.",
   "approval.given": "Approvato da {name}, {when}.",
   "approval.review": "Controlla e approva",
   "approval.approve": "Approva",
@@ -657,6 +658,7 @@ const it: Messages = {
   "users.saved": "Salvato.",
   "users.nameTaken": "Questo nome è già usato.",
   "users.ownPasswordFromMenu": "La tua password si cambia in Il mio account, inserendo quella attuale.",
+  "users.byAPerson": "Solo una persona entrata con il proprio account può aggiungere l'account di una persona o impostarne la password, mai una chiave API.",
   "users.notFound": "Questo account non esiste.",
   "users.roleRequired": "Un account ha bisogno di un ruolo.",
   "users.notManaged": "Gestisci solo gli account con un ruolo inferiore al tuo, mai il tuo.",
@@ -826,6 +828,8 @@ const it: Messages = {
   "config.edit.nothingToApprove": "Non c'è nulla da approvare: il file salvato è già approvato, oppure è ciò che è stato applicato per ultimo.",
   "config.edit.savedByUnknown":
     "Non si sa chi ha salvato questo file, quindi nessuno può approvarlo: salva di nuovo la stazione, poi potrà farlo qualcun altro.",
+  "config.edit.savedByKey":
+    "Questo file è stato salvato con una chiave API, quindi nessuna persona ne risponde ancora: una persona deve salvare di nuovo la stazione, poi potrà approvarla qualcun altro.",
   "config.edit.ownChange": "Hai salvato questa stazione dopo l'ultima applicazione: deve approvarla qualcun altro.",
   "config.edit.credentialSpellings":
     "'{credential}' e '{spelt}' in {file} sono la stessa credenziale, perché i nomi non distinguono maiuscole e minuscole; scrivili allo stesso modo.",
@@ -1063,6 +1067,8 @@ const it: Messages = {
   "snapshot.notRestorable":
     "Impossibile ripristinare questo snapshot: una parte del contenuto non può essere messa in servizio, oppure non contiene un Proprietario.",
   "snapshot.nothingPending": "Nessuno snapshot in sospeso da ripristinare.",
+  "snapshot.ownerWithFourEyes":
+    "I quattro occhi sono attivi, quindi solo un Proprietario può ripristinare uno snapshot: mette online stazioni che nessuno ha approvato.",
   "keyCopy.intro":
     "Una copia della chiave contiene solo la chiave dei dati, protetta da una password scelta da te. Uno snapshot si apre solo con quella chiave, quindi conserva i due file separatamente: su un computer nuovo, o dopo la perdita della chiave, servono entrambi, e ciascuno da solo è inutile per chi lo trova.",
   "keyCopy.neverCopied":

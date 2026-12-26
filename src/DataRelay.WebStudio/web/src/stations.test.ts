@@ -204,8 +204,8 @@ describe("applyState", () => {
   // has nothing to approve. Risk: an Apply that can only be refused, or an
   // approval asked for a text about to change.
   it("holds a file that waits for an approval until it is given", () => {
-    const waiting = { savedBy: ["ada"], given: null };
-    const approved = { savedBy: ["ada"], given: { by: "grace", at: "2026-12-23T10:00:00Z" } };
+    const waiting = { savedBy: ["ada"], byKey: false, given: null };
+    const approved = { savedBy: ["ada"], byKey: false, given: { by: "grace", at: "2026-12-23T10:00:00Z" } };
     const running = { name: "Linea1", online: "Linea1" };
 
     expect(applyState(one(file("line1", { approval: waiting })))).toBe("unapproved");

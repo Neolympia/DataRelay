@@ -76,7 +76,7 @@ describe("A station's approval on its page", () => {
   // offers no Apply, which could only be refused. Risk: an approval of what
   // nobody looked at.
   it("is given in the comparison, for the text compared", async () => {
-    const { sent, onChanged, readAgain } = open({ savedBy: ["ada"], given: null });
+    const { sent, onChanged, readAgain } = open({ savedBy: ["ada"], byKey: false, given: null });
     expect(await screen.findByText("Waiting for approval by somebody other than ada.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Apply" })).toBeNull();
     await waitFor(async () => expect((await review()).disabled).toBe(false));
@@ -98,7 +98,7 @@ describe("A station's approval on its page", () => {
   // one in sight, or a refusal taken for an approval.
   it("says why it was refused, and starts again from the file as it is now", async () => {
     const refusal = { errors: [{ path: "$", code: "config.edit.comparedMeanwhile", message: "" }], warnings: [] };
-    const { sent } = open({ savedBy: ["ada"], given: null }, () => json(refusal, 409));
+    const { sent } = open({ savedBy: ["ada"], byKey: false, given: null }, () => json(refusal, 409));
     await waitFor(async () => expect((await review()).disabled).toBe(false));
     fireEvent.click(await review());
     const approve = () => within(screen.getByRole("dialog")).getByRole<HTMLButtonElement>("button", { name: "Approve" });
@@ -117,7 +117,7 @@ describe("A station's approval on its page", () => {
   // it. Risk: a button that can only be refused, or somebody led to believe
   // their own word is enough.
   it("is not offered to whoever saved the file", async () => {
-    open({ savedBy: ["ada", "grace"], given: null });
+    open({ savedBy: ["ada", "grace"], byKey: false, given: null });
 
     expect(await screen.findByText("Waiting for approval by somebody other than ada or grace.")).toBeTruthy();
     expect(await screen.findByRole("button", { name: "Compare" })).toBeTruthy();
@@ -125,12 +125,16 @@ describe("A station's approval on its page", () => {
     expect(screen.queryByRole("button", { name: "Apply" })).toBeNull();
   });
 
-  // A file nobody is known to have saved can be approved by nobody, so the page
-  // offers to save it again as it is, which gives it an author. Risk: a
-  // station that can never be applied again without a change made for the
-  // sake of it.
-  it("starts with saving the file again when nobody is known to have saved it", async () => {
-    const { sent } = open({ savedBy: null, given: null });
+  // A file nobody is known to have saved, or one a service's key saved, can be
+  // approved by nobody, so the page offers to save it again as it is, which
+  // gives it an author. Risk: a station that can never be applied again
+  // without a change made for the sake of it, or an approval offered that the
+  // studio then refuses.
+  it.each([
+    { savedBy: null, byKey: false, given: null },
+    { savedBy: ["robot"], byKey: true, given: null },
+  ])("starts with saving the file again when no person answers for it", async (approval) => {
+    const { sent } = open(approval);
     fireEvent.click(await screen.findByRole("button", { name: "Save it again" }));
 
     await waitFor(() => expect(sent("/api/stations/press-4?stamp=saved")).toHaveLength(1));
@@ -141,7 +145,7 @@ describe("A station's approval on its page", () => {
   // Once approved, the page says by whom and offers to apply. Risk: somebody
   // at the line who does not know the change may go online.
   it("leaves the file ready to apply, and says who gave it", async () => {
-    open({ savedBy: ["ada"], given: { by: "paola", at: "2026-12-23T10:00:00Z" } });
+    open({ savedBy: ["ada"], byKey: false, given: { by: "paola", at: "2026-12-23T10:00:00Z" } });
 
     expect(await screen.findByText(/^Approved by paola, /)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Apply" })).toBeTruthy();

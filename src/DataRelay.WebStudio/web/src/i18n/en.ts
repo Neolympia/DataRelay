@@ -190,6 +190,7 @@ const en = {
   "apply.consequence": "The station will run from the saved file, replacing the running configuration.",
   "approval.waiting": "Waiting for approval by somebody other than {names}.",
   "approval.unknown": "Who saved this file is not known, so nobody can approve it. Once somebody saves it again, somebody else can.",
+  "approval.byKey": "Saved with an API key. Once a person saves it again, somebody else can approve it.",
   "approval.given": "Approved by {name}, {when}.",
   "approval.review": "Review and approve",
   "approval.approve": "Approve",
@@ -650,6 +651,7 @@ const en = {
   "users.saved": "Saved.",
   "users.nameTaken": "That name is already taken.",
   "users.ownPasswordFromMenu": "Your own password is changed under My account, with the current one.",
+  "users.byAPerson": "Only a person signed in with their own account can add a person's account or set its password, never an API key.",
   "users.notFound": "That account does not exist.",
   "users.roleRequired": "An account needs a role.",
   "users.notManaged": "You manage only accounts whose role is below yours, never your own.",
@@ -815,6 +817,8 @@ const en = {
   "config.edit.approvedByAPerson": "Only a person signed in with their own account can approve a station, never a key.",
   "config.edit.nothingToApprove": "There is nothing to approve: the saved file is approved already, or it is what was last applied.",
   "config.edit.savedByUnknown": "Who saved this file is not known, so nobody can approve it: save the station again, then somebody else can.",
+  "config.edit.savedByKey":
+    "This file was saved with an API key, so no person answers for it yet: a person has to save the station again, then somebody else can approve it.",
   "config.edit.ownChange": "You have saved this station since it was last applied: somebody else has to approve it.",
   "config.edit.credentialSpellings": "'{credential}' and '{spelt}' in {file} are the same credential, since case does not tell names apart; write them alike.",
   "config.signature.notFound": "No stored procedure '{procedure}' that the station's login can see: it does not exist, or the login has no permission on it.",
@@ -1048,6 +1052,7 @@ const en = {
   "snapshot.otherKey": "This snapshot was sealed with another data key, or altered since: it opens only where that key is in use.",
   "snapshot.notRestorable": "This snapshot cannot be restored: part of its content cannot be put in place, or it has no Owner.",
   "snapshot.nothingPending": "No snapshot is waiting to be restored.",
+  "snapshot.ownerWithFourEyes": "Four eyes are on, so only an Owner can restore a snapshot: it puts stations online that nobody approved.",
   "keyCopy.intro":
     "A key copy contains only the data key, protected by a password you choose. A snapshot opens only with that key, so store the two separately: on a new computer, or after the key is lost, both are needed, and either alone is useless to whoever finds it.",
   "keyCopy.neverCopied":

@@ -186,6 +186,37 @@ public sealed class StationApprovalsTest : IAsyncDisposable
         Assert.Equal(StationErrorCodes.NotApproved, Assert.Single((await ApplyAsync()).Errors).Code);
     }
 
+    // A text a service's key saved, on the API or through MCP, is approved by
+    // nobody until a person saves it again, even unchanged, and that person
+    // counts among its authors with whoever saved before the key; the key
+    // saving it once more answers for nothing, and one that saves again a
+    // text already approved leaves its approval. Risk: whoever holds a key
+    // changing a station with it, then approving the change under their own
+    // name.
+    [Theory]
+    [InlineData("key:0a1b")]
+    [InlineData("mcp:0a1b")]
+    public async Task WhatAKeySaved_IsApproved_OnlyOnceAPersonSavedItAgain(string via)
+    {
+        var robot = new AuditActor("Robot", via, "10.0.0.10");
+        await _editor.SetFourEyesAsync(true, Luca, Ct);
+        await SaveAsync(Mario, "10.0.0.1");
+        await SaveAsync(robot, "10.0.0.2");
+        await SaveAsync(robot, "10.0.0.2");
+
+        Assert.True((await OnTheTileAsync())!.ByKey);
+        Assert.Equal(StationErrorCodes.SavedByKey, Assert.Single((await ApproveAsync(Luca)).Errors).Code);
+
+        await SaveAsync(Anna, "10.0.0.2");
+
+        Assert.False((await OnTheTileAsync())!.ByKey);
+        Assert.Equal(StationErrorCodes.OwnChange, Assert.Single((await ApproveAsync(Anna)).Errors).Code);
+        Assert.Equal(StationErrorCodes.OwnChange, Assert.Single((await ApproveAsync(Mario)).Errors).Code);
+        Assert.Equal(EditStatus.Done, (await ApproveAsync(Luca)).Status);
+        await SaveAsync(robot, "10.0.0.2");
+        Assert.Equal(EditStatus.Done, (await ApplyAsync()).Status);
+    }
+
     // Who saved a file is kept with four eyes off too. Risk: whoever saved a
     // change just before they were turned on approving it alone.
     [Fact]

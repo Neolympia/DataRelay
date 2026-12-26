@@ -42,10 +42,10 @@ describe("StationTile", () => {
   // and stops once it is approved. Risk: whoever could approve it never
   // knowing there is something to approve.
   it("says that its file waits for an approval", () => {
-    const { unmount } = show(<StationTile tile={{ ...tile, approval: { savedBy: ["ada"], given: null } }} />);
+    const { unmount } = show(<StationTile tile={{ ...tile, approval: { savedBy: ["ada"], byKey: false, given: null } }} />);
     expect(screen.getByText("Waiting for approval")).toBeTruthy();
     unmount();
-    show(<StationTile tile={{ ...tile, approval: { savedBy: ["ada"], given: { by: "grace", at: "2026-12-23T10:00:00Z" } } }} />);
+    show(<StationTile tile={{ ...tile, approval: { savedBy: ["ada"], byKey: false, given: { by: "grace", at: "2026-12-23T10:00:00Z" } } }} />);
     expect(screen.queryByText("Waiting for approval")).toBeNull();
   });
 

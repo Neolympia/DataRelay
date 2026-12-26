@@ -246,6 +246,10 @@ public static partial class StartupReport
         {
             Log.SnapshotUnreadable(logger);
         }
+        else if (outcome == RestoreOutcome.Discarded)
+        {
+            Log.SnapshotDiscarded(logger);
+        }
     }
 
     public static void WriteStartingAgain(ILogger logger) => Log.StartingAgain(logger);
@@ -284,6 +288,9 @@ public static partial class StartupReport
 
         [LoggerMessage(6013, LogLevel.Error, "A snapshot is waiting to be restored but will not open, so the data folder stays as it was. Upload it again, or discard it from the page.")]
         public static partial void SnapshotUnreadable(ILogger logger);
+
+        [LoggerMessage(6029, LogLevel.Warning, "The snapshot that waited to be restored was discarded, and the data folder stays as it was: four eyes were turned on after an administrator brought it, and with them only an owner restores one.")]
+        public static partial void SnapshotDiscarded(ILogger logger);
 
         [LoggerMessage(6008, LogLevel.Error, "DataRelay did not start: {Reason}")]
         public static partial void Refused(ILogger logger, string reason);

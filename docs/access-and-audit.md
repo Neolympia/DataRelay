@@ -56,13 +56,15 @@ terminal, the API or an AI):
 - only owners manage auditors, so the people the audit log checks do not
   choose who reads it, and only owners decide where it is copied;
 - only owners turn [four eyes](studio.md#four-eyes) on or off;
+- with four eyes on, only an owner restores a snapshot;
 - a snapshot an administrator restores leaves every account not below their
   own, where the audit log is copied and four eyes
   [as they are now](windows-service.md#restoring-it-on-this-computer).
 
 A **service account** is for a system: it has API keys instead of a password,
 and a role like anybody's, at most Administrator, or Auditor. Only an owner can
-make one with either of those two.
+make one with either of those two. Its keys never make a person's account nor
+set a person's password, whatever its role.
 
 Changing an account's role, permissions or password ends its sessions at once.
 

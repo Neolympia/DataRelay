@@ -240,7 +240,8 @@ public sealed class SnapshotApiTest : SignedInAdministrator
         await File.WriteAllBytesAsync(Path.Combine(Host.Data, "audit-copy", "target.sealed"), [1], Ct);
         await File.WriteAllBytesAsync(Path.Combine(Host.Data, "four-eyes.sealed"), [1], Ct);
         byte[] locked = await ExportAsync(Admin, Password);
-        Assert.Equal(HttpStatusCode.OK, (await ImportAsync(Admin, locked, Password)).StatusCode);
+        HttpClient owner = await Host.SignedInAsync("Second owner", AccountPassword, Role.Owner);
+        Assert.Equal(HttpStatusCode.OK, (await ImportAsync(owner, locked, Password)).StatusCode);
 
         exported = await NewestDetailAsync(AuditAction.SnapshotExported);
         imported = await NewestDetailAsync(AuditAction.SnapshotImported);
@@ -293,6 +294,25 @@ public sealed class SnapshotApiTest : SignedInAdministrator
         Assert.Equal(HttpStatusCode.Conflict, again.StatusCode);
         Assert.Equal("snapshot.nothingPending", await CodeOfAsync(again));
         Assert.Single(await Host.Audit.FindAsync(new AuditQuery(), Ct), each => each.Action == AuditAction.SnapshotRestoreCancelled);
+    }
+
+    // With four eyes on only an owner restores a snapshot: an administrator is
+    // refused before the file is read, and nothing waits. Risk: stations
+    // nobody approved put online by one person, or an account brought back
+    // with a password they know, to approve with.
+    [Fact]
+    public async Task WithFourEyesOn_OnlyAnOwnerRestores()
+    {
+        byte[] file = await ExportAsync(Admin);
+        HttpClient owner = await Host.SignedInAsync("Second owner", AccountPassword, Role.Owner);
+        await StudioHost.PostAsync(owner, "/api/four-eyes/on");
+
+        HttpResponseMessage refused = await ImportAsync(Admin, file);
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("snapshot.ownerWithFourEyes", await CodeOfAsync(refused));
+        Assert.Equal(JsonValueKind.Null, (await StatusAsync(Admin)).GetProperty("pending").ValueKind);
+        Assert.Equal(HttpStatusCode.OK, (await ImportAsync(owner, file)).StatusCode);
     }
 
     // While a snapshot is being written or read, cancelling the one waiting is

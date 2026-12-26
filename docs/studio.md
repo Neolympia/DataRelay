@@ -110,7 +110,9 @@ change. It is for that exact text, so another save makes it fall, and it
 applies nothing: whoever is at the line chooses when. Whoever has saved the
 file since the station was last applied cannot approve it, however many saved
 it after them. A person approves, signed in with their own account: never a
-key, and so never an AI. The audit trail records each approval with what it
+key, and so never an AI. A file saved with a key is nobody's yet: a person
+first **saves it again**, which puts their name on it, and somebody else can
+then approve it. The audit trail records each approval with what it
 let through, and the version made by applying says who approved it.
 
 What already ran needs nobody: going back to a version, or applying again the
@@ -122,9 +124,12 @@ is replaced outside the studio, or if that record will not open, nobody can
 approve it: **Save it again**, on the station's page, saves it as it is under
 the name of whoever presses it, and somebody else can then approve.
 
+With four eyes on, only an owner restores a snapshot, since it puts stations
+online that nobody approved.
+
 Four eyes guard against a mistake, and against one integrator acting alone. They
 do not guard against who manages accounts: an administrator can make themselves
-a second one. Nor do they cover the databases' credentials, which decide where a
+a second one, though never with a key. Nor do they cover the databases' credentials, which decide where a
 station's procedures run. The audit trail shows both.
 
 ### Two people on one station

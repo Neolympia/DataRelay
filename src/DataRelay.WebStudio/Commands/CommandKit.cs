@@ -37,8 +37,8 @@ public sealed class CommandKit(ChannelAddress address, Terminal terminal)
         return command;
     }
 
-    // A command whose route asks for the account's own password again takes
-    // --account alone: a service's key has no password to give.
+    // A command whose route asks for the account's own password again, or
+    // refuses a service's key, takes --account alone.
     public RouteCommand SignsInByPassword(RouteCommand command)
     {
         ArgumentNullException.ThrowIfNull(command);

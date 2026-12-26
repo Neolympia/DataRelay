@@ -59,12 +59,13 @@ export function StationTransactions() {
   // not a button held off. Applying comes first where there is something to apply;
   // trying the PLC again is the primary action only when it is not. A file waiting for an
   // approval offers that instead, to whoever may give it and did not save it; one nobody is
-  // known to have saved has first to be saved again.
+  // known to have saved, or a key saved, has first to be saved again by a person.
   const state = applyState(tile);
   const offersApply = applies && (state === "ready" || state === "problems");
   const savedBy = tile.approval?.savedBy ?? null;
-  const offersApproval = state === "unapproved" && approves && savedBy !== null && !savedBy.includes(me);
-  const savedAgain = state === "unapproved" && savedBy === null ? changes : null;
+  const unanswered = savedBy === null || tile.approval?.byKey === true;
+  const offersApproval = state === "unapproved" && approves && !unanswered && !savedBy.includes(me);
+  const savedAgain = state === "unapproved" && unanswered ? changes : null;
   const waiting = operates && tile.live !== null && tile.live.status !== "Connected" ? tile.live.name : null;
   const lit = attentionOf(tile) !== null;
   const running = applies ? (tile.live?.name ?? null) : null;

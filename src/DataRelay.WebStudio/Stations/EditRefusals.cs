@@ -132,6 +132,12 @@ internal static class EditRefusals
         StationErrorCodes.SavedByUnknown,
         "Who saved this file is not known, so nobody can approve it: save the station again, then somebody else can.");
 
+    public static EditOutcome SavedByKey { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.SavedByKey,
+        "This file was saved with an API key, so no person answers for it yet: a person has to save the station again, then somebody else can approve it.");
+
     public static EditOutcome OwnChange { get; } = EditOutcome.Of(
         EditStatus.Conflict,
         "$",

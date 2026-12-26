@@ -29,8 +29,9 @@ not read; each such change is listed under **Changed** with what to do.
   `DataRelay four-eyes on`: a station's saved file is then applied only once
   somebody who did not save it has approved it, in the window that shows what it
   would change. Integrators and above approve, and whoever has the new **Approve
-  stations** permission; never a key, nor an AI. Going back to a version needs no
-  approval. Details in [the studio](docs/studio.md#four-eyes).
+  stations** permission; never a key, nor an AI, and what one of those saved has
+  first to be saved again by a person. Going back to a version needs no
+  approval; restoring a snapshot takes an owner. Details in [the studio](docs/studio.md#four-eyes).
 
 - The top bar says the role of whoever is signed in, beside their name, with an
   emblem for each role; on a phone the emblem is in the bar and the role at the
@@ -139,6 +140,10 @@ not read; each such change is listed under **Changed** with what to do.
   an administrator could read the owners' accounts, or make a snapshot that made
   them one. The MCP tools `read_key_copy` and `export_key_copy` are gone, since
   no service account is an owner; `read_snapshot` still says when one is due.
+- An API key no longer makes a person's account nor sets a person's password,
+  whatever its service's role: whoever holds it could sign in as a second
+  person. A script that did so stops working; `DataRelay accounts add` and
+  `accounts password` take `--account` alone.
 - The key passwords no longer replace the protection of Windows, or of the key
   handed over on Linux, but add to it: whoever copies the data folder has no
   password to guess at.

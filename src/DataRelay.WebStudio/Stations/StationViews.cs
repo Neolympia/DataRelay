@@ -35,9 +35,10 @@ public sealed record StationDetail(
     DraftApproval? Approval);
 
 // A saved file that needs a second person before it goes online: who saved it
-// since the station was last applied, null when that is not known, and the
-// approval, null while it waits for one.
-public sealed record DraftApproval(IReadOnlyList<string>? SavedBy, Approval? Given);
+// since the station was last applied, null when that is not known, whether
+// a service's key saved it and a person has yet to, and the approval, null
+// while it waits for one.
+public sealed record DraftApproval(IReadOnlyList<string>? SavedBy, bool ByKey, Approval? Given);
 
 // Stamp is the saved file's that was compared, null when there is none: an
 // approval names it, so it is for what was looked at.

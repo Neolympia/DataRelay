@@ -53,6 +53,10 @@ public sealed record AuditActor(string? Name, string Via, string? Address)
 
     private static string Mcp(string id) => $"mcp:{id}";
 
+    // A person signed in with their own account, never a service's key. A
+    // method, since a property would be written into the log with the entry.
+    public bool IsSignedIn() => Via == Session;
+
     // Somebody proving who they are with this very request, before any
     // session exists: signing in, creating the first account.
     public static AuditActor Of(HttpContext context, string name, string via)

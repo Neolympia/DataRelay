@@ -62,7 +62,7 @@ public static class AccountsCommand
         var name = NameArgument("The new account's name.");
         var role = RoleOption();
         var grants = GrantsOption();
-        RouteCommand command = kit.Answers(kit.SignsIn(new RouteCommand("add", "Add a person's account; its password is asked twice, without echo.", $"POST {Path}") { name, role, grants }));
+        RouteCommand command = kit.Answers(kit.SignsInByPassword(new RouteCommand("add", "Add a person's account; its password is asked twice, without echo.", $"POST {Path}") { name, role, grants }));
         RunsWithNewPassword(kit, command, name, kit.SignedInAsync, async (client, parsed, account, password, cancel) =>
         {
             var body = new UserEndpoints.NewAccount(account, password.Reveal(), parsed.GetValue(role), parsed.GetValue(grants));
@@ -104,7 +104,7 @@ public static class AccountsCommand
     private static RouteCommand SetPassword(CommandKit kit)
     {
         var name = NameArgument("The account's name.");
-        RouteCommand command = kit.Answers(kit.SignsIn(new RouteCommand("password", "Set another person's password, asked twice without echo; one's own is changed with DataRelay password.", $"POST {PasswordRoute}") { name }));
+        RouteCommand command = kit.Answers(kit.SignsInByPassword(new RouteCommand("password", "Set another person's password, asked twice without echo; one's own is changed with DataRelay password.", $"POST {PasswordRoute}") { name }));
         RunsWithNewPassword(kit, command, name, kit.SignedInAsync, async (client, parsed, account, password, cancel) =>
         {
             await client.PostAsync(StudioClient.PathOf(PasswordRoute, account), new UserEndpoints.PasswordChoice(password.Reveal()), cancel);

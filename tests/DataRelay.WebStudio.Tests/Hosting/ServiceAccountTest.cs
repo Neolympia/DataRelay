@@ -97,6 +97,29 @@ public sealed class ServiceAccountTest : AdminSessionTest
         Assert.Equal(HttpStatusCode.BadRequest, servicePassword.StatusCode);
     }
 
+    // A key makes no person's account and sets no person's password, however
+    // much its service may manage accounts, and both are refused before
+    // anything changes. Risk: whoever holds a key making themselves a second
+    // person to sign in as, and approving with it what they saved themselves.
+    [Fact]
+    public async Task AKey_MakesNoPersonsAccount_AndSetsNoPassword()
+    {
+        await StudioHost.PostAsync(Admin, "/api/users", new { name = "Mario", password = "a long enough secret", role = "Integrator" });
+        HttpClient service = Host.WithKey(await StudioHost.NewServiceKeyAsync(Admin, "Mes", "Administrator"));
+
+        HttpResponseMessage made = await StudioHost.PostAsync(service, "/api/users", new { name = "Second", password = "a long enough secret", role = "Integrator" });
+        HttpResponseMessage set = await StudioHost.PostAsync(service, "/api/users/Mario/password", new { password = "another long secret" });
+
+        foreach (HttpResponseMessage refused in new[] { made, set })
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+            Assert.Equal("users.byAPerson", (await refused.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString());
+        }
+
+        Assert.Null(Host.Users.Find("Second"));
+        Assert.Equal(HttpStatusCode.OK, (await StudioHost.PostAsync(Host.NewClient(), "/api/access/sign-in", new { name = "Mario", password = "a long enough secret" })).StatusCode);
+    }
+
     // The key is seen once, in the answer that creates it; the list shows
     // only its id, label and date.
     [Fact]

@@ -14,7 +14,11 @@ export function ApplyNote({ tile, applies }: { tile: Tile; applies: boolean }) {
     const savedBy = tile.approval?.savedBy ?? null;
     return (
       <p className={`text-small ${lit ? "" : "text-text"}`}>
-        {savedBy === null ? t("approval.unknown") : t("approval.waiting", { names: new Intl.ListFormat(language, { type: "disjunction" }).format(savedBy) })}
+        {savedBy === null
+          ? t("approval.unknown")
+          : tile.approval?.byKey
+            ? t("approval.byKey")
+            : t("approval.waiting", { names: new Intl.ListFormat(language, { type: "disjunction" }).format(savedBy) })}
       </p>
     );
   }
