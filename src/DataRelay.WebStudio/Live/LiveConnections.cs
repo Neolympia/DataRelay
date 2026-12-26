@@ -12,6 +12,8 @@ public sealed class LiveConnections(Func<ClaimsPrincipal, bool> mayWatch)
 {
     private readonly ConcurrentDictionary<string, HubCallerContext> _open = new(StringComparer.Ordinal);
 
+    public IReadOnlyCollection<string> Ids => [.. _open.Keys];
+
     public void Opened(HubCallerContext connection)
     {
         ArgumentNullException.ThrowIfNull(connection);

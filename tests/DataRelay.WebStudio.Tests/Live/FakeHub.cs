@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.SignalR;
 
 namespace DataRelay.WebStudio.Tests.Live;
@@ -14,36 +15,42 @@ public sealed class FakeHub<THub> : IHubContext<THub>
 
     public IGroupManager Groups => throw new NotSupportedException("The dashboard does not use groups.");
 
-    public IReadOnlyList<object?[]> Sent => _clients.Everyone.Sent;
+    public FakeProxy To(string connectionId) => _clients.To(connectionId);
 
     private sealed class FakeClients : IHubClients
     {
-        public FakeProxy Everyone { get; } = new();
+        private readonly ConcurrentDictionary<string, FakeProxy> _each = new(StringComparer.Ordinal);
 
-        public IClientProxy All => Everyone;
+        public FakeProxy To(string connectionId) => _each.GetOrAdd(connectionId, _ => new FakeProxy());
 
-        public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) => Everyone;
+        public ISingleClientProxy Client(string connectionId) => To(connectionId);
 
-        public ISingleClientProxy Client(string connectionId) => throw new NotSupportedException();
+        IClientProxy IHubClients<IClientProxy>.Client(string connectionId) => To(connectionId);
 
-        IClientProxy IHubClients<IClientProxy>.Client(string connectionId) => Everyone;
+        public IClientProxy All => throw new NotSupportedException();
 
-        public IClientProxy Clients(IReadOnlyList<string> connectionIds) => Everyone;
+        public IClientProxy AllExcept(IReadOnlyList<string> excludedConnectionIds) => throw new NotSupportedException();
 
-        public IClientProxy Group(string groupName) => Everyone;
+        public IClientProxy Clients(IReadOnlyList<string> connectionIds) => throw new NotSupportedException();
 
-        public IClientProxy Groups(IReadOnlyList<string> groupNames) => Everyone;
+        public IClientProxy Group(string groupName) => throw new NotSupportedException();
 
-        public IClientProxy GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) => Everyone;
+        public IClientProxy Groups(IReadOnlyList<string> groupNames) => throw new NotSupportedException();
 
-        public IClientProxy User(string userId) => Everyone;
+        public IClientProxy GroupExcept(string groupName, IReadOnlyList<string> excludedConnectionIds) => throw new NotSupportedException();
 
-        public IClientProxy Users(IReadOnlyList<string> userIds) => Everyone;
+        public IClientProxy User(string userId) => throw new NotSupportedException();
+
+        public IClientProxy Users(IReadOnlyList<string> userIds) => throw new NotSupportedException();
     }
 }
 
-public sealed class FakeProxy : IClientProxy
+// Reads: a message sent is taken once this ends, as one to a browser that has
+// stopped reading is not.
+public sealed class FakeProxy : ISingleClientProxy
 {
+    public Task Reads { get; set; } = Task.CompletedTask;
+
     private readonly List<object?[]> _sent = [];
     private readonly object _gate = new();
 
@@ -67,6 +74,9 @@ public sealed class FakeProxy : IClientProxy
             _sent.Add([method, .. args]);
         }
 
-        return Task.CompletedTask;
+        return Reads;
     }
+
+    public Task<T> InvokeCoreAsync<T>(string method, object?[] args, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("The dashboard is told things; it is never asked.");
 }

@@ -58,15 +58,15 @@ public sealed class FakeCallerClients(FakeCaller caller) : IHubCallerClients
     public IClientProxy Users(IReadOnlyList<string> userIds) => throw new NotSupportedException();
 }
 
-// The connection a hub call runs for. Only its id is read: the tests that
-// use it sign nobody in.
-public sealed class FakeCallerContext : HubCallerContext
+// The connection a hub call runs for, of nobody signed in unless the test
+// says who.
+public sealed class FakeCallerContext(ClaimsPrincipal? user = null) : HubCallerContext
 {
     public override string ConnectionId { get; } = Guid.NewGuid().ToString("N");
 
     public override string? UserIdentifier => null;
 
-    public override ClaimsPrincipal? User => null;
+    public override ClaimsPrincipal? User => user;
 
     public override IDictionary<object, object?> Items { get; } = new Dictionary<object, object?>();
 
