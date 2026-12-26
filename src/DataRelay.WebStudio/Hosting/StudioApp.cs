@@ -145,6 +145,7 @@ public static class StudioApp
 
         if (proxies.Any)
         {
+            app.Use(ThisComputer.MarkElsewhereAsync);
             app.UseForwardedHeaders();
         }
 

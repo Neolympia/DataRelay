@@ -15,6 +15,12 @@ namespace DataRelay.WebStudio.Common;
 // something else too, or is worth nothing to whoever takes it: the first
 // account of an installation that holds nothing yet, or a restore that
 // needs its key copy's password. The one notion of "local" every rule uses.
+//
+// A trusted proxy's word replaces the connection's address before any rule
+// looks at it, and "127.0.0.1" there is whoever sits at the proxy's own
+// computer, or whatever a host of a trusted network wrote. So where proxies
+// are trusted MarkElsewhereAsync goes before that: a request is of this
+// computer only when every hop it names is.
 public static class ThisComputer
 {
     public static bool Asked(HttpContext context)
@@ -25,12 +31,34 @@ public static class ThisComputer
             return true;
         }
 
-        return context.Connection.RemoteIpAddress is { } remote
+        return context.Features.Get<Elsewhere>() is null
+            && context.Connection.RemoteIpAddress is { } remote
             && IPAddress.IsLoopback(remote)
             && !context.Request.Headers.ContainsKey("X-Forwarded-For")
             && !context.Request.Headers.ContainsKey("Forwarded")
             && NamesThisComputer(context.Request.Host.Host);
     }
+
+    // Before a trusted proxy's word is taken: a connection from another
+    // computer, or one that names a hop of another, is marked for Asked.
+    public static Task MarkElsewhereAsync(HttpContext context, Func<Task> next)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(next);
+        bool here = context.Connection.RemoteIpAddress is { } remote
+            && IPAddress.IsLoopback(remote)
+            && context.Request.Headers.GetCommaSeparatedValues("X-Forwarded-For").All(NamesLoopback);
+        if (!here)
+        {
+            context.Features.Set(new Elsewhere());
+        }
+
+        return next();
+    }
+
+    // An address alone or with its port, as the framework reads a hop.
+    private static bool NamesLoopback(string hop) =>
+        IPEndPoint.TryParse(hop, out IPEndPoint? from) && IPAddress.IsLoopback(from.Address);
 
     private static bool NamesThisComputer(string host) =>
         host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
@@ -52,4 +80,6 @@ public static class ThisComputer
     }
 
     private static ChannelConnection? Channel(HttpContext context) => context.Features.Get<ChannelConnection>();
+
+    private sealed class Elsewhere;
 }

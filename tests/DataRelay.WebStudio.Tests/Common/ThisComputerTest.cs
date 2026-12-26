@@ -52,6 +52,39 @@ public sealed class ThisComputerTest
         Assert.Equal("192.168.1.20", ThisComputer.Origin(remote));
     }
 
+    // Where proxies are trusted, a request is of this computer only when the
+    // connection and every hop it names are, before the proxy's word replaces
+    // the connection's address: a proxy on another computer that reports
+    // 127.0.0.1 speaks of its own. A proxy here serving a browser here still
+    // counts, with or without the port it writes. Risk: whoever sits at the
+    // proxy's computer taken for somebody at this one.
+    [Theory]
+    [InlineData("127.0.0.1", null, true)]
+    [InlineData("127.0.0.1", "127.0.0.1", true)]
+    [InlineData("::1", "[::1]:50123", true)]
+    [InlineData("10.0.5.7", "127.0.0.1", false)]
+    [InlineData("10.0.5.7", null, false)]
+    [InlineData("127.0.0.1", "127.0.0.1, 10.0.5.7", false)]
+    [InlineData("127.0.0.1", "unknown", false)]
+    public async Task ThroughATrustedProxy_EveryHopHasToBeThisComputer(string connection, string? hops, bool local)
+    {
+        DefaultHttpContext context = Request(IPAddress.Parse(connection));
+        if (hops is not null)
+        {
+            context.Request.Headers["X-Forwarded-For"] = hops;
+        }
+
+        await ThisComputer.MarkElsewhereAsync(context, () =>
+        {
+            // As the framework leaves the request once every hop is trusted.
+            context.Connection.RemoteIpAddress = IPAddress.Loopback;
+            context.Request.Headers.Remove("X-Forwarded-For");
+            return Task.CompletedTask;
+        });
+
+        Assert.Equal(local, ThisComputer.Asked(context));
+    }
+
     // Over loopback a request comes from this computer only when it was sent
     // to localhost or to a loopback address, whatever the port. A page of
     // another site can point its own name at 127.0.0.1, and the browser of

@@ -87,6 +87,24 @@ public sealed class PlainHttpFromOutsideTest
         Assert.Equal(HttpStatusCode.OK, forwarded.StatusCode);
     }
 
+    // A loopback address that a trusted proxy on another computer, or a host
+    // of a trusted network, wrote among the hops is not this computer: over
+    // plain HTTP the request is refused as any other from outside. Tried with
+    // one hop of a trusted network after it, through a proxy on this machine.
+    // Risk: whoever sits at the proxy's computer, or anywhere in a trusted
+    // network, taken for somebody at this one, who may make the first owner
+    // without the one-time code.
+    [Fact]
+    public async Task ALoopbackAddressNamedByAnotherComputer_IsNotThisMachine()
+    {
+        await using StudioHost host = await StudioHost.StartAsync(proxies: TrustedProxies.Parse("127.0.0.1, 10.0.5.0/24", out _)!);
+        await host.AdminAsync();
+
+        HttpResponseMessage response = await SignInAsync(host.NewClient(), forwardedFor: "127.0.0.1, 10.0.5.7", forwardedProto: "http");
+
+        await AssertNotEncryptedAsync(response);
+    }
+
     // An API key travels in every call a system makes, on any route, so a
     // call presenting one over plain HTTP from outside this machine is
     // refused before the key is even looked up, and over HTTPS it reaches
