@@ -41,6 +41,44 @@ public sealed class AccessFlowTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
+    // What a caller may do is asked again once the body of their request is
+    // in, right before the work: a request held open while the account is
+    // demoted, or its session ends, changes nothing. Tried with a station
+    // created by an integrator demoted meanwhile (the new stamp ends the
+    // session too), and by a key whose service lost the role. Risk: whoever
+    // is put out keeps a request open for hours, and acts with the power
+    // they no longer have.
+    [Fact]
+    public async Task ARequestHeldOpen_LosesThePowerItsCallerLost()
+    {
+        HttpClient admin = await Host.AdminAsync();
+        HttpClient ivo = await Host.SignedInAsync("Ivo", "Ivo's long enough secret", Role.Integrator);
+        HttpClient robot = Host.WithKey(await StudioHost.NewServiceKeyAsync(admin, "Robot", "Integrator"));
+        var by = new AuditActor(StudioHost.AdminName, AuditActor.Session, null);
+
+        HttpResponseMessage session = await HeldWhileAsync(ivo, () => Host.Users.SetAccessAsync("Ivo", Role.Observer, [], by, Ct));
+        HttpResponseMessage key = await HeldWhileAsync(robot, () => Host.Users.SetAccessAsync("Robot", Role.Observer, [], by, Ct));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, session.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, key.StatusCode);
+        Assert.Empty(Directory.EnumerateFiles(Host.Stations));
+    }
+
+    private static async Task<HttpResponseMessage> HeldWhileAsync(HttpClient client, Func<Task> meanwhile)
+    {
+        using var body = new HeldBody("""{"name":"Held","endpoint":"test://10.0.0.1","controller":"Test"}""");
+        async Task<HttpResponseMessage> SendAsync() => await client.PostAsync("/api/stations", body, Ct);
+        Task<HttpResponseMessage> answer = SendAsync();
+        await body.Begun;
+
+        // Once the route has let the caller in and waits for the body; before
+        // that the demotion would be found by the ordinary check.
+        await Task.Delay(500, Ct);
+        await meanwhile();
+        body.Release();
+        return await answer;
+    }
+
     // A body past AccessEndpoints.MaxBodyBytes is refused before it is read,
     // on every route that takes a password: the first account, signing in,
     // one's own password, an account made or its password set. Signing in is

@@ -67,8 +67,16 @@ internal static class ToolGuard
             services.GetRequiredService<IAuthorizationPolicyProvider>(),
             tool.Metadata.OfType<IAuthorizeData>());
         return policy is not null
-            && (await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(context.User ?? new ClaimsPrincipal(), policy)).Succeeded;
+            && (await services.GetRequiredService<IAuthorizationService>().AuthorizeAsync(context.User ?? new ClaimsPrincipal(), policy)).Succeeded
+            && StillHolds(services, context.User, tool);
     }
+
+    // The capabilities the tool asks, looked up again: the policy is asked of
+    // the caller as they were when the request began, before its body.
+    private static bool StillHolds(IServiceProvider services, ClaimsPrincipal? caller, McpServerTool tool) =>
+        caller is not null
+        && services.GetRequiredService<CapabilitiesNow>()(caller) is { } now
+        && tool.Metadata.OfType<IAuthorizeData>().All(asked => asked.Policy is not { } name || (Enum.TryParse(name, out Capability capability) && now.Contains(capability)));
 
     private static IServiceProvider Services<TParams>(RequestContext<TParams> context) =>
         context.Services ?? throw new InvalidOperationException("An MCP request without its request's services.");

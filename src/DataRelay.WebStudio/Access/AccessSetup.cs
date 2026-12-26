@@ -52,6 +52,7 @@ public static class AccessSetup
         services.AddSingleton<SetupGate>();
         services.AddSingleton(new SignInThrottle(TimeProvider.System, folder));
         services.AddSingleton(new ClosedSessions(TimeProvider.System, folder));
+        services.AddSingleton<CapabilitiesNow>(provider => caller => StillValid(caller, users, provider.GetRequiredService<ClosedSessions>())?.Capabilities);
         services.AddSingleton<AccountChanges>();
         services.AddSingleton<OwnerRecovery>();
 
