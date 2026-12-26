@@ -427,11 +427,13 @@ public sealed class StationEditor(
             ct);
     }
 
+    // The names in it are quoted: a station called "Linea1; approved by Olga"
+    // would otherwise say an approval nobody gave.
     private static string Detail(string name, int number, int? from, string? approvedBy, string? notChecked)
     {
         string version = from is null
-            ? string.Create(CultureInfo.InvariantCulture, $"{name}; version {number}")
-            : string.Create(CultureInfo.InvariantCulture, $"{name}; version {number}, from version {from}");
+            ? string.Create(CultureInfo.InvariantCulture, $"{GivenName.Quoted(name)}; version {number}")
+            : string.Create(CultureInfo.InvariantCulture, $"{GivenName.Quoted(name)}; version {number}, from version {from}");
         return string.Join("; ", new[] { version, approvedBy is null ? null : $"approved by {approvedBy}", notChecked }.OfType<string>());
     }
 
@@ -505,8 +507,8 @@ public sealed class StationEditor(
         string? notChecked = checkedOut.Unchecked.Count == 0
             ? null
             : checkedOut.Offered
-                ? $"not checked against {provider}, which did not answer: {string.Join(", ", checkedOut.Unchecked)}"
-                : $"not checked, {provider} offers no signatures: {string.Join(", ", checkedOut.Unchecked)}";
+                ? $"not checked against {provider}, which did not answer: {string.Join(", ", checkedOut.Unchecked.Select(GivenName.Quoted))}"
+                : $"not checked, {provider} offers no signatures: {string.Join(", ", checkedOut.Unchecked.Select(GivenName.Quoted))}";
         return new ApplyCheck.Ready(station, text, notChecked, checkedOut.Warnings);
     }
 

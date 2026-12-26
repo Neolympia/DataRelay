@@ -1,4 +1,5 @@
 import type { StationSnapshot, TransactionSnapshot } from "./engine";
+import { namedItem } from "./fieldPath";
 import type { Condition, Program } from "./program/model";
 import type { Difference } from "./stations";
 
@@ -92,7 +93,7 @@ export function transactionCards(
   (file?.transactions ?? []).forEach((transaction, index) => {
     const name = transaction.name?.trim() ? transaction.name.trim() : null;
     const byIndex = `Transactions[${index}]`;
-    const byName = name === null ? null : `Transactions[${name}]`;
+    const byName = name === null ? null : `Transactions${namedItem(name)}`;
     const own = differences.filter((difference) => within(difference.path, byIndex) || (byName !== null && within(difference.path, byName)));
     cards.push({
       key: name ?? `#${index + 1}`,

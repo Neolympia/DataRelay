@@ -146,6 +146,10 @@ not read; each such change is listed under **Changed** with what to do.
   another in the audit log. An account whose name holds a `/` can now be
   changed and removed from the page and the terminal, and the audit log's page
   shows how somebody got in apart from their name.
+- A transaction's name in a list of changes stands between quotes, and so do
+  a station's and a procedure's in the audit log's details: a transaction
+  called `1`, or a station whose name ends in "approved by", could be read as
+  something else by whoever approves or audits.
 - Wrong passwords typed elsewhere for somebody's name no longer keep them out of
   a computer they signed in from in the last 30 days, nor of the commands on
   DataRelay's own computer. IPv6 addresses count by their network of 64 bits:

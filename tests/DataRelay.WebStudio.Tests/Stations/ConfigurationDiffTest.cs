@@ -93,7 +93,7 @@ public sealed class ConfigurationDiffTest
 
         ConfigurationDifference difference = Assert.Single(ConfigurationDiff.Compare(Online, offline, TestCatalog.Instance));
 
-        Assert.Equal("Transactions[First]", difference.Path);
+        Assert.Equal("Transactions[\"First\"]", difference.Path);
         Assert.Null(difference.Online);
         Assert.NotNull(difference.Offline);
     }
@@ -109,7 +109,7 @@ public sealed class ConfigurationDiffTest
     {
         StationConfig config = TestStation.Config();
         string empty = StationConfigJson.Serialize(config with { Transactions = [] });
-        string[] names = [.. config.Transactions!.Select(transaction => $"Transactions[{transaction!.Name}]")];
+        string[] names = [.. config.Transactions!.Select(transaction => $"Transactions[\"{transaction!.Name}\"]")];
 
         IReadOnlyList<ConfigurationDifference> neverApplied = ConfigurationDiff.Compare(null, Online, TestCatalog.Instance);
         IReadOnlyList<ConfigurationDifference> fromNone = ConfigurationDiff.Compare(empty, Online, TestCatalog.Instance);
@@ -137,7 +137,28 @@ public sealed class ConfigurationDiffTest
 
         ConfigurationDifference difference = Assert.Single(ConfigurationDiff.Compare(Online, offline, TestCatalog.Instance));
 
-        Assert.Equal($"Transactions[{TestStation.TransactionName}].Steps[1].Execute.ProcedureName", difference.Path);
+        Assert.Equal($"Transactions[\"{TestStation.TransactionName}\"].Steps[1].Execute.ProcedureName", difference.Path);
+    }
+
+    // A name stands in a path between quotes, its own quotes and backslashes
+    // marked, so it reads as nothing but a name: tried with one that is a
+    // number and one that closes the bracket and goes on as a path. Risk:
+    // whoever approves shown the change under another transaction, or under a
+    // field that did not change.
+    [Theory]
+    [InlineData("1", """Transactions["1"].Overclock""")]
+    [InlineData("""A"].Start""", """Transactions["A\"].Start"].Overclock""")]
+    [InlineData("""A\""", """Transactions["A\\"].Overclock""")]
+    public void ANameThatReadsAsAPath_StaysAName(string name, string path)
+    {
+        StationConfig config = TestStation.Config();
+        TransactionConfig transaction = config.Transactions![0]! with { Name = name };
+        string online = StationConfigJson.Serialize(config with { Transactions = [transaction] });
+        string offline = StationConfigJson.Serialize(config with { Transactions = [transaction with { Overclock = 10 }] });
+
+        ConfigurationDifference difference = Assert.Single(ConfigurationDiff.Compare(online, offline, TestCatalog.Instance));
+
+        Assert.Equal(path, difference.Path);
     }
 
     // A list whose elements carry no name (a transaction's steps) is compared
@@ -152,7 +173,7 @@ public sealed class ConfigurationDiffTest
         StationConfig config = TestStation.Config();
         TransactionConfig transaction = config.Transactions![0]!;
         string longer = StationConfigJson.Serialize(config with { Transactions = [transaction with { Steps = [.. transaction.Steps!, transaction.Steps[0]] }] });
-        string path = $"Transactions[{TestStation.TransactionName}].Steps[2]";
+        string path = $"Transactions[\"{TestStation.TransactionName}\"].Steps[2]";
 
         ConfigurationDifference added = Assert.Single(ConfigurationDiff.Compare(Online, longer, TestCatalog.Instance));
         ConfigurationDifference removed = Assert.Single(ConfigurationDiff.Compare(longer, Online, TestCatalog.Instance));

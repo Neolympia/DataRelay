@@ -59,7 +59,7 @@ describe("transactionCards", () => {
   // is not Transactions[1]; each card carries its own differences and no
   // other. Risk: a problem or a difference shown on the wrong transaction.
   it("counts problems by place in the file and differences by name", () => {
-    const byName = { path: "Transactions[Load].Steps[1].Execute.ProcedureName", online: '"dbo.Load"', offline: '"dbo.LoadAll"' };
+    const byName = { path: 'Transactions["Load"].Steps[1].Execute.ProcedureName', online: '"dbo.Load"', offline: '"dbo.LoadAll"' };
     const byPlace = { path: "Transactions[1].Start", online: null, offline: "{}" };
     const cards = transactionCards(
       file,
@@ -69,7 +69,7 @@ describe("transactionCards", () => {
         { path: "Transactions[1].Steps[0].Execute.Inputs", code: "", message: "" },
         { path: "Transactions[10]", code: "", message: "" },
       ],
-      [byName, byPlace, { path: "Transactions[Loader]", online: "{}", offline: null }],
+      [byName, byPlace, { path: 'Transactions["Loader"]', online: "{}", offline: null }],
     );
 
     expect(cards.map((card) => [card.name, card.problems, card.differs, card.differences])).toEqual([

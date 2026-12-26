@@ -292,7 +292,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.Equal("Transactions[0].Steps[1].Execute.ProcedureName", Assert.Single(outcome.Warnings).Path);
         Assert.NotNull(_supervisor.Find("Linea1"));
         AuditEntry applied = Assert.Single(await _audit.FindAsync(new AuditQuery(), Ct), entry => entry.Action == AuditAction.StationApplied);
-        Assert.Equal($"Linea1; version 1; not checked against {TestCatalog.Provider.Title}, which did not answer: {TestStation.Procedure}", applied.Detail);
+        Assert.Equal($"\"Linea1\"; version 1; not checked against {TestCatalog.Provider.Title}, which did not answer: \"{TestStation.Procedure}\"", applied.Detail);
     }
 
     // A provider that cannot tell a procedure's parameters does not stop a
@@ -312,7 +312,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.Equal(EditStatus.Done, outcome.Status);
         Assert.Empty(outcome.Warnings);
         AuditEntry applied = Assert.Single(await _audit.FindAsync(new AuditQuery(), Ct), entry => entry.Action == AuditAction.StationApplied);
-        Assert.Equal($"Linea1; version 1; not checked, {TestCatalog.Provider.Title} offers no signatures: {TestStation.Procedure}", applied.Detail);
+        Assert.Equal($"\"Linea1\"; version 1; not checked, {TestCatalog.Provider.Title} offers no signatures: \"{TestStation.Procedure}\"", applied.Detail);
     }
 
     // A station refused for one error of a signature still carries the
@@ -529,7 +529,7 @@ public sealed class StationEditorTest : IAsyncDisposable
 
         AuditEntry reapplied = entries[3];
         Assert.Equal("PLC moved to the new cabinet", reapplied.Reason);
-        Assert.Equal("Linea1; version 2", reapplied.Detail);
+        Assert.Equal("\"Linea1\"; version 2", reapplied.Detail);
         Assert.Equal(
             new AuditChange(TestStation.HostPath, $"\"{TestProtocol.Completed("plc")}\"", $"\"{TestProtocol.Completed("10.0.0.5")}\""),
             Assert.Single(reapplied.Changes!));
@@ -537,7 +537,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.Equal("Line stopped for the summer", entries[4].Reason);
         Assert.Null(entries[0].Reason);
         Assert.Contains(new AuditChange("Controller", null, "\"Test\""), entries[0].Changes!);
-        Assert.All(TestStation.Config().Transactions!, transaction => Assert.Single(entries[0].Changes!, change => change.Field == $"Transactions[{transaction!.Name}]"));
+        Assert.All(TestStation.Config().Transactions!, transaction => Assert.Single(entries[0].Changes!, change => change.Field == $"Transactions[\"{transaction!.Name}\"]"));
         Assert.Contains(entries[5].Changes!, change => change.Field == "Plc" && change.Before!.Contains("10.0.0.5", StringComparison.Ordinal) && change.After is null);
         Assert.Equal("Line dismantled", entries[5].Reason);
     }

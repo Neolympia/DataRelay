@@ -84,7 +84,7 @@ public sealed class StationApprovalsTest : IAsyncDisposable
         Assert.Equal(EditStatus.Done, applied.Status);
         Assert.Equal("Anna", TestStationFolder.VersionsIn(_directory).Open("line1", 2).Version!.Origin.ApprovedBy);
         IReadOnlyList<AuditEntry> log = await _audit.FindAsync(new AuditQuery(), Ct);
-        Assert.Equal("Linea1; version 2; approved by Anna", log[0].Detail);
+        Assert.Equal("\"Linea1\"; version 2; approved by Anna", log[0].Detail);
         Assert.Equal((AuditAction.StationApproved, "line1", "Anna"), (log[1].Action, log[1].Target, log[1].Actor.Name));
         Assert.Equal(TestStation.HostPath, Assert.Single(log[1].Changes!).Field);
     }

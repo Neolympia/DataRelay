@@ -100,10 +100,19 @@ export const noFieldPieces: FieldPieces = { sections: {}, parameterType: null };
 // names and kinds of steps come from what the reader is looking at.
 export type FieldBase = { path: string; node: unknown };
 
-type Token = { name: string; index: string | null; end: number };
+// One item of a list, by its place counted from 0 or by its name.
+type Item = number | string;
+
+type Token = { name: string; item: Item | null; end: number };
+
+// An item named in a path, as the server's GivenName.Quoted writes it: between quotes, with
+// the name's own quotes and backslashes marked, so a name never reads as a place or a path.
+export function namedItem(name: string): string {
+  return `["${name.replace(/[\\"]/g, "\\$&")}"]`;
+}
 
 // A path the way configuration errors and the comparison write it
-// (Transactions[0].Steps[2].Execute.Inputs[0].Type, Transactions[Load].Name)
+// (Transactions[0].Steps[2].Execute.Inputs[0].Type, Transactions["Load"].Name)
 // in the reader's words: "Step 3 · EXECUTE › Input 1 › Type". What lies
 // within the prefix the reader is already in is left out. A path it cannot
 // read is shown as written, so no finding loses its field.
@@ -126,21 +135,21 @@ export function describeField(t: Translate, path: string, base: FieldBase, withi
       node = token.end === base.path.length ? base.node : undefined;
     } else {
       node = member(node, token.name);
-      node = token.index === null ? node : itemOf(node, token.index);
+      node = token.item === null ? node : itemOf(node, token.item);
     }
     let text: string;
     const prefix = path.slice(0, token.end);
-    const section = token.index === null && Object.hasOwn(pieces.sections, prefix) ? pieces.sections[prefix] : undefined;
+    const section = token.item === null && Object.hasOwn(pieces.sections, prefix) ? pieces.sections[prefix] : undefined;
     if (section !== undefined) {
       text = pieceText(t, section);
-    } else if (token.index === null && parameterTypes.has(`${parent}.${token.name}`)) {
+    } else if (token.item === null && parameterTypes.has(`${parent}.${token.name}`)) {
       text = pieces.parameterType === null ? t("prog.form.parameterType") : pieceText(t, pieces.parameterType);
-    } else if (token.index === null) {
+    } else if (token.item === null) {
       const key = labelIn(withinParent, `${parent}.${token.name}`) ?? labelIn(fieldLabels, token.name);
       text = key === undefined ? token.name : t(key);
     } else {
       const key = labelIn(itemLabels, token.name);
-      const item = /^\d+$/.test(token.index) ? (nameOf(node) ?? String(Number(token.index) + 1)) : token.index;
+      const item = typeof token.item === "number" ? (nameOf(node) ?? String(token.item + 1)) : token.item;
       text = key === undefined ? `${token.name} ${item}` : t(key, { item });
       if (token.name === "Steps") {
         const kind = blockOf(node as Step | undefined, tokens[at + 1]?.name);
@@ -154,7 +163,7 @@ export function describeField(t: Translate, path: string, base: FieldBase, withi
     }
     parent = token.name;
     // The step's kind is said with it, not as a field of its own.
-    if (token.name === "Steps" && token.index !== null && kinds.has(tokens[at + 1]?.name ?? "") && tokens[at + 1].index === null) {
+    if (token.name === "Steps" && token.item !== null && kinds.has(tokens[at + 1]?.name ?? "") && tokens[at + 1].item === null) {
       at++;
       parent = tokens[at].name;
       node = member(node, parent);
@@ -186,23 +195,25 @@ function labelIn(labels: Readonly<Record<string, Key>>, name: string): Key | und
 // Each member with its index, if any, and where it ends in the path.
 function tokensOf(path: string): Token[] | null {
   const tokens: Token[] = [];
-  const pattern = /\.?([A-Za-z]+)((?:\[[^\]]*\])?)/y;
+  const pattern = /\.?([A-Za-z]+)(?:\[(?:(\d+)|"((?:[^"\\]|\\["\\])*)")\])?/y;
   while (pattern.lastIndex < path.length) {
     const start = pattern.lastIndex;
     const match = pattern.exec(path);
     if (match === null || (start > 0 && !match[0].startsWith("."))) {
       return null;
     }
-    const name = match[1];
-    const nameEnd = start + match[0].length - match[2].length;
-    if (match[2] === "") {
-      tokens.push({ name, index: null, end: nameEnd });
-    } else {
-      // A list and one of its items are two places a finding can be about.
-      tokens.push({ name, index: null, end: nameEnd }, { name, index: match[2].slice(1, -1), end: pattern.lastIndex });
+    const [whole, name] = match;
+    const place: string | undefined = match[2];
+    const quoted: string | undefined = match[3];
+    // A list and one of its items are two places a finding can be about.
+    tokens.push({ name, item: null, end: start + (whole.startsWith(".") ? 1 : 0) + name.length });
+    if (place !== undefined) {
+      tokens.push({ name, item: Number(place), end: pattern.lastIndex });
+    } else if (quoted !== undefined) {
+      tokens.push({ name, item: quoted.replace(/\\(.)/g, "$1"), end: pattern.lastIndex });
     }
   }
-  return tokens.length === 0 ? null : tokens.filter((token, at) => token.index !== null || tokens[at + 1]?.index === null || at === tokens.length - 1);
+  return tokens.length === 0 ? null : tokens.filter((token, at) => token.item !== null || tokens[at + 1]?.item === null || at === tokens.length - 1);
 }
 
 function member(node: unknown, name: string): unknown {
@@ -215,14 +226,11 @@ function member(node: unknown, name: string): unknown {
 
 // The comparison names an item of a list whose items have names by its
 // name, ignoring case as the comparison does.
-function itemOf(list: unknown, index: string): unknown {
+function itemOf(list: unknown, at: Item): unknown {
   if (!Array.isArray(list)) {
     return undefined;
   }
-  if (/^\d+$/.test(index)) {
-    return list[Number(index)];
-  }
-  return list.find((item) => nameOf(item)?.toLowerCase() === index.toLowerCase());
+  return typeof at === "number" ? list[at] : list.find((item) => nameOf(item)?.toLowerCase() === at.toLowerCase());
 }
 
 function nameOf(node: unknown): string | null {

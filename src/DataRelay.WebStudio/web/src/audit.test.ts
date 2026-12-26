@@ -72,7 +72,7 @@ describe("changeField", () => {
   // path, Role, Grants, a key and an unknown field. Risk: an auditor who cannot tell
   // which setting a change was about.
   it("names the field a change is about", () => {
-    expect(changeField(inEnglish, "StationApplied", "Transactions[Load].Steps[0].Execute.ProcedureName", noFieldPieces)).toBe(
+    expect(changeField(inEnglish, "StationApplied", 'Transactions["Load"].Steps[0].Execute.ProcedureName', noFieldPieces)).toBe(
       "Transaction Load › Step 1 · EXECUTE › Stored procedure",
     );
     expect(changeField(inEnglish, "RolesChanged", "Role", noFieldPieces)).toBe("Role");

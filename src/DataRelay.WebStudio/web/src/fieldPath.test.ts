@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeField, type FieldPieces, noFieldPieces } from "./fieldPath";
+import { describeField, type FieldPieces, namedItem, noFieldPieces } from "./fieldPath";
 import { english, translate } from "./i18n/core";
 import type { Key } from "./i18n/en";
 
@@ -25,11 +25,24 @@ describe("describeField", () => {
     const describe = (path: string) => describeField(inEnglish, path, { path: "", node: station });
 
     expect(describe("Transactions[0].Steps[2].Execute.Inputs[0].Type")).toBe("Transaction Load › Step 3 · EXECUTE › Input 1 › Type");
-    expect(describe("Transactions[load].Steps[0].Read.Tags[1].Address")).toBe("Transaction load › Step 1 · READ ALL › Tag 2 › Address");
+    expect(describe('Transactions["load"].Steps[0].Read.Tags[1].Address')).toBe("Transaction load › Step 1 · READ ALL › Tag 2 › Address");
     expect(describe("Transactions[0].Steps[0].Read.Tags[0].Start")).toBe("Transaction Load › Step 1 · READ ALL › Tag 1 › From element");
     expect(describe("Transactions[0].Variables[0].Initial")).toBe("Transaction Load › Variable speed › Initial value");
     expect(describe("Transactions[0].Start.All[1].Compare.Value")).toBe("Transaction Load › START › Condition 2 › comparison › Value");
     expect(describe("Transactions[0].Start.Event.Is")).toBe("Transaction Load › START › event › Event");
+  });
+
+  // Rule: an item named in a path reads as its name, whatever the name holds, and never as a
+  // place in the list or as more of the path. Tried with a transaction called "1", first of
+  // two, with one that closes the bracket and goes on as a path, and with a backslash. Risk:
+  // whoever approves a change reading it on another transaction, or on another field.
+  it("reads a name as a name", () => {
+    const describe = (name: string) =>
+      describeField(inEnglish, `Transactions${namedItem(name)}.Overclock`, { path: "", node: { transactions: [{ name: "Load" }, { name }] } });
+
+    for (const name of ["1", 'A"].Start', "A\\"]) {
+      expect(describe(name)).toBe(`Transaction ${name} › Overclock`);
+    }
   });
 
   // Rule: a member named as something every object answers to is shown by its
@@ -37,7 +50,7 @@ describe("describeField", () => {
   // transaction so named taking the audit page away from whoever reads it.
   it("shows a member named like an object's own by its name", () => {
     expect(describeField(inEnglish, "Plc.A.constructor", { path: "", node: undefined })).toContain("constructor");
-    expect(describeField(inEnglish, "Transactions[a].toString[b]", { path: "", node: station })).toContain("toString b");
+    expect(describeField(inEnglish, 'Transactions["a"].toString["b"]', { path: "", node: station })).toContain("toString b");
   });
 
   // Rule: without the file - a transaction gone from it, a refusal - a path

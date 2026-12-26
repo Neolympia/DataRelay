@@ -152,7 +152,7 @@ public sealed class AuditCommandsTest
         Assert.Matches(@"^#\d+  \S+ \S+ \S+  StationApplied  Admin \(session, local channel, [^)]+\)  line1$", written[applied]);
         Assert.Equal("  reason: commissioning", written[applied + 1]);
         Assert.Equal("  Name: - -> \"Line1\"", written[applied + 2]);
-        Assert.Contains("  Transactions[T]: - -> ", written[applied + 7], StringComparison.Ordinal);
+        Assert.Contains("  Transactions[\"T\"]: - -> ", written[applied + 7], StringComparison.Ordinal);
         Assert.Contains("dbo.T", written[applied + 8], StringComparison.Ordinal);
         Assert.EndsWith("  StringLengthAnswered  Admin (session, 10.0.0.7)  line1", written[answered], StringComparison.Ordinal);
         Assert.Equal(["  found 80", $"  answers #{asked}"], written[(answered + 1)..(answered + 3)]);

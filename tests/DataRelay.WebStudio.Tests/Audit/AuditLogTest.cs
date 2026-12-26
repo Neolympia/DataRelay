@@ -407,7 +407,7 @@ public sealed class AuditLogTest : IDisposable
             Mario,
             "line3",
             "New cycle time agreed with production",
-            [new AuditChange("Transactions[Load].TimeoutMs", "5000", "8000")]);
+            [new AuditChange("Transactions[\"Load\"].TimeoutMs", "5000", "8000")]);
 
         AuditEntry written = await _log.RecordAsync(record, Ct);
         AuditEntry read = Assert.Single(await _log.FindAsync(new AuditQuery(), Ct));

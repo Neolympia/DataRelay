@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using DataRelay.Contracts;
 using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Pieces;
+using DataRelay.WebStudio.Common;
 
 namespace DataRelay.WebStudio.Stations;
 
@@ -78,7 +79,7 @@ public static class ConfigurationDiff
         {
             if (Named(first) && Named(second))
             {
-                WalkPairs(first.Select(node => (NameOf(node)!, node)), second.Select(node => (NameOf(node)!, node)), name => $"{path}[{name}]", differences);
+                WalkPairs(first.Select(node => (NameOf(node)!, node)), second.Select(node => (NameOf(node)!, node)), name => $"{path}[{GivenName.Quoted(name)}]", differences);
             }
             else
             {
@@ -135,7 +136,9 @@ public static class ConfigurationDiff
     }
 
     // Paths read the way configuration errors are written, so a difference
-    // and a problem about the same field look alike.
+    // and a problem about the same field look alike. A name stands between
+    // quotes, a place in a list without: a transaction called "1" is not the
+    // second one.
     private static string Pascal(string key) => key.Length == 0 ? key : char.ToUpperInvariant(key[0]) + key[1..];
 
     private static string Join(string path, string key) => path.Length == 0 ? key : $"{path}.{key}";

@@ -82,7 +82,21 @@ public sealed class StationVersionsTest : IAsyncDisposable
         Assert.Equal([2, 1], _files.AllOf("line1").Select(version => version.Number));
         AuditEntry entry = (await _audit.FindAsync(new AuditQuery(), Ct)).Last(each => each.Action == AuditAction.StationApplied);
         Assert.Equal(new StationVersion(new VersionOrigin(entry.Time, "mario", "First run", null, null), ran), _files.Open("line1", 1).Version);
-        Assert.Equal("Linea1; version 1", entry.Detail);
+        Assert.Equal("\"Linea1\"; version 1", entry.Detail);
+    }
+
+    // The entry of applying quotes the station's name, its own quotes marked,
+    // so nothing in the name reads as a part of the entry: tried with a name
+    // that says who approved. Risk: an approval nobody gave read in the audit
+    // log, from whoever may name a station.
+    [Fact]
+    public async Task AStationsName_StaysANameInTheAuditLog()
+    {
+        await SaveAsync("line1", TestStation.Config() with { Name = "Linea1\"; approved by Olga" });
+
+        await _editor.ApplyAsync("line1", By, Because, Ct);
+
+        Assert.Equal("\"Linea1\\\"; approved by Olga\"; version 1", (await _audit.FindAsync(new AuditQuery(), Ct))[0].Detail);
     }
 
     // Going back to a version runs its exact text, now and at the next start,
@@ -110,7 +124,7 @@ public sealed class StationVersionsTest : IAsyncDisposable
         StationVersion made = _files.Open("line1", 3).Version!;
         Assert.Equal((first, 1, "Scrap since the change"), (made.Text, made.Origin.From, made.Origin.Reason));
         AuditEntry entry = (await _audit.FindAsync(new AuditQuery(), Ct))[0];
-        Assert.Equal((AuditAction.StationVersionApplied, "line1", "Linea1; version 3, from version 1"), (entry.Action, entry.Target, entry.Detail));
+        Assert.Equal((AuditAction.StationVersionApplied, "line1", "\"Linea1\"; version 3, from version 1"), (entry.Action, entry.Target, entry.Detail));
         Assert.Equal(TestStation.HostPath, Assert.Single(entry.Changes!).Field);
     }
 
