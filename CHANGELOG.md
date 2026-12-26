@@ -79,6 +79,9 @@ not read; each such change is listed under **Changed** with what to do.
   stopped, and one whose file had been deleted was gone. A restart now runs
   what ran before it. Details in
   [the studio](docs/studio.md#changing-stations-while-running).
+- On Linux a disk that filled up while an entry was being written left the
+  start of it in the audit log, and every check of the log told of an unreadable
+  line from then on: that start is now taken back.
 - On the page of a station that needs attention, the windows that apply it or
   take it offline showed their Cancel button black on black.
 - In a window about half a screen wide a station's name and address ran down the

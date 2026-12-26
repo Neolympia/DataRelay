@@ -6,7 +6,8 @@ using DataRelay.WebStudio.Common;
 namespace DataRelay.WebStudio.Audit;
 
 // The record of who changed what, when and why. It is only ever added to:
-// nothing here rewrites or removes a line, and nothing deletes a file -
+// nothing here rewrites or removes a line, only the start of one the disk
+// refused halfway is taken back, and nothing deletes a file -
 // archiving old months is for whoever runs the machine. Each line is sealed
 // under the data key, so without it a line can be neither read nor altered,
 // and each entry carries the hash of the one before, so a line taken out of
@@ -313,8 +314,24 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
     {
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
 
-        using var stream = new FileStream(file, PrivateFile.Options(FileMode.Append, FileAccess.Write, FileShare.Read));
-        stream.Write(Encoding.UTF8.GetBytes(text));
+        // Unbuffered, so nothing is left to be written after the cut below.
+        FileStreamOptions options = PrivateFile.Options(FileMode.Append, FileAccess.Write, FileShare.Read);
+        options.BufferSize = 0;
+        using var stream = new FileStream(file, options);
+        long end = stream.Length;
+        try
+        {
+            stream.Write(Encoding.UTF8.GetBytes(text));
+        }
+        catch (IOException)
+        {
+            // Linux writes what still fits on a full disk before refusing the
+            // rest. The start of an entry that was refused is no entry, and
+            // left there the check would take it for tampering for good.
+            stream.SetLength(end);
+            throw;
+        }
+
         stream.Flush(flushToDisk: true);
     }
 
