@@ -49,7 +49,7 @@ public sealed class SnapshotPart
     // restore would rid of every value learnt since, leaving the newer lines
     // untellable; the sessions' keys, the closed sessions and the sign-in
     // locks, which would reopen sessions closed since and lift locks; the
-    // local channel's socket, which only a running DataRelay answers on; and
+    // local channel's folder, which says where a running DataRelay answers; and
     // whatever else sits in the protocols' folders (each protocol says what counts, through
     // ProtocolFolders.IsKept), a file there half saved among it. The
     // HTTPS certificate is DataRelay's own, where SelfSignedCertificate keeps
