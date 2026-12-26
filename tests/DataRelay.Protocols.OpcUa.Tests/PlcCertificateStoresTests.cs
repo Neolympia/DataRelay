@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using DataRelay.Engine.Pieces;
 using DataRelay.Engine.Secrets;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -287,6 +288,67 @@ public sealed class PlcCertificateStoresTests : IAsyncLifetime
         }
 
         Assert.True((await ValidateAsync(plc)).IsValid);
+    }
+
+    // An authority is the issuer of a certificate only when its key signed
+    // it: a false one with the same name is neither kept beside the real one
+    // when the PLC is trusted nor able to hide another certificate. Tried
+    // with two authorities of one name, the false one first in the store.
+    // Risk: whoever answers at a PLC's address putting an authority of theirs
+    // where chains are checked.
+    [Fact]
+    public async Task AnAuthorityOfTheSameName_ThatDidNotSign_IsNotTheIssuer()
+    {
+        Certificate forged = Authority("Plant CA");
+        Certificate authority = Authority("Plant CA");
+        Certificate plc = Plc("Line1", authority);
+        await RefuseAsync(forged);
+        await RefuseAsync(plc, authority);
+
+        Assert.True(await _stores.TrustAsync(plc.Thumbprint, Ct));
+
+        using CertificateCollection issuers = await ReadAsync(_client.Configuration.SecurityConfiguration.TrustedIssuerCertificates);
+        Assert.Equal(authority.Thumbprint, Assert.Single(issuers).Thumbprint);
+    }
+
+    // An authority left alone among the rejected, its PLC gone from there
+    // before it, is not listed and cannot be trusted as a PLC. Risk: one
+    // click on a line that looks like a PLC trusting every PLC that authority
+    // ever signs.
+    [Fact]
+    public async Task AnAuthorityAlone_IsNeitherListedNorTrusted()
+    {
+        Certificate authority = Authority("Plant CA");
+        await RefuseAsync(authority);
+
+        Assert.Empty(await _stores.ListAsync(Ct));
+        Assert.False(await _stores.TrustAsync(authority.Thumbprint, Ct));
+    }
+
+    // A certificate whose extensions do not decode is listed without what
+    // they would say, and holds back neither the others nor its own
+    // discarding. Tried with a subject alternative name and basic constraints
+    // of one stray byte. Risk: one server on the network, trusted by nobody,
+    // stopping every decision about every PLC.
+    [Fact]
+    public async Task ACertificateThatDoesNotDecode_HoldsBackNoOther()
+    {
+        using var key = RSA.Create(2048);
+        var request = new CertificateRequest("CN=Broken PLC", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        request.CertificateExtensions.Add(new X509Extension("2.5.29.17", [0x30], critical: false));
+        request.CertificateExtensions.Add(new X509Extension("2.5.29.19", [0x30], critical: false));
+        using X509Certificate2 made = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));
+        Certificate broken = Keep(Certificate.FromRawData(made.RawData));
+        Certificate plc = Plc("Line1");
+        await RefuseAsync(broken);
+        await RefuseAsync(plc);
+
+        IReadOnlyList<PlcCertificate> listed = await _stores.ListAsync(Ct);
+
+        Assert.Equal(2, listed.Count);
+        Assert.Null(Assert.Single(listed, certificate => certificate.Thumbprint == broken.Thumbprint).ApplicationUri);
+        Assert.True(await _stores.TrustAsync(plc.Thumbprint, Ct));
+        Assert.True(await _stores.DiscardAsync(broken.Thumbprint, Ct));
     }
 
     // What an authority publishes when it has withdrawn nothing, valid for a

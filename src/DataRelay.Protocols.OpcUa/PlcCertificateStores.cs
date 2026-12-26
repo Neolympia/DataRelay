@@ -1,3 +1,4 @@
+using System.Formats.Asn1;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using DataRelay.Engine.Pieces;
@@ -163,7 +164,7 @@ internal sealed partial class PlcCertificateStores : IPlcCertificates, IDisposab
             Convert.ToHexString(SHA256.HashData(certificate.RawData)),
             certificate.Subject,
             certificate.Issuer,
-            X509Utils.GetApplicationUrisFromCertificate(certificate) is [string uri, ..] ? uri : null,
+            ApplicationUri(certificate),
             new DateTimeOffset(certificate.NotBefore.ToUniversalTime(), TimeSpan.Zero),
             new DateTimeOffset(certificate.NotAfter.ToUniversalTime(), TimeSpan.Zero),
             standing,
@@ -181,10 +182,12 @@ internal sealed partial class PlcCertificateStores : IPlcCertificates, IDisposab
     private static bool SameName(X500DistinguishedName left, X500DistinguishedName right) =>
         left.RawData.AsSpan().SequenceEqual(right.RawData);
 
-    // Everything in the store except the authorities that issued another of
-    // its certificates.
+    // Everything in the store except the authorities: those that issued
+    // another of its certificates, and those that may issue some and name no
+    // application, whose PLC may have left the store before them.
     private static IEnumerable<Certificate> Applications(ICollection<Certificate> store) =>
-        store.Where(certificate => !store.Any(other => !other.Equals(certificate) && IssuedBy(other, certificate)));
+        store.Where(certificate => !(MaySign(certificate) && ApplicationUri(certificate) is null)
+            && !store.Any(other => !other.Equals(certificate) && IssuedBy(other, certificate)));
 
     // The chain above the PLC as far as the store holds it.
     private static List<Certificate> IssuersOf(Certificate plc, ICollection<Certificate> store)
@@ -201,10 +204,38 @@ internal sealed partial class PlcCertificateStores : IPlcCertificates, IDisposab
     }
 
     // An authority that issued a certificate: its subject is the
-    // certificate's issuer and it may sign certificates.
+    // certificate's issuer, it may sign certificates, and its key made this
+    // one's signature. By name alone, whoever answers at a PLC's address could
+    // send a false authority to be kept, or to hide another certificate.
     private static bool IssuedBy(Certificate certificate, Certificate authority) =>
         SameName(certificate.IssuerName, authority.SubjectName)
-        && authority.Extensions.OfType<X509BasicConstraintsExtension>().Any(constraints => constraints.CertificateAuthority);
+        && MaySign(authority)
+        && Read(() =>
+        {
+            using X509Certificate2 signer = X509CertificateLoader.LoadCertificate(authority.RawData);
+            return new X509Signature(certificate.RawData).Verify(signer);
+        });
+
+    private static bool MaySign(Certificate certificate) =>
+        Read(() => certificate.Extensions.OfType<X509BasicConstraintsExtension>().Any(constraints => constraints.CertificateAuthority));
+
+    private static string? ApplicationUri(Certificate certificate) =>
+        Read(() => X509Utils.GetApplicationUrisFromCertificate(certificate) is [string uri, ..] ? uri : null);
+
+    // A certificate comes from whoever answered at an address, before anybody
+    // trusts it: what does not decode in one is as if it were not there, and
+    // the others are still listed, trusted and discarded.
+    private static T? Read<T>(Func<T?> fact)
+    {
+        try
+        {
+            return fact();
+        }
+        catch (Exception ex) when (ex is CryptographicException or AsnContentException or NotSupportedException or ServiceResultException or FormatException or ArgumentException)
+        {
+            return default;
+        }
+    }
 
     // The PLC goes, and so does each authority of its chain no other PLC in
     // the store still needs.
