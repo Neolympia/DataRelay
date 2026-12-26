@@ -917,6 +917,7 @@ const it: Messages = {
   "audit.problem.Unreadable": "non è una voce valida: troncata da un crash o modificata fino a renderla illeggibile.",
   "audit.problem.Altered": "il testo della voce non corrisponde più al suo hash: è stato modificato dopo la scrittura.",
   "audit.problem.OutOfChain": "una voce integra che non segue la precedente: qui sono state rimosse o inserite delle voci.",
+  "audit.problem.EndMissing": "il registro si ferma qui, prima dell'ultima voce scritta da DataRelay: le più recenti sono state rimosse.",
   "audit.notFromOrigin":
     "Qui il log inizia dalla voce {first}: i mesi precedenti sono stati spostati altrove, e la loro catena si verifica dove sono conservati.",
   "audit.from": "Dal",
@@ -1003,6 +1004,7 @@ const it: Messages = {
   "audit.action.AuditCopyInterrupted": "Copia del log di audit interrotta",
   "audit.action.AuditCopyResumed": "Copia del log di audit ripresa",
   "audit.action.AuditCopyLogShorter": "Log di audit più corto della sua copia",
+  "audit.action.AuditEndUnknown": "Fine del log di audit non confermata",
   "snapshot.intro":
     "Uno snapshot contiene l'intera cartella dei dati nello stato attuale: le stazioni, le credenziali dei database, gli account con gli hash delle password, la destinazione della copia del log di audit, i quattro occhi attivi o no, il certificato HTTPS di DataRelay e i suoi certificati per i PLC, con quelli considerati attendibili. Resta sigillato con la chiave dei dati e non la contiene mai, quindi si apre solo dove c'è quella chiave: su questo computer, o su un computer in cui è stata ripristinata la copia della chiave. Non contiene il log di audit, né le versioni delle stazioni.",
   "snapshot.keyUnavailable":

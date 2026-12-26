@@ -419,7 +419,7 @@ public sealed class AuditCopierTest : IAsyncLifetime
     {
         await using var server = new SyslogListener();
         await RecordAsync(2);
-        string file = Directory.GetFiles(AuditDirectory).Single();
+        string file = Directory.GetFiles(AuditDirectory, "audit-*.sealed").Single();
         string[] lines = SealedAuditLines.Open(TestSeal.In(_root), file);
         lines[0] = System.Text.RegularExpressions.Regex.Replace(lines[0], "\"time\":\"[^\"]*\"", "\"time\":123");
         SealedAuditLines.Write(TestSeal.In(_root), file, lines);

@@ -165,7 +165,7 @@ DataRelay, and its changelog says what to do.
 | An account doing more than it should | Every route asks for the power it needs, and an account manages only those below its own: see [roles and permissions](access-and-audit.md#roles-and-permissions) |
 | A hostile page open in a browser on DataRelay's computer | Every request to the API needs a header such a page cannot add. One that points its own name at this computer could, and is refused: over loopback only a request sent to `localhost` or a loopback address counts as this computer's |
 | Someone reading the process logs | The names of stations, PLCs, servers, databases, logins and procedures are aliases there, once the data key opens; the PLC's tags are not |
-| Someone changing the audit log without the data key | Every line is sealed and chained: a line changed, moved or taken out of the middle shows |
+| Someone changing the audit log without the data key | Every line is sealed and chained: a line changed, moved or taken out of the middle shows, and so do the newest ones cut off |
 
 ## What is not protected
 
@@ -173,9 +173,9 @@ DataRelay, and its changelog says what to do.
   and calculate every hash again: the chain is not signed by anything outside
   DataRelay. What anchors it is the [copy on another
   machine](access-and-audit.md#a-copy-on-another-machine), as long as this
-  computer's administrators cannot reach it too. Without that copy, newest
-  lines cut off the end do not show either, and the oldest months taken away
-  show only as a log that begins later.
+  computer's administrators cannot reach it too. Without that copy, the whole
+  folder put back as it was at some moment does not show either, and the oldest
+  months taken away show only as a log that begins later.
 - **A computer already taken over.** Whoever runs as DataRelay's account or
   as an administrator can do what DataRelay can, PLCs and databases included.
 - **What PLCs and databases do with the data** once it has reached them.

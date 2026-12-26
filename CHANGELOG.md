@@ -146,6 +146,10 @@ not read; each such change is listed under **Changed** with what to do.
   another in the audit log. An account whose name holds a `/` can now be
   changed and removed from the page and the terminal, and the audit log's page
   shows how somebody got in apart from their name.
+- The audit log's check now says when the newest entries were removed: the last
+  one written is kept apart, sealed, beside the months. The first entry after
+  updating is a note that nothing said yet which entry was the last. Whoever
+  archives the log's folder should leave `end.sealed` where it is.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

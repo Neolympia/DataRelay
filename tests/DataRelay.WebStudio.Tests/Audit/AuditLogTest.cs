@@ -261,6 +261,89 @@ public sealed class AuditLogTest : IDisposable
         Assert.Equal(2, problem.Line);
     }
 
+    // The newest entries cut off are found by the log that wrote them and by
+    // one opened after, and never pass for the end: the entries that follow
+    // leave their gap in the chain, and take none of their numbers. Tried
+    // with the last two of three entries removed. Risk: whoever can write in
+    // the folder removing the trace of what they did last, unseen as soon as
+    // DataRelay writes again.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheNewestEntriesRemoved_AreMissed_AndStayAGap(bool restarted)
+    {
+        await RecordAsync(3);
+        File.WriteAllLines(September, [File.ReadAllLines(September)[0]]);
+        using var reopened = new AuditLog(_directory, _seal, _clock);
+        AuditLog log = restarted ? reopened : _log;
+
+        AuditVerification cut = await log.VerifyAsync(Ct);
+        AuditEntry next = await log.RecordAsync(Saved("line4"), Ct);
+        AuditVerification after = await log.VerifyAsync(Ct);
+
+        Assert.Equal(new AuditProblem("audit-2026-09.sealed", 2, AuditProblemKind.EndMissing), Assert.Single(cut.Problems));
+        Assert.Equal(4, next.Sequence);
+        Assert.Equal(new AuditProblem("audit-2026-09.sealed", 2, AuditProblemKind.OutOfChain), Assert.Single(after.Problems));
+    }
+
+    // The month being written, removed whole, is entries missing; a month
+    // gone by moved away with the last entry in it is archiving, and no
+    // problem. Risk: the current file deleted passing for archiving, or an
+    // administrator who archives on the first of the month told of tampering.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(10, true)]
+    public async Task AWholeMonthRemoved_IsArchivingOnlyOnceItIsOver(int daysLater, bool intact)
+    {
+        await RecordAsync(1);
+        File.Delete(September);
+        _clock.Advance(TimeSpan.FromDays(daysLater));
+
+        Assert.Equal(intact, (await _log.VerifyAsync(Ct)).Intact);
+    }
+
+    // What says which entry was the last, when it is gone or does not open,
+    // is noted once in the log, before the next entry: from there on the
+    // log's end can be told again. Risk: the newest entries removed together
+    // with what would show it, and nothing anywhere saying so.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheEndKeptApart_WhenGone_IsNotedOnce(bool damaged)
+    {
+        await RecordAsync(2);
+        string end = Path.Combine(_directory, "end.sealed");
+        File.Delete(end);
+        if (damaged)
+        {
+            File.WriteAllBytes(end, [1, 2, 3]);
+        }
+
+        using var reopened = new AuditLog(_directory, _seal, _clock);
+        await reopened.RecordAsync(Saved("line3"), Ct);
+        using var again = new AuditLog(_directory, _seal, _clock);
+        await again.RecordAsync(Saved("line4"), Ct);
+
+        IReadOnlyList<AuditEntry> entries = await again.FindAsync(new AuditQuery(), Ct);
+        Assert.Equal(
+            [AuditAction.StationSaved, AuditAction.StationSaved, AuditAction.AuditEndUnknown, AuditAction.StationSaved, AuditAction.StationSaved],
+            entries.Select(entry => entry.Action));
+        Assert.True((await again.VerifyAsync(Ct)).Intact);
+    }
+
+    // An end that cannot be kept, tried with a folder in its place, stops no
+    // change: its entry is in the log already. Risk: a plant's changes
+    // refused over a file the log can do without.
+    [Fact]
+    public async Task AnEndThatCannotBeKept_RefusesNoChange()
+    {
+        Directory.CreateDirectory(Path.Combine(_directory, "end.sealed"));
+
+        await RecordAsync(2);
+
+        Assert.True((await _log.VerifyAsync(Ct)).Intact);
+    }
+
     // What a crash halfway through a write leaves behind, tried with the first
     // half of a sealed line: it decodes, and fails only at its seal. The torn
     // line is reported for what it is, and the log carries on from the last

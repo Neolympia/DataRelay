@@ -61,11 +61,10 @@ public sealed class AuditChainPropertyTest : IDisposable
         }, iter: 100);
     }
 
-    // Any line taken out of the log, but the newest, or any two lines of a
-    // month swapped, is seen when the log is verified: a break in the chain,
-    // or, for the first entry ever written, a log that no longer starts at
-    // the beginning. The newest line taken out cannot be seen here, and only
-    // a copy kept off this machine shows it. Risk: entries removed or
+    // Any line taken out of the log, the newest included, or any two lines of
+    // a month swapped, is seen when the log is verified: a break in the chain,
+    // an end missing, or, for the first entry ever written, a log that no
+    // longer starts at the beginning. Risk: entries removed or
     // reordered by whoever holds the key, with the log still reading as the
     // one written.
     [Fact]
@@ -79,7 +78,7 @@ public sealed class AuditChainPropertyTest : IDisposable
                 .. Directory.GetFiles(directory, "audit-*.sealed").Order(StringComparer.Ordinal)
                     .SelectMany(file => File.ReadAllLines(file).Select((_, line) => (file, line))),
             ];
-            int chosen = at % (lines.Length - 1);
+            int chosen = at % lines.Length;
             (string file, int line) = lines[chosen];
             List<string> month = [.. File.ReadAllLines(file)];
             bool swapped = swap && line + 1 < month.Count;

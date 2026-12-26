@@ -943,6 +943,7 @@ const de: Messages = {
   "audit.problem.Unreadable": "kein gültiger Eintrag: durch einen Absturz abgeschnitten oder bis zur Unlesbarkeit bearbeitet.",
   "audit.problem.Altered": "der Text des Eintrags passt nicht mehr zu seinem Hash: Er wurde nach dem Schreiben geändert.",
   "audit.problem.OutOfChain": "ein intakter Eintrag, der nicht auf den vorigen folgt: Hier wurden Einträge entfernt oder eingefügt.",
+  "audit.problem.EndMissing": "das Log endet hier, vor dem letzten von DataRelay geschriebenen Eintrag: Die neuesten wurden entfernt.",
   "audit.notFromOrigin":
     "Das Audit-Log beginnt hier bei Eintrag {first}: Die älteren Monate wurden an einen anderen Ort verschoben; ihre Kette wird dort geprüft, wo sie aufbewahrt werden.",
   "audit.from": "Von",
@@ -1029,6 +1030,7 @@ const de: Messages = {
   "audit.action.AuditCopyInterrupted": "Audit-Log-Kopie unterbrochen",
   "audit.action.AuditCopyResumed": "Audit-Log-Kopie fortgesetzt",
   "audit.action.AuditCopyLogShorter": "Audit-Log kürzer als seine Kopie",
+  "audit.action.AuditEndUnknown": "Ende des Audit-Logs nicht bestätigt",
   "snapshot.intro":
     "Ein Snapshot enthält den gesamten Datenordner im aktuellen Zustand: die Stationen, die Datenbank-Anmeldedaten, die Konten mit ihren Passwort-Hashes, das Ziel der Audit-Log-Kopie, ob das Vier-Augen-Prinzip aktiviert ist, das eigene HTTPS-Zertifikat von DataRelay sowie seine Zertifikate für die SPS mit den vertrauenswürdigen Zertifikaten. Er bleibt mit dem Datenschlüssel versiegelt und enthält ihn nie; er lässt sich daher nur dort öffnen, wo dieser Schlüssel vorhanden ist: auf diesem Computer oder auf einem, auf dem die Schlüsselkopie wiederhergestellt wurde. Das Audit-Log und die Versionen der Stationen enthält er nicht.",
   "snapshot.keyUnavailable":

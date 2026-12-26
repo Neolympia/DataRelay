@@ -903,6 +903,7 @@ const ja: Messages = {
   "audit.problem.Unreadable": "有効なエントリではありません。クラッシュで途切れたか、読めないほど編集されています。",
   "audit.problem.Altered": "エントリの内容がハッシュと一致しません。書き込み後に変更されています。",
   "audit.problem.OutOfChain": "正常なエントリですが、直前のエントリに続いていません。ここでエントリが削除または挿入されています。",
+  "audit.problem.EndMissing": "ログはここで終わっており、DataRelay が最後に書いたエントリまで届いていません。最新のエントリが削除されています。",
   "audit.notFromOrigin": "ここのログはエントリ {first} から始まります。それより古い月は別の場所へ移されており、そのチェーンは保管先で確認されます。",
   "audit.from": "開始日時",
   "audit.to": "この日時より前",
@@ -985,6 +986,7 @@ const ja: Messages = {
   "audit.action.AuditCopyInterrupted": "監査ログのコピー中断",
   "audit.action.AuditCopyResumed": "監査ログのコピー再開",
   "audit.action.AuditCopyLogShorter": "監査ログがコピーより短い",
+  "audit.action.AuditEndUnknown": "監査ログの末尾を確認できない",
   "snapshot.intro":
     "スナップショットには、データフォルダーの現在の内容がすべて入っています。ステーション、データベースの資格情報、パスワードハッシュ付きのアカウント、監査ログのコピー先、二人確認の設定、DataRelay 自身の HTTPS 証明書、PLC 用の証明書と信頼済みの証明書です。データ鍵で封印されており、データ鍵自体は入っていないため、その鍵がある場所でしか開けません。このコンピューターか、鍵のコピーを復元したコンピューターです。監査ログとステーションのバージョンは入っていません。",
   "snapshot.keyUnavailable": "データ鍵を開けないか、このコンピューターに鍵を保管できないため、スナップショットの作成も復元もできません。",

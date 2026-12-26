@@ -115,6 +115,11 @@ public enum AuditAction
     // newest lines or files were removed, or an older copy of them put back.
     AuditCopyLogShorter,
 
+    // Nothing says any more which entry was the last written: what DataRelay
+    // keeps to tell a log whose newest entries were removed was taken away,
+    // or a version that did not keep it wrote the log.
+    AuditEndUnknown,
+
     // Pasted process logs read back with the plant's names beside their
     // aliases, which undoes what the aliases are for. Detail lists the aliases
     // told back, each once; neither their values nor the text are recorded,

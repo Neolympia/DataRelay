@@ -103,7 +103,7 @@ public sealed class AuditApiTest : IAsyncLifetime
     public async Task Verify_SaysWhereTheLogWasEdited()
     {
         JsonElement intact = await Auditor.GetFromJsonAsync<JsonElement>("/api/audit/verify", Ct);
-        string file = Directory.GetFiles(Host.AuditDirectory).Single();
+        string file = Directory.GetFiles(Host.AuditDirectory, "audit-*.sealed").Single();
         string[] lines = SealedAuditLines.Open(Host.Seal, file);
         lines[1] = lines[1].Replace("Checker", "Nobody", StringComparison.Ordinal);
         SealedAuditLines.Write(Host.Seal, file, lines);
@@ -122,7 +122,7 @@ public sealed class AuditApiTest : IAsyncLifetime
     [Fact]
     public async Task EachEntry_SaysWhetherItIsTheOneThatWasWritten()
     {
-        string file = Directory.GetFiles(Host.AuditDirectory).Single();
+        string file = Directory.GetFiles(Host.AuditDirectory, "audit-*.sealed").Single();
         string[] lines = SealedAuditLines.Open(Host.Seal, file);
         lines[1] = lines[1].Replace("Checker", "Nobody", StringComparison.Ordinal);
         SealedAuditLines.Write(Host.Seal, file, lines);

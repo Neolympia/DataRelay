@@ -867,6 +867,7 @@ const zh: Messages = {
   "audit.problem.Unreadable": "不是有效记录：因崩溃被截断，或被编辑至无法读取。",
   "audit.problem.Altered": "记录的文本与其哈希不再匹配：写入后被修改过。",
   "audit.problem.OutOfChain": "一条完好的记录，但没有接在前一条之后：此处有记录被删除或插入。",
+  "audit.problem.EndMissing": "日志在此处中断，未到 DataRelay 写入的最后一条记录：最新的记录已被删除。",
   "audit.notFromOrigin": "此处的日志从第 {first} 条记录开始：更早的月份已被移到别处，它们的链在保存处检查。",
   "audit.from": "起始",
   "audit.to": "早于",
@@ -949,6 +950,7 @@ const zh: Messages = {
   "audit.action.AuditCopyInterrupted": "审计日志副本已中断",
   "audit.action.AuditCopyResumed": "审计日志副本已恢复",
   "audit.action.AuditCopyLogShorter": "审计日志比其副本短",
+  "audit.action.AuditEndUnknown": "无法确认审计日志的末尾",
   "snapshot.intro":
     "快照包含当前状态下的整个数据文件夹：站点、数据库凭据、带密码哈希的账户、审计日志副本的目标、双人确认的设置、DataRelay 自己的 HTTPS 证书，以及它用于 PLC 的证书和所信任的证书。快照由数据密钥密封，但不包含该密钥，因此只能在拥有该密钥的计算机上打开：此计算机，或已恢复密钥副本的计算机。快照不包含审计日志，也不包含站点的版本。",
   "snapshot.keyUnavailable": "数据密钥无法打开，或此计算机无法保存数据密钥，因此无法创建或恢复快照。",

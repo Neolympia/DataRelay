@@ -51,6 +51,7 @@ export const auditActions = [
   "AuditCopyInterrupted",
   "AuditCopyResumed",
   "AuditCopyLogShorter",
+  "AuditEndUnknown",
   "LogsTranslated",
   "DeviceSearchStarted",
 ] as const;
@@ -103,6 +104,7 @@ export const auditActionTexts: Record<AuditAction, Key> = {
   AuditCopyInterrupted: "audit.action.AuditCopyInterrupted",
   AuditCopyResumed: "audit.action.AuditCopyResumed",
   AuditCopyLogShorter: "audit.action.AuditCopyLogShorter",
+  AuditEndUnknown: "audit.action.AuditEndUnknown",
   LogsTranslated: "audit.action.LogsTranslated",
   DeviceSearchStarted: "audit.action.DeviceSearchStarted",
 };
@@ -111,7 +113,7 @@ export const auditActionTexts: Record<AuditAction, Key> = {
 export const quietActions: ReadonlySet<AuditAction> = new Set(["SignedIn", "SignedOut"]);
 
 // What the log records of something refused or gone wrong.
-export const failureActions: ReadonlySet<AuditAction> = new Set(["WrongPassword", "LockedOut", "ChangeFailed", "AuditCopyInterrupted", "AuditCopyLogShorter"]);
+export const failureActions: ReadonlySet<AuditAction> = new Set(["WrongPassword", "LockedOut", "ChangeFailed", "AuditCopyInterrupted", "AuditCopyLogShorter", "AuditEndUnknown"]);
 
 // An entry as the server hands it to the auditor (AuditFound): intact is
 // whether its text is still the one its hash was taken over.
@@ -137,12 +139,13 @@ export type AuditFound = { entry: AuditEntry; intact: boolean };
 // it; null when nothing older matches.
 export type AuditPage = { entries: AuditFound[]; next: string | null };
 
-export type AuditProblemKind = "Unreadable" | "Altered" | "OutOfChain";
+export type AuditProblemKind = "Unreadable" | "Altered" | "OutOfChain" | "EndMissing";
 
 export const auditProblemTexts: Record<AuditProblemKind, Key> = {
   Unreadable: "audit.problem.Unreadable",
   Altered: "audit.problem.Altered",
   OutOfChain: "audit.problem.OutOfChain",
+  EndMissing: "audit.problem.EndMissing",
 };
 
 // The walk over the whole chain (AuditVerification). FromOrigin is false

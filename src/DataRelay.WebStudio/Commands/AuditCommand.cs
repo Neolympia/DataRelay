@@ -174,6 +174,7 @@ public static class AuditCommand
         nameof(AuditProblemKind.Unreadable) => "not an entry: torn, edited, or sealed for another month or key",
         nameof(AuditProblemKind.Altered) => "altered: its text no longer matches its hash",
         nameof(AuditProblemKind.OutOfChain) => "out of the chain: entries before it were removed, or it was inserted",
+        nameof(AuditProblemKind.EndMissing) => "the newest entries, from here on, were removed",
         _ => kind ?? "unknown"
     };
 }

@@ -11,10 +11,11 @@ namespace DataRelay.WebStudio.Audit;
 // archiving old months is for whoever runs the machine. Each line is sealed
 // under the data key, so without it a line can be neither read nor altered,
 // and each entry carries the hash of the one before, so a line taken out of
-// the middle shows up when the chain is checked. Whoever can open the key,
-// the service's account or an administrator of the machine, can still rewrite
-// an entry and every one after it. Only a copy kept off this machine catches
-// that, as it does removing the newest lines or the whole folder.
+// the middle shows up when the chain is checked, and the newest ones cut off
+// by the end kept apart (AuditEnd). Whoever can open the key, the service's
+// account or an administrator of the machine, can still rewrite an entry and
+// every one after it. Only a copy kept off this machine catches that, as it
+// does the whole folder removed or put back as it was before.
 public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock) : IDisposable
 {
     public const int MaxResults = 500;
@@ -54,31 +55,23 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
         await _writing.WaitAsync(ct);
         try
         {
-            Tail tail = _tail ?? await FindTailAsync();
-            var entry = new AuditEntry(
-                tail.Sequence + 1,
-                clock.GetUtcNow(),
-                record.Action,
-                record.Actor,
-                record.Target,
-                record.Reason,
-                record.Changes,
-                record.Detail,
-                record.Refers,
-                tail.Hash);
+            if (_tail is null)
+            {
+                Tail found = await FindTailAsync();
+                if (found is { Sequence: > 0, Certain: false })
+                {
+                    WriteNext(found, new AuditRecord(
+                        AuditAction.AuditEndUnknown,
+                        new AuditActor(null, AuditActor.DataRelay, null),
+                        Detail: $"Nothing says which entry was the last; the log ends at entry {found.Sequence}."));
+                }
+                else
+                {
+                    _tail = found;
+                }
+            }
 
-            string file = NotBefore(AuditFormat.FileFor(directory, entry.Time), tail.File);
-            string line = AuditFormat.SealedLine(seal, file, entry, out string hash);
-
-            // Past the wait, the entry is written whatever happens to the
-            // request: half a line would be worse than one nobody waited for.
-            // Until the write is known to have worked, nobody knows where the
-            // chain ends.
-            _tail = null;
-            Append(file, file == tail.Unterminated ? "\n" + line : line);
-            _tail = new Tail(entry.Sequence, hash, Unterminated: null, file);
-            Interlocked.Exchange(ref _recorded, new(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
-            return entry;
+            return WriteNext(_tail!, record);
         }
         // A key that will not open, or no keeper at all, seals nothing: the
         // change waits like one on a disk that cannot be written.
@@ -90,6 +83,35 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
         {
             _writing.Release();
         }
+    }
+
+    private AuditEntry WriteNext(Tail tail, AuditRecord record)
+    {
+        var entry = new AuditEntry(
+            tail.Sequence + 1,
+            clock.GetUtcNow(),
+            record.Action,
+            record.Actor,
+            record.Target,
+            record.Reason,
+            record.Changes,
+            record.Detail,
+            record.Refers,
+            tail.Hash);
+
+        string file = NotBefore(AuditFormat.FileFor(directory, entry.Time), tail.File);
+        string line = AuditFormat.SealedLine(seal, file, entry, out string hash);
+
+        // Past the wait, the entry is written whatever happens to the
+        // request: half a line would be worse than one nobody waited for.
+        // Until the write is known to have worked, nobody knows where the
+        // chain ends.
+        _tail = null;
+        Append(file, file == tail.Unterminated ? "\n" + line : line);
+        _tail = new Tail(entry.Sequence, hash, Unterminated: null, file, Certain: true);
+        EndOf(_tail).SaveIfPossible(directory, seal);
+        Interlocked.Exchange(ref _recorded, new(TaskCreationOptions.RunContinuationsAsynchronously)).TrySetResult();
+        return entry;
     }
 
     // Runs setAside with no entry written meanwhile, handing it the move of
@@ -231,28 +253,49 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
     private async Task<AuditVerification> VerifyInTurnAsync(CancellationToken ct)
     {
         IReadOnlyList<(string File, long Length)> files;
+        AuditEnd? end;
         await _writing.WaitAsync(ct);
         try
         {
             files = [.. AuditFormat.Files(directory).Select(file => (file, new FileInfo(file).Length))];
+            end = _tail is { Sequence: > 0 } tail ? EndOf(tail) : AuditEnd.Read(directory, seal);
         }
         finally
         {
             _writing.Release();
         }
 
-        return await AuditVerifier.VerifyAsync(seal, files, ct);
+        return await AuditVerifier.VerifyAsync(seal, files, end is not null && IsArchived(end) ? null : end, ct);
+    }
+
+    // A month gone by moved elsewhere whole, with the last entry in it: what
+    // archiving looks like when nothing was recorded since.
+    private bool IsArchived(AuditEnd end) =>
+        !File.Exists(Path.Combine(directory, end.File))
+        && string.CompareOrdinal(end.File, Path.GetFileName(AuditFormat.FileFor(directory, clock.GetUtcNow()))) < 0;
+
+    private static AuditEnd EndOf(Tail tail) => new(tail.Sequence, tail.Hash, Path.GetFileName(tail.File!));
+
+    // Where the next entry follows: after the last whole one, or after the
+    // end kept apart when the log stops short of it. Entries cut off then
+    // stay a gap in the chain for good, instead of leaving their numbers to
+    // the next ones.
+    private async Task<Tail> FindTailAsync()
+    {
+        IReadOnlyList<string> files = AuditFormat.Files(directory);
+        string? unterminated = files.Count > 0 && !EndsWithNewline(files[^1]) ? files[^1] : null;
+        Tail last = await LastWholeAsync(files, unterminated);
+        return AuditEnd.Read(directory, seal) is not { } end ? last
+            : end.Sequence >= last.Sequence ? new Tail(end.Sequence, end.Hash, unterminated, Path.Combine(directory, end.File), Certain: true)
+            : last with { Certain = true };
     }
 
     // The last whole entry, searching back from the end of the newest file, a
     // block at a time, so a start costs the same whatever the month holds; a
     // torn line at the end is stepped over, and the next entry starts on a
     // line of its own.
-    private async Task<Tail> FindTailAsync()
+    private async Task<Tail> LastWholeAsync(IReadOnlyList<string> files, string? unterminated)
     {
-        IReadOnlyList<string> files = AuditFormat.Files(directory);
-        string? unterminated = files.Count > 0 && !EndsWithNewline(files[^1]) ? files[^1] : null;
-
         foreach (string file in files.Reverse())
         {
             await using FileStream stream = AuditFormat.OpenToRead(file);
@@ -260,12 +303,12 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
             {
                 if (AuditFormat.Open(seal, file, [.. block.Select(line => line.Line)]).Select(AuditFormat.Parse).FirstOrDefault(line => line is not null) is { } last)
                 {
-                    return new Tail(last.Sequence, last.Hash, unterminated, file);
+                    return new Tail(last.Sequence, last.Hash, unterminated, file, Certain: false);
                 }
             }
         }
 
-        return new Tail(0, AuditFormat.Origin, unterminated, File: null);
+        return new Tail(0, AuditFormat.Origin, unterminated, File: null, Certain: false);
     }
 
     // An entry goes to its month's file, or to the last entry's when the
@@ -290,6 +333,12 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
         foreach (string file in files)
         {
             File.Move(file, Path.Combine(place, Path.GetFileName(file)));
+        }
+
+        string end = AuditEnd.FileIn(directory);
+        if (File.Exists(end))
+        {
+            File.Move(end, Path.Combine(place, Path.GetFileName(end)));
         }
 
         return place;
@@ -337,6 +386,7 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
 
     // Unterminated is a file whose last line was torn, so the next entry
     // written to it has to start on a fresh line; File is the one the last
-    // entry is in, null when there is none.
-    private sealed record Tail(long Sequence, string Hash, string? Unterminated, string? File);
+    // entry is in, null when there is none; Certain, that the end kept apart
+    // was there to compare with.
+    private sealed record Tail(long Sequence, string Hash, string? Unterminated, string? File, bool Certain);
 }

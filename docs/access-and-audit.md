@@ -159,17 +159,21 @@ change is refused. Only what brings the data key itself back (unlocking it,
 putting it back from a copy, starting over, a restore at the first start) is
 written right after it is done, since the log is sealed under that key.
 
-Each line is encrypted with the data key, so without it a
-line can be neither read nor altered. Every entry also carries the SHA-256 hash
-of the one before, so a line damaged, edited or removed from the middle shows up
-in `GET /api/audit/verify` or `DataRelay audit verify`, and every entry read
-with `GET /api/audit` says whether it is still the one written. It does not
-protect against someone who can use the data key (the service's account, or an
-administrator of the computer) and recompute the hashes: only a copy kept on
-another machine, described below, catches that. DataRelay never deletes
-anything: there is one file per month, and archiving the old ones is up to
-whoever manages the machine. The auditor, the administrators and the owners read
-the audit trail: on the studio's Audit log page, which checks the whole chain as
+Each line is encrypted with the data key, so without it a line can be neither
+read nor altered. Every entry also carries the SHA-256 hash of the one before,
+so a line damaged, edited or removed from the middle shows up in `GET
+/api/audit/verify` or `DataRelay audit verify`, and every entry read with `GET
+/api/audit` says whether it is still the one written. The last entry written
+is also kept apart, sealed, in `end.sealed` beside the months: with the newest
+lines cut off, the check says entries are missing, and the next entry leaves a
+gap in the chain instead of taking their numbers. If that file is gone, the
+log notes it. It does not protect against someone who can use the data key
+(the service's account, or an administrator of the computer) and recompute the
+hashes: only a copy kept on another machine, described below, catches that, or
+the whole folder put back as it was before. DataRelay never deletes anything:
+there is one file per month, and archiving the old ones is up to whoever
+manages the machine. The auditor, the administrators and the owners read the
+audit trail: on the studio's Audit log page, which checks the whole chain as
 it opens and marks in red every entry changed after it was written, with
 `DataRelay audit list`, or with `GET /api/audit`.
 

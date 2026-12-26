@@ -15,8 +15,10 @@ internal static class AuditVerifier
     // report every line of it.
     public const int MaxProblems = 100;
 
-    // Each file is read up to the length given, the end of its last whole line.
-    public static async Task<AuditVerification> VerifyAsync(DataSeal seal, IReadOnlyList<(string File, long Length)> files, CancellationToken ct)
+    // Each file is read up to the length given, the end of its last whole
+    // line. End is the last entry written, which has to be among them, or
+    // null when nothing says which it was.
+    public static async Task<AuditVerification> VerifyAsync(DataSeal seal, IReadOnlyList<(string File, long Length)> files, AuditEnd? end, CancellationToken ct)
     {
         List<AuditProblem> problems = [];
         long entries = 0;
@@ -25,10 +27,13 @@ internal static class AuditVerifier
         bool fromOrigin = false;
         string? previousHash = null;
         int unreadable = 0;
+        int linesInTheLast = 0;
+        bool reachesTheEnd = end is null;
 
         foreach ((string file, long length) in files)
         {
             IReadOnlyList<string?> lines = await AuditFormat.ReadLinesAsync(seal, file, length, ct);
+            linesInTheLast = Path.GetFileName(file) == end?.File ? lines.Count : linesInTheLast;
             for (int index = 0; index < lines.Count; index++)
             {
                 if (lines[index] is { } text && string.IsNullOrWhiteSpace(text))
@@ -61,11 +66,19 @@ internal static class AuditVerifier
                     fromOrigin = line.Sequence == 1 && line.Previous == AuditFormat.Origin;
                 }
 
+                // An altered one is reported as such already.
+                reachesTheEnd |= line.Sequence == end?.Sequence && (line.Hash == end.Hash || !line.IsIntact);
                 entries++;
                 last = line.Sequence;
                 previousHash = line.Hash;
                 unreadable = 0;
             }
+        }
+
+        // Lines that no longer read, at the end, may be the entries missing.
+        if (!reachesTheEnd && !(unreadable > 0 && (last ?? 0) + unreadable >= end!.Sequence) && !(last > end!.Sequence))
+        {
+            Report(new AuditProblem(end.File, linesInTheLast + 1, AuditProblemKind.EndMissing));
         }
 
         return new AuditVerification(entries, first, last, fromOrigin, problems);
@@ -114,5 +127,8 @@ public enum AuditProblemKind
 
     // An intact entry that does not follow the one before it: entries in
     // between were removed, or inserted.
-    OutOfChain
+    OutOfChain,
+
+    // The log stops before the last entry written: the newest were removed.
+    EndMissing
 }

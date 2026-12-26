@@ -905,6 +905,7 @@ const en = {
   "audit.problem.Unreadable": "not a valid entry: truncated by a crash or edited until unreadable.",
   "audit.problem.Altered": "the entry's text no longer matches its hash: it was changed after it was written.",
   "audit.problem.OutOfChain": "an intact entry that does not follow the one before: entries were removed or inserted here.",
+  "audit.problem.EndMissing": "the log stops here, before the last entry DataRelay wrote: the newest ones were removed.",
   "audit.notFromOrigin": "The log here starts at entry {first}: the older months were moved elsewhere, and their chain is checked where they are kept.",
   "audit.from": "From",
   "audit.to": "Before",
@@ -990,6 +991,7 @@ const en = {
   "audit.action.AuditCopyInterrupted": "Audit log copy interrupted",
   "audit.action.AuditCopyResumed": "Audit log copy resumed",
   "audit.action.AuditCopyLogShorter": "Audit log shorter than its copy",
+  "audit.action.AuditEndUnknown": "End of the audit log not confirmed",
   "snapshot.intro":
     "A snapshot holds the whole data folder as it stands: the stations, the database credentials, the accounts with their password hashes, where the audit log is copied to, whether four eyes are on, DataRelay's own HTTPS certificate, and its certificates for the PLCs with the ones it trusts. It stays sealed with the data key and never holds it, so it opens only where that key does: on this computer, or on one where the key copy was put back. It does not hold the audit log, nor the stations' versions.",
   "snapshot.keyUnavailable": "The data key cannot be opened, or this computer cannot store one, so no snapshot can be taken or restored.",

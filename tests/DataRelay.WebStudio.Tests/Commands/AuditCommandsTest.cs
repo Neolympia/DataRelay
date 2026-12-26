@@ -77,9 +77,9 @@ public sealed class AuditCommandsTest
 
     // Verify says where the log starts: from the first entry ever written, or
     // with the older ones no longer there once the oldest are archived away,
-    // and says when it holds no entry at all. Risk: an auditor could not tell
-    // a log that was cut at its start from a whole one, nor an empty one from
-    // one verified. Tried with the log as written, with its first entry
+    // and says when it holds no entry at all, which is no whole log when
+    // entries were written. Risk: an auditor could not tell a log that was cut
+    // at its start from a whole one, nor an emptied one from one verified. Tried with the log as written, with its first entry
     // taken away and with the file emptied.
     [Fact]
     public async Task Verify_SaysWhereTheLogStarts_AndWhenItHoldsNothing()
@@ -93,7 +93,7 @@ public sealed class AuditCommandsTest
             File.SetUnixFileMode(keyFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
         }
 
-        string file = Directory.GetFiles(host.AuditDirectory).Single();
+        string file = Directory.GetFiles(host.AuditDirectory, "audit-*.sealed").Single();
         string[] lines = SealedAuditLines.Open(host.Seal, file);
 
         Run whole = await RunAsync(host, ["audit", "verify", "--key-file", keyFile]);
@@ -104,7 +104,9 @@ public sealed class AuditCommandsTest
 
         Assert.Contains($"#1 to #{lines.Length}: from the first ever written.", whole.Out, StringComparison.Ordinal);
         Assert.Contains($"#2 to #{lines.Length}: the older ones are no longer here.", archived.Out, StringComparison.Ordinal);
-        Assert.Equal((ExitCode.Done, $"The audit log holds no entry.{Environment.NewLine}Every entry is intact and follows the one before.{Environment.NewLine}"), (empty.Exit, empty.Out));
+        Assert.Equal(
+            (ExitCode.NotIntact, $"The audit log holds no entry.{Environment.NewLine}{Path.GetFileName(file)}:1  the newest entries, from here on, were removed{Environment.NewLine}"),
+            (empty.Exit, empty.Out));
     }
 
     // An entry whose text was altered is listed with a line saying it is not
@@ -397,7 +399,7 @@ public sealed class AuditCommandsTest
     // Rewrites the first entry of the log's file so it no longer matches its hash.
     private static void AlterTheFirstEntry(StudioHost host)
     {
-        string file = Directory.GetFiles(host.AuditDirectory).Single();
+        string file = Directory.GetFiles(host.AuditDirectory, "audit-*.sealed").Single();
         string[] lines = SealedAuditLines.Open(host.Seal, file);
         lines[0] = lines[0].Replace(StudioHost.AdminName, "Nobody", StringComparison.Ordinal);
         SealedAuditLines.Write(host.Seal, file, lines);
