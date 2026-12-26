@@ -47,6 +47,20 @@ public sealed class DataTypesTests
         Assert.Equal(new DatumShape(new OutputType("text", type), declared), DataTypes.OutputShape(type, "text", TestProtocol.MaxArrayLength));
     }
 
+    // A type written with thousands of blanks is named by its beginning, and
+    // still read as the type it is. Risk: every message about the datum
+    // carrying megabytes a saved text put there, until the memory ends.
+    [Fact]
+    public void AnOutputsName_IsNeverAsLongAsWhatWasWritten()
+    {
+        var type = new TestParameterType(ValueFamily.Text, 5);
+
+        DatumShape shape = DataTypes.OutputShape(type, "text" + new string(' ', 100_000) + "(5)", TestProtocol.MaxArrayLength);
+
+        Assert.InRange(shape.Text.Length, 1, 100);
+        Assert.Equal(type, Assert.IsType<OutputType>(shape.Type).Parameter);
+    }
+
     // Any other output takes the parameter's form, named as the station
     // writes the parameter's type, with no length: no controller picks a
     // type for it. Risk: a datum whose type a controller chose, with limits

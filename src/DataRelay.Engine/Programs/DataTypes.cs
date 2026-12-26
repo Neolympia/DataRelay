@@ -46,7 +46,8 @@ public static class DataTypes
     }
 
     // The shape an output takes when it becomes a new datum rather than
-    // filling a variable: the parameter's own (OutputType), named as written.
+    // filling a variable: the parameter's own (OutputType), named as written,
+    // but never at any length, since every message about the datum names it.
     // Text is as long as declared, or of any length; bytes become an array of
     // the size declared, within the longest array the station's protocol
     // carries, or of that longest; of any size while no protocol is known.
@@ -54,7 +55,7 @@ public static class DataTypes
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        var output = new OutputType(written, type);
+        var output = new OutputType(PlcConvert.Abridged(written), type);
         int most = mostArrayElements ?? int.MaxValue;
         return type.Family switch
         {
