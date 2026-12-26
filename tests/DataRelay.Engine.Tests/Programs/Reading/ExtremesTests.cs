@@ -56,6 +56,16 @@ public sealed class ExtremesTests
         { Output("bytes"), "bytes(10)", true },
     };
 
+    // An array written with a length below zero, which a draft may name while
+    // its protocol is not known, is weighed as an empty one and never throws,
+    // however far below. Risk: a saved draft is parsed at every start and for
+    // everybody's list of the stations, so one that throws stops both.
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(int.MinValue)]
+    public void AnArrayBelowZero_IsWeighedAsAnEmptyOne(int elements) =>
+        Assert.False(Extremes.MayNotFit(TestParameterTypes.Read("bytes(8)")!, new DatumShape(TestTypes.Octet, null, elements)));
+
     private static DatumShape Tag(PlcType type) => new(type, null);
 
     // An output of the test provider's type, in a station whose protocol is

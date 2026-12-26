@@ -28,9 +28,10 @@ internal static class Extremes
     public static string Unbounded(ParameterType parameter) => new('x', Decisive(int.MaxValue, parameter));
 
     // A length, cut to one past the parameter's size, or to nothing when it
-    // has none and holds any.
+    // has none and holds any. A draft with no protocol known may name a
+    // length below zero, which nothing refuses until its protocol is known.
     private static int Decisive(int length, ParameterType parameter) =>
-        parameter.Length is { } size ? Math.Min(length, size + 1) : 0;
+        parameter.Length is { } size ? Math.Clamp(length, 0, size + 1) : 0;
 
     private static IEnumerable<object> Of(DatumShape shape, ParameterType parameter)
     {
