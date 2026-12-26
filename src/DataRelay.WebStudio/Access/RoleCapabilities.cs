@@ -11,7 +11,8 @@ namespace DataRelay.WebStudio.Access;
 // and owners read the same. Where the log is copied to is the owner's alone:
 // an administrator must not stop the copy the auditor checks them against. So
 // is whether a station's change takes two people, or one of the two could do
-// without the other.
+// without the other; and so is the key copy, which opens the accounts above
+// an administrator's and seals a snapshot that changes them.
 public static class RoleCapabilities
 {
     private static readonly Capability[] Observer = [Capability.ViewState, Capability.ViewConfiguration];
@@ -25,11 +26,10 @@ public static class RoleCapabilities
 
     private static readonly Capability[] Administrator =
     [
-        .. Integrator, .. Auditor, Capability.ManageUsers, Capability.ManageKeyCopy, Capability.ManageKeyPasswords,
-        Capability.RestoreSnapshots
+        .. Integrator, .. Auditor, Capability.ManageUsers, Capability.ManageKeyPasswords, Capability.RestoreSnapshots
     ];
 
-    private static readonly Capability[] Owner = [.. Administrator, Capability.ManageAuditCopy, Capability.ManageFourEyes];
+    private static readonly Capability[] Owner = [.. Administrator, Capability.ManageKeyCopy, Capability.ManageAuditCopy, Capability.ManageFourEyes];
 
     private static readonly Dictionary<Role, Capability[]> ByRole = new()
     {

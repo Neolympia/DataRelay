@@ -583,10 +583,10 @@ const en = {
   "roleHint.Operator": "Also operates the stations.",
   "roleHint.Maintainer": "Also manages PLC certificates and takes snapshots.",
   "roleHint.Integrator": "Configures the plant and applies changes.",
-  "roleHint.Administrator": "What an integrator does, plus the users below the administrator, restores and the data key.",
+  "roleHint.Administrator": "What an integrator does, plus the users below the administrator, restores and the key passwords.",
   "roleHint.Auditor": "Reads the audit log.",
   "roleHint.Owner":
-    "Answers for the installation: manages administrators, auditors and the other owners, and decides where the audit log is copied and whether four eyes are on.",
+    "Answers for the installation: manages administrators, auditors and the other owners, exports the key copy, and decides where the audit log is copied and whether four eyes are on.",
   "grant.TakeSnapshots": "Take snapshots",
   "grant.ManageCertificates": "Manage PLC certificates",
   "grant.TranslateLogs": "Translate logs",
@@ -988,7 +988,7 @@ const en = {
   "snapshot.neverMade": "No snapshot has been taken on this computer. Without one, nothing can be restored.",
   "snapshot.stale": "The data folder has changed since the last snapshot: take a new one.",
   "snapshot.keyCopyDue":
-    "The key copy is missing or out of date. On a new computer, or after the data key is lost, a snapshot opens only with the data key, which it never contains. An administrator exports the key copy on this page.",
+    "The key copy is missing or out of date. On a new computer, or after the data key is lost, a snapshot opens only with the data key, which it never contains. An owner exports the key copy on this page.",
   "snapshot.last": "Last snapshot: {when}",
   "snapshot.noneYet": "No snapshot taken yet.",
   "backup.intro": "Snapshots and the key copy bring this DataRelay back after a failure, or onto a new computer.",

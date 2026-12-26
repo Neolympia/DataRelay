@@ -38,7 +38,6 @@ public sealed class McpReadToolsTest : McpToolTest
         { "read_audit", """{"limit":1}""", "/api/audit?limit=1" },
         { "verify_audit", "{}", "/api/audit/verify" },
         { "read_audit_copy", "{}", "/api/audit-copy" },
-        { "read_key_copy", "{}", "/api/key-copy" },
         { "read_snapshot", "{}", "/api/snapshot" },
         { "read_key_passwords", "{}", "/api/key-passwords" },
     };

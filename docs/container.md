@@ -245,8 +245,8 @@ docker compose run --rm -v "$PWD/incoming:/incoming" datarelay stations import /
 ## The key copy and the snapshot
 
 The [key copy](windows-service.md#the-key-copy) and the
-[snapshot](windows-service.md#the-snapshot) are made on the **Snapshot and
-key** page, as anywhere. Here `docker compose restart datarelay` is the
+[snapshot](windows-service.md#the-snapshot) are made on the **Backup**
+page, as anywhere. Here `docker compose restart datarelay` is the
 restart a snapshot asks for.
 
 A key copy holds the data key, under a password of your own, and never the

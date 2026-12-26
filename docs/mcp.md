@@ -24,7 +24,7 @@ Desktop or any other MCP client) to a DataRelay installation.
   connection string or a file answers with a link to the section of the
   studio where a person does it, signed in with their own account: adding a
   person's account, setting somebody's password, setting a credential,
-  exporting the key copy, exporting or importing a snapshot, turning the key
+  exporting or importing a snapshot, turning the key
   passwords on or off. The one exception is a service account's new API key:
   the tool that makes it returns it, once, in the conversation. A client that supports URL elicitation asks its
   person to open the link; one that does not shows it in the tool's
@@ -36,7 +36,7 @@ Desktop or any other MCP client) to a DataRelay installation.
   versions (listed, read, compared, gone back to), whether four eyes are on, the
   PLCs' tags, the lengths of their texts and their certificates, the procedures'
   signatures, the credentials (listed and removed), the accounts and their keys,
-  whether a key copy, a snapshot or the key passwords are in place, cancelling a
+  whether a snapshot or the key passwords are in place, and a new key copy due, cancelling a
   snapshot waiting for the next start, the audit log and where it is copied, the
   process logs with their aliases resolved.
 
@@ -87,11 +87,11 @@ Auditor holds what the ones above it in this table do.
 | Operator | Also have a running station that waits for its PLC try again now |
 | Maintenance technician (`Maintainer`) | Also trust, distrust or discard PLC certificates, and see when the last snapshot was made (a person takes one on the page) |
 | Integrator | Also search the networks for devices (start, read, stop), browse the PLCs, find a text's length, create, edit, apply (with four eyes on, once a person has approved), take offline and delete stations, go back to a version, list, check and remove credentials (a credential's value is typed on the page) |
-| Administrator | Also list the accounts and, for those below its own, set role and permissions, remove them, add service accounts, create and revoke their keys; read and verify the audit log, see where it is copied; resolve aliases in the process logs; see whether a key copy or the key passwords are in place, and cancel a waiting snapshot (making the key copy, restoring a snapshot and the key passwords themselves are done on the page) |
+| Administrator | Also list the accounts and, for those below its own, set role and permissions, remove them, add service accounts, create and revoke their keys; read and verify the audit log, see where it is copied; resolve aliases in the process logs; see whether the key passwords are in place, and cancel a waiting snapshot (restoring a snapshot and the key passwords themselves are done on the page) |
 | Auditor | Read and verify the audit log, see where it is copied, resolve aliases in the process logs; nothing of the plant |
 
-A service account is never an owner, so no AI manages administrators or
-decides where the audit log is copied. A
+A service account is never an owner, so no AI manages administrators, makes
+the key copy or decides where the audit log is copied. A
 [permission](access-and-audit.md#roles-and-permissions) on top of the role
 gives one power without the rest of a higher role: resolving aliases to an
 Observer, say.

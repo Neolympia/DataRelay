@@ -86,7 +86,9 @@ public sealed class SetupGateTest : IDisposable
     // The roles are a ladder, each step holding every power of the step
     // beneath it and more: the maintainer keeps a line running without
     // changing what it does, the accounts start at the administrator, and
-    // where the audit log is copied is the owner's alone. The auditor stands
+    // the key copy, where the audit log is copied and four eyes are the owner's
+    // alone: with any of them an administrator could rise above what they
+    // are, or hide it. The auditor stands
     // apart: it reads the log, whether it is being copied, and process logs
     // with their aliases told back, and nothing of the plant. A step that
     // lost a power of the step beneath would leave somebody promoted unable
@@ -103,6 +105,7 @@ public sealed class SetupGateTest : IDisposable
         Assert.DoesNotContain(Capability.EditConfiguration, RoleCapabilities.Of(Role.Maintainer, []));
         Assert.DoesNotContain(Capability.ManageUsers, RoleCapabilities.Of(Role.Integrator, []));
         Assert.DoesNotContain(Capability.ApproveStations, RoleCapabilities.Of(Role.Maintainer, []));
+        Assert.DoesNotContain(Capability.ManageKeyCopy, RoleCapabilities.Of(Role.Administrator, []));
         Assert.DoesNotContain(Capability.ManageAuditCopy, RoleCapabilities.Of(Role.Administrator, []));
         Assert.DoesNotContain(Capability.ManageFourEyes, RoleCapabilities.Of(Role.Administrator, []));
         Assert.Equal([Capability.ReadAudit, Capability.ViewAuditCopy, Capability.TranslateLogs], RoleCapabilities.Of(Role.Auditor, []));

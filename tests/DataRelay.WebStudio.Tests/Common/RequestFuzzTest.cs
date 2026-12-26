@@ -47,7 +47,7 @@ public sealed class RequestFuzzTest : AdminSessionTest
         ("POST /api/users/{name}/keys", "/api/users/Robot/keys", """{"label":"line key"}"""),
         ("POST /api/users/{name}/password", "/api/users/Person/password", $$"""{"password":"{{Password}}"}"""),
         ("PUT /api/users/{name}/access", "/api/users/Person/access", """{"role":"Maintainer","grants":["TranslateLogs"]}"""),
-        ("POST /api/key-copy/export", "/api/key-copy/export", $$"""{"password":"{{CopyPassword}}"}"""),
+        ("POST /api/key-copy/export", "/api/key-copy/export", $$"""{"password":"{{CopyPassword}}","ownPassword":"{{Password}}"}"""),
         ("POST /api/snapshot/export", "/api/snapshot/export", $$"""{"password":"{{CopyPassword}}"}"""),
         ("POST /api/snapshot/import", "/api/snapshot/import", $$"""{"file":"@snapshot","password":"{{CopyPassword}}"}"""),
         ("POST /api/access/language", "/api/access/language", """{"language":"it"}"""),

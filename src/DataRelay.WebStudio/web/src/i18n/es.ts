@@ -588,10 +588,10 @@ const es: Messages = {
   "roleHint.Operator": "Además opera las estaciones.",
   "roleHint.Maintainer": "Además gestiona los certificados de PLC y hace snapshots.",
   "roleHint.Integrator": "Configura la planta y aplica los cambios.",
-  "roleHint.Administrator": "Lo que hace un integrador, más los usuarios por debajo del administrador, las restauraciones y la clave de datos.",
+  "roleHint.Administrator": "Lo que hace un integrador, más los usuarios por debajo del administrador, las restauraciones y las contraseñas de la clave.",
   "roleHint.Auditor": "Lee el registro de auditoría.",
   "roleHint.Owner":
-    "Responde de la instalación: gestiona administradores, auditores y los demás propietarios, y decide adónde se copia el registro de auditoría y si los cuatro ojos están activados.",
+    "Responde de la instalación: gestiona administradores, auditores y los demás propietarios, exporta la copia de la clave y decide adónde se copia el registro de auditoría y si los cuatro ojos están activados.",
   "grant.TakeSnapshots": "Hacer snapshots",
   "grant.ManageCertificates": "Gestionar los certificados de PLC",
   "grant.TranslateLogs": "Traducir los registros",
@@ -1004,7 +1004,7 @@ const es: Messages = {
   "snapshot.neverMade": "No se ha creado ningún snapshot en este equipo. Sin uno, no se puede restaurar nada.",
   "snapshot.stale": "La carpeta de datos ha cambiado desde el último snapshot: cree uno nuevo.",
   "snapshot.keyCopyDue":
-    "La copia de la clave falta o está desactualizada. En un equipo nuevo, o si se pierde la clave de datos, un snapshot solo se abre con la clave de datos, que nunca contiene. Un administrador exporta la copia de la clave en esta página.",
+    "La copia de la clave falta o está desactualizada. En un equipo nuevo, o si se pierde la clave de datos, un snapshot solo se abre con la clave de datos, que nunca contiene. Un propietario exporta la copia de la clave en esta página.",
   "snapshot.last": "Último snapshot: {when}",
   "snapshot.noneYet": "Aún no se ha creado ningún snapshot.",
   "backup.intro": "Los snapshots y la copia de la clave restauran este DataRelay tras un fallo o en un equipo nuevo.",

@@ -93,8 +93,9 @@ public sealed class ModuleMapTests
         // how a station is read or edited.
         ["Credentials"] = ["Audit", "Common"],
 
-        // A key copy is written and put back with a record in the log.
-        ["KeyCopy"] = ["Audit", "Common"],
+        // A key copy is written and put back with a record in the log, and
+        // written only by who types their account's password again.
+        ["KeyCopy"] = ["Access", "Audit", "Common"],
 
         // The live channel only carries the state: it changes nothing.
         ["Live"] = ["Common"],

@@ -35,18 +35,19 @@ public static class KeyCopyCommand
     private static RouteCommand Export(CommandKit kit)
     {
         var file = new Argument<FileInfo>("file") { Description = "The new file to write the key copy into, readable by this account, the administrators and the system alone." };
-        RouteCommand command = kit.SignsIn(new RouteCommand(
+        RouteCommand command = kit.SignsInByPassword(new RouteCommand(
             "export",
             "Write the data key into a new file under a password asked twice without echo: with a snapshot, what brings this installation back on another computer.",
             $"POST {ExportPath}") { file });
         kit.Runs(command, async (parsed, cancel) =>
         {
-            await using StudioClient client = await kit.SignedInAsync(parsed, cancel);
+            (StudioClient signedIn, Secret own) = await kit.SignedInByPasswordAsync(parsed, cancel);
+            await using StudioClient client = signedIn;
             string target = parsed.GetValue(file)!.FullName;
             await NewPrivateFile.FillAsync(target, "The key copy file", () =>
             {
                 Secret password = kit.Terminal.AskNewSecret("The key copy's password: ", "The key copy's password, again: ");
-                return client.PostForFileAsync(ExportPath, new KeyCopyEndpoints.ExportRequest { Password = password.Reveal() }, cancel);
+                return client.PostForFileAsync(ExportPath, new KeyCopyEndpoints.ExportRequest { Password = password.Reveal(), OwnPassword = own.Reveal() }, cancel);
             }, cancel);
             await kit.Terminal.Out.WriteLineAsync($"The key copy is in {target}.", cancel);
         });

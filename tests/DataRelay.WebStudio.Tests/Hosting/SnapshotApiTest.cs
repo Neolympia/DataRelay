@@ -446,15 +446,16 @@ public sealed class SnapshotApiTest : SignedInAdministrator
     // Whoever may take only snapshots is told when the key copy is missing,
     // since on another computer, or once the key is lost, a snapshot opens
     // only with the data key it never holds: the maintainer
-    // sees the flag turn off once the administrator has made one.
+    // sees the flag turn off once the owner has made one.
     [Fact]
     public async Task TheStatus_SaysWhenTheKeyCopyIsDue()
     {
         HttpClient holder = await Host.SignedInAsync("Maintainer", AccountPassword, Role.Maintainer);
+        HttpClient owner = await Host.SignedInAsync("Owner", AccountPassword, Role.Owner);
 
         Assert.True((await StatusAsync(holder)).GetProperty("keyCopyDue").GetBoolean());
 
-        Assert.Equal(HttpStatusCode.OK, (await StudioHost.PostAsync(Admin, "/api/key-copy/export", new { password = Password })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await StudioHost.PostAsync(owner, "/api/key-copy/export", new { password = Password, ownPassword = AccountPassword })).StatusCode);
 
         Assert.False((await StatusAsync(holder)).GetProperty("keyCopyDue").GetBoolean());
     }

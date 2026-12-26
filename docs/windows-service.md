@@ -343,7 +343,8 @@ The key copy is a file holding only the data key, which encrypts the stations,
 credentials and accounts. It is encrypted with a password of your own. It holds
 no certificates: those travel in the snapshot or in a copy of the data folder.
 Whoever has only a snapshot, or only the key copy, has nothing; keep them
-apart. Only administrators and owners can export one.
+apart. Only owners can export one, since whoever opens it can read every
+account and seal a snapshot of their own making.
 
 While the key opens, a key copy cannot be imported anywhere: the key in use
 already opens everything. The key goes back only on the page shown while the
@@ -352,7 +353,8 @@ data folder opens on a [new computer](#moving-to-a-new-computer).
 
 ### Making it
 
-In the studio, open **Backup** and choose **Export the key copy**. The password is typed twice and must have:
+In the studio, open **Backup** and choose **Export the key copy**. The file's password is typed twice, and your
+own once: a session left open is not enough. The file's password must have:
 
 - 15 to 128 characters, spaces allowed;
 - an uppercase letter, a lowercase letter, a digit and a character that is

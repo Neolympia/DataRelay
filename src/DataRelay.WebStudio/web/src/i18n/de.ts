@@ -602,10 +602,10 @@ const de: Messages = {
   "roleHint.Operator": "Bedient zusätzlich die Stationen.",
   "roleHint.Maintainer": "Verwaltet zusätzlich die SPS-Zertifikate und erstellt Snapshots.",
   "roleHint.Integrator": "Konfiguriert die Anlage und übernimmt Änderungen.",
-  "roleHint.Administrator": "Was ein Integrator tut, dazu die Benutzer unterhalb des Administrators, Wiederherstellungen und den Datenschlüssel.",
+  "roleHint.Administrator": "Was ein Integrator tut, dazu die Benutzer unterhalb des Administrators, Wiederherstellungen und die Schlüsselpasswörter.",
   "roleHint.Auditor": "Liest das Audit-Log.",
   "roleHint.Owner":
-    "Verantwortet die Installation: verwaltet Administratoren, Auditoren und die anderen Eigentümer und legt fest, wohin das Audit-Log kopiert wird und ob das Vier-Augen-Prinzip gilt.",
+    "Verantwortet die Installation: verwaltet Administratoren, Auditoren und die anderen Eigentümer, exportiert die Schlüsselkopie und legt fest, wohin das Audit-Log kopiert wird und ob das Vier-Augen-Prinzip gilt.",
   "grant.TakeSnapshots": "Snapshots erstellen",
   "grant.ManageCertificates": "SPS-Zertifikate verwalten",
   "grant.TranslateLogs": "Logs übersetzen",
@@ -1026,7 +1026,7 @@ const de: Messages = {
   "snapshot.neverMade": "Auf diesem Computer wurde noch kein Snapshot erstellt. Ohne Snapshot lässt sich nichts wiederherstellen.",
   "snapshot.stale": "Der Datenordner hat sich seit dem letzten Snapshot geändert: Erstellen Sie einen neuen.",
   "snapshot.keyCopyDue":
-    "Die Schlüsselkopie fehlt oder ist veraltet. Auf einem neuen Computer oder nach Verlust des Datenschlüssels lässt sich ein Snapshot nur mit dem Datenschlüssel öffnen, den er nie enthält. Ein Administrator exportiert die Schlüsselkopie auf dieser Seite.",
+    "Die Schlüsselkopie fehlt oder ist veraltet. Auf einem neuen Computer oder nach Verlust des Datenschlüssels lässt sich ein Snapshot nur mit dem Datenschlüssel öffnen, den er nie enthält. Ein Eigentümer exportiert die Schlüsselkopie auf dieser Seite.",
   "snapshot.last": "Letzter Snapshot: {when}",
   "snapshot.noneYet": "Noch kein Snapshot erstellt.",
   "backup.intro": "Snapshots und die Schlüsselkopie stellen dieses DataRelay nach einem Ausfall oder auf einem neuen Computer wieder her.",

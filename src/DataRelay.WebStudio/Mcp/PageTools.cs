@@ -24,13 +24,6 @@ public static class PageTools
 {
     private const string Snapshots = "backup";
 
-    [McpServerTool(Name = "export_key_copy", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("A key copy (the data key under a password) is made by a person on the page, since its password must not pass through an AI: the answer is a link to that page, to give to the person.")]
-    [Authorize(Policy = nameof(Capability.ManageKeyCopy))]
-    [Mirrors("POST", "/api/key-copy/export")]
-    public static CallToolResult ExportKeyCopy(IHttpContextAccessor http) =>
-        OnThePage(http, Snapshots, "Make the key copy on the page, under a password of your own.");
-
     [McpServerTool(Name = "export_snapshot", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
     [Description("A snapshot (the data folder as one file) is made by a person on the page, since the file and its password must not pass through an AI: the answer is a link to that page, to give to the person.")]
     [Authorize(Policy = nameof(Capability.TakeSnapshots))]

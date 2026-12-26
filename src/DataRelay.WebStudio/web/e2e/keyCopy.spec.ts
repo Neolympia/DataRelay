@@ -1,13 +1,13 @@
-import { expect, signIn, test, text } from "./studio";
+import { expect, founder, signIn, test, text } from "./studio";
 
 const password = "Forno linea 3: pressa ferma!";
 
 // Rule: on the Backup page the key copy's password rules are listed as it is
-// typed and the export stays shut until every one is met and the password is
-// typed twice the same; the copy then downloads under the computer's name as
+// typed and the export stays shut until every one is met, the password is
+// typed twice the same and the owner's own is typed too; the copy then downloads under the computer's name as
 // a .drkey file, and the page stops asking for one. Risk: a copy written under
-// a password that breaks the rules, or a copy the page keeps asking for, so
-// nobody can tell whether the key is safe.
+// a password that breaks the rules, the key taken from a session left open, or
+// a copy the page keeps asking for, so nobody can tell whether the key is safe.
 test("a key copy is exported from the Backup page", async ({ page }) => {
   await signIn(page);
   await page.getByRole("button", { name: text("nav.backup") }).click();
@@ -25,6 +25,8 @@ test("a key copy is exported from the Backup page", async ({ page }) => {
   await expect(exportButton).toBeDisabled();
   await form.getByLabel(text("access.repeatPassword")).fill(password);
   await expect(rules.getByText("✗")).toHaveCount(0);
+  await expect(exportButton).toBeDisabled();
+  await form.getByLabel(text("keyPasswords.ownPassword")).fill(founder.password);
 
   const downloading = page.waitForEvent("download");
   await exportButton.click();

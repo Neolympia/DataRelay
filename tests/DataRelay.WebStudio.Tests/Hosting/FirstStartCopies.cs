@@ -15,7 +15,7 @@ internal static class FirstStartCopies
     public static async Task<(byte[] Copy, byte[] Snapshot)> OfAsync(StudioHost source, string? snapshotPassword = null)
     {
         HttpClient admin = source.Users.IsEmpty ? await source.AdminAsync() : throw new InvalidOperationException("Taken once per installation.");
-        HttpResponseMessage copy = await StudioHost.PostAsync(admin, "/api/key-copy/export", new { password = CopyPassword });
+        HttpResponseMessage copy = await StudioHost.PostAsync(admin, "/api/key-copy/export", new { password = CopyPassword, ownPassword = StudioHost.AdminPassword });
         HttpResponseMessage snapshot = await StudioHost.PostAsync(admin, "/api/snapshot/export", new { password = snapshotPassword });
         Assert.Equal(HttpStatusCode.OK, copy.StatusCode);
         Assert.Equal(HttpStatusCode.OK, snapshot.StatusCode);

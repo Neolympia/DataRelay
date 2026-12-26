@@ -1,5 +1,5 @@
 import { read, send, type Outcome } from "../access";
-import { downloadUnderPassword, type Download } from "../keyCopy/keyCopy";
+import { downloadCopy, type Download } from "../keyCopy/keyCopy";
 
 // SnapshotSummary on the server: names and counts, never a value.
 export type SnapshotSummary = {
@@ -35,7 +35,7 @@ export function readSnapshot(): Promise<SnapshotStatus | null> {
 
 // An empty password is none: the file is then sealed with the data key alone.
 export function exportSnapshot(password: string): Promise<Outcome<Download>> {
-  return downloadUnderPassword("/api/snapshot/export", password, "DataRelay.drsnapshot");
+  return downloadCopy("/api/snapshot/export", { password }, "DataRelay.drsnapshot");
 }
 
 export function importSnapshot(file: string, password: string): Promise<Outcome<SnapshotSummary>> {

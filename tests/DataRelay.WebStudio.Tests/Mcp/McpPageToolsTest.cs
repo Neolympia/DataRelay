@@ -17,7 +17,6 @@ public sealed class McpPageToolsTest : McpToolTest
     // is made in.
     public static TheoryData<string, string> OnThePage => new()
     {
-        { "export_key_copy", "backup" },
         { "export_snapshot", "backup" },
         { "import_snapshot", "backup" },
         { "turn_on_key_passwords", "backup" },

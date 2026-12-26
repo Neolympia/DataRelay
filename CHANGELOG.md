@@ -130,6 +130,10 @@ not read; each such change is listed under **Changed** with what to do.
 - An account below Administrator can no longer be made an Administrator, an
   Owner or an Auditor: whoever managed it may know its password or hold its
   keys. Remove it and add it again with that role.
+- Only an owner exports the key copy, typing their own password again: with it
+  an administrator could read the owners' accounts, or make a snapshot that made
+  them one. The MCP tools `read_key_copy` and `export_key_copy` are gone, since
+  no service account is an owner; `read_snapshot` still says when one is due.
 - Long texts, large files, slow readers and many sign-ins at once can no
   longer stop DataRelay's page or take its memory.
 

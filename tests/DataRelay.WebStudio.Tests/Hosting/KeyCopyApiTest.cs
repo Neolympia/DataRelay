@@ -15,6 +15,10 @@ public sealed class KeyCopyApiTest : SignedInAdministrator
 {
     private const string Password = "Forno linea 3: pressa ferma!";
 
+    private static readonly object Export = new { password = Password, ownPassword = AccountPassword };
+
+    protected override Role SignedInAs => Role.Owner;
+
     // The studio built as the product builds it writes its copy at exactly
     // 600 000 iterations: a reader at 599 999 derives another key and cannot
     // open the file, one at the full cost opens it. The other tests here run
@@ -24,7 +28,7 @@ public sealed class KeyCopyApiTest : SignedInAdministrator
     public async Task TheProductsCopy_IsWrittenAtTheFullCost()
     {
         await using StudioHost host = await StudioHost.StartAsync(fullKeyCopyCost: true);
-        HttpClient admin = await host.SignedInAsync(AdminName, AccountPassword, Role.Administrator);
+        HttpClient admin = await host.SignedInAsync(AdminName, AccountPassword, Role.Owner);
 
         byte[] file = await ExportAsync(admin);
 
@@ -33,26 +37,48 @@ public sealed class KeyCopyApiTest : SignedInAdministrator
         Assert.Equal(DataSeal.KeySize, new KeyCopyFile(KeyCopyFile.Password).Read(file, new Secret(Password)).Length);
     }
 
-    // Only the administrator and the owner see the key copy or write one,
-    // and nobody without a session: whoever holds the copy and its password,
-    // with a snapshot or the data folder, reads every account, credential and
-    // station. Tried with every other role - observer, operator, maintainer,
-    // integrator, auditor - and with no session.
+    // Only the owner sees the key copy or writes one, and nobody without a
+    // session: whoever holds the copy and its password, with a snapshot or the
+    // data folder, reads every account, credential and station, and seals a
+    // snapshot of their own making, so an administrator could make themselves
+    // an owner. Tried with every other role - observer, operator, maintainer,
+    // integrator, administrator, auditor - and with no session.
     [Fact]
-    public async Task OnlyTheAdministrator_SeesOrMakesAKeyCopy()
+    public async Task OnlyTheOwner_SeesOrMakesAKeyCopy()
     {
-        Role[] others = [Role.Observer, Role.Operator, Role.Maintainer, Role.Integrator, Role.Auditor];
+        Role[] others = [Role.Observer, Role.Operator, Role.Maintainer, Role.Integrator, Role.Administrator, Role.Auditor];
         foreach (Role role in others)
         {
             HttpClient refused = await Host.SignedInAsync(role.ToString(), AccountPassword, role);
             Assert.Equal(HttpStatusCode.Forbidden, (await refused.GetAsync("/api/key-copy", Ct)).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await StudioHost.PostAsync(refused, "/api/key-copy/export", new { password = Password })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await StudioHost.PostAsync(refused, "/api/key-copy/export", Export)).StatusCode);
         }
 
         HttpClient nobody = Host.NewClient();
         Assert.Equal(HttpStatusCode.Unauthorized, (await nobody.GetAsync("/api/key-copy", Ct)).StatusCode);
-        Assert.Equal(HttpStatusCode.Unauthorized, (await StudioHost.PostAsync(nobody, "/api/key-copy/export", new { password = Password })).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await StudioHost.PostAsync(nobody, "/api/key-copy/export", Export)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await Admin.GetAsync("/api/key-copy", Ct)).StatusCode);
+    }
+
+    // A copy is written only for who types their own account's password again,
+    // and a wrong one, or none, is recorded and counted like at the sign-in:
+    // the data key opens everything DataRelay keeps, so a session left open on
+    // a shared panel, or taken by somebody else, must not be enough to carry
+    // it away.
+    [Fact]
+    public async Task ACopy_TakesTheOwnersPasswordAgain()
+    {
+        foreach (string? own in new[] { null, "not the right password" })
+        {
+            HttpResponseMessage response = await StudioHost.PostAsync(Admin, "/api/key-copy/export", new { password = Password, ownPassword = own });
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+            Assert.Equal("access.wrongCredentials", (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString());
+        }
+
+        AuditEntry[] entries = [.. await Host.Audit.FindAsync(new AuditQuery(Actor: AdminName), Ct)];
+        Assert.Equal(2, entries.Count(each => each.Action == AuditAction.WrongPassword));
+        Assert.DoesNotContain(entries, each => each.Action == AuditAction.KeyCopyExported);
+        await ExportAsync(Admin);
     }
 
     // A password that breaks a rule of the key copy is refused with every rule
@@ -80,7 +106,7 @@ public sealed class KeyCopyApiTest : SignedInAdministrator
     [Fact]
     public async Task AnExport_HoldsTheKeyInUse_IsRecorded_AndTheCopyIsNoLongerDue()
     {
-        HttpResponseMessage response = await StudioHost.PostAsync(Admin, "/api/key-copy/export", new { password = Password });
+        HttpResponseMessage response = await StudioHost.PostAsync(Admin, "/api/key-copy/export", Export);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains(Environment.MachineName, response.Content.Headers.ContentDisposition?.FileNameStar ?? response.Content.Headers.ContentDisposition?.FileName, StringComparison.Ordinal);
@@ -165,7 +191,7 @@ public sealed class KeyCopyApiTest : SignedInAdministrator
     {
         using (Host.Service<KeyCopies>().TryTakeTurn())
         {
-            HttpResponseMessage response = await StudioHost.PostAsync(Admin, "/api/key-copy/export", new { password = Password });
+            HttpResponseMessage response = await StudioHost.PostAsync(Admin, "/api/key-copy/export", Export);
             Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
             Assert.Equal("keyCopy.busy", (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString());
         }
@@ -175,7 +201,7 @@ public sealed class KeyCopyApiTest : SignedInAdministrator
 
     private static async Task<byte[]> ExportAsync(HttpClient client)
     {
-        HttpResponseMessage response = await StudioHost.PostAsync(client, "/api/key-copy/export", new { password = Password });
+        HttpResponseMessage response = await StudioHost.PostAsync(client, "/api/key-copy/export", Export);
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
         return await response.Content.ReadAsByteArrayAsync(Ct);
     }

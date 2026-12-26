@@ -26,8 +26,8 @@ those below it:
 | Operator | Has a station that waits for its PLC try again now |
 | Maintenance technician (`Maintainer`) | Trusts, distrusts and discards the PLCs' certificates; takes snapshots |
 | Integrator | Creates, edits, applies, takes offline and deletes stations; approves what somebody else saved, with [four eyes](studio.md#four-eyes) on; searches for devices; sets the databases' credentials |
-| Administrator | Manages the accounts below their own; restores snapshots; makes the key copy; turns the key passwords on or off; reads the audit log; resolves log aliases |
-| Owner | Manages administrators, auditors and the other owners; decides where the audit log is copied and whether four eyes are on |
+| Administrator | Manages the accounts below their own; restores snapshots; turns the key passwords on or off; reads the audit log; resolves log aliases |
+| Owner | Manages administrators, auditors and the other owners; makes the key copy, with their own password typed again; decides where the audit log is copied and whether four eyes are on |
 
 The **Auditor** stands apart from the ladder: they read the audit log, see
 where it is copied and resolve log aliases, and see nothing of the plant.

@@ -18,16 +18,6 @@ namespace DataRelay.WebStudio.Mcp;
 [McpServerToolType]
 public static class KeyTools
 {
-    [McpServerTool(Name = "read_key_copy", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description("When the last key copy (the data key under a password) was made here, and whether a new one is due.")]
-    [Authorize(Policy = nameof(Capability.ManageKeyCopy))]
-    [Mirrors("GET", "/api/key-copy")]
-    public static KeyCopyStatus ReadKeyCopy(KeyCopies copies)
-    {
-        ArgumentNullException.ThrowIfNull(copies);
-        return copies.Status();
-    }
-
     [McpServerTool(Name = "read_snapshot", ReadOnly = true, Idempotent = true, OpenWorld = false)]
     [Description("When the last snapshot of the data folder was made, whether a new one is due, and whether one waits to be restored at the next start.")]
     [Authorize(Policy = nameof(Capability.TakeSnapshots))]

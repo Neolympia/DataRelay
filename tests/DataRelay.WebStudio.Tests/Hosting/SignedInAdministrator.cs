@@ -6,8 +6,8 @@ using Xunit;
 
 namespace DataRelay.WebStudio.Tests.Hosting;
 
-// The studio with the HTTPS side up and an administrator signed in, which is
-// where every test of a copy starts; and the password refusals both kinds of
+// The studio with the HTTPS side up and an administrator signed in, or an
+// owner where the test needs one, which is where every test of a copy starts; and the password refusals both kinds of
 // copy share.
 public abstract class SignedInAdministrator : IAsyncLifetime
 {
@@ -21,12 +21,14 @@ public abstract class SignedInAdministrator : IAsyncLifetime
 
     protected HttpClient Admin => _admin ?? throw new InvalidOperationException("Not started.");
 
+    protected virtual Role SignedInAs => Role.Administrator;
+
     protected static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync()
     {
         _host = await StudioHost.StartAsync(https: true);
-        _admin = await _host.SignedInAsync(AdminName, AccountPassword, Role.Administrator);
+        _admin = await _host.SignedInAsync(AdminName, AccountPassword, SignedInAs);
     }
 
     public async ValueTask DisposeAsync()

@@ -19,8 +19,9 @@ public enum Capability
     ManageUsers,
 
     // Write a key copy: whoever holds it and its password, with a snapshot or
-    // the data folder, can read every account, credential and station, and
-    // act as this DataRelay towards the PLCs.
+    // the data folder, can read every account, credential and station, act as
+    // this DataRelay towards the PLCs and the browsers, and seal a snapshot
+    // of their own making, accounts included.
     ManageKeyCopy,
 
     // Keep the data key under the administrators' passwords, or take it out

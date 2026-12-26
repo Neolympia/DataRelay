@@ -589,10 +589,10 @@ const it: Messages = {
   "roleHint.Operator": "In più gestisce l'esercizio delle stazioni.",
   "roleHint.Maintainer": "In più gestisce i certificati dei PLC e fa snapshot.",
   "roleHint.Integrator": "Configura l'impianto e applica le modifiche.",
-  "roleHint.Administrator": "Ciò che fa un integratore, più gli utenti sotto l'amministratore, i ripristini e la chiave dei dati.",
+  "roleHint.Administrator": "Ciò che fa un integratore, più gli utenti sotto l'amministratore, i ripristini e le password della chiave.",
   "roleHint.Auditor": "Legge il log di audit.",
   "roleHint.Owner":
-    "Risponde dell'installazione: gestisce amministratori, auditor e gli altri proprietari, e decide dove si copia il log di audit e se i quattro occhi sono attivi.",
+    "Risponde dell'installazione: gestisce amministratori, auditor e gli altri proprietari, esporta la copia della chiave e decide dove si copia il log di audit e se i quattro occhi sono attivi.",
   "grant.TakeSnapshots": "Fare snapshot",
   "grant.ManageCertificates": "Gestire i certificati dei PLC",
   "grant.TranslateLogs": "Tradurre i log",
@@ -1002,7 +1002,7 @@ const it: Messages = {
   "snapshot.neverMade": "Su questo computer non è stato creato nessuno snapshot. Senza snapshot non si può ripristinare nulla.",
   "snapshot.stale": "La cartella dei dati è cambiata dall'ultimo snapshot: creane uno nuovo.",
   "snapshot.keyCopyDue":
-    "La copia della chiave manca o non è aggiornata. Su un computer nuovo, o dopo la perdita della chiave dei dati, uno snapshot si apre solo con la chiave dei dati, che non contiene mai. Un amministratore esporta la copia della chiave in questa pagina.",
+    "La copia della chiave manca o non è aggiornata. Su un computer nuovo, o dopo la perdita della chiave dei dati, uno snapshot si apre solo con la chiave dei dati, che non contiene mai. Un proprietario esporta la copia della chiave in questa pagina.",
   "snapshot.last": "Ultimo snapshot: {when}",
   "snapshot.noneYet": "Nessuno snapshot creato.",
   "backup.intro": "Gli snapshot e la copia della chiave ripristinano questo DataRelay dopo un guasto o su un computer nuovo.",

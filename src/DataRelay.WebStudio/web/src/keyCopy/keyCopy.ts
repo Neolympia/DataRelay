@@ -20,12 +20,12 @@ export function readKeyCopy(): Promise<KeyCopyStatus | null> {
 
 // The file comes back as a download, not JSON, so it is read here with the
 // same header and the same refusals send() gives.
-export async function downloadUnderPassword(path: string, password: string, fallbackName?: string): Promise<Outcome<Download>> {
+export async function downloadCopy(path: string, body: Record<string, string>, fallbackName?: string): Promise<Outcome<Download>> {
   try {
     const response = await studioFetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
+      body: JSON.stringify(body),
     });
     if (!response.ok) {
       return refusalOf(response.status, await response.text());
@@ -36,8 +36,8 @@ export async function downloadUnderPassword(path: string, password: string, fall
   }
 }
 
-export function exportKeyCopy(password: string): Promise<Outcome<Download>> {
-  return downloadUnderPassword("/api/key-copy/export", password);
+export function exportKeyCopy(password: string, ownPassword: string): Promise<Outcome<Download>> {
+  return downloadCopy("/api/key-copy/export", { password, ownPassword });
 }
 
 // The name the server gave the file, which carries the computer's name and

@@ -1,14 +1,18 @@
 using System.Diagnostics;
 using DataRelay.Engine.Secrets;
+using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.Common;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DataRelay.WebStudio.KeyCopy;
 
-// The key copy over HTTP, for the administrator alone. A copy goes into the
-// audit log before it is written, naming the key by DataSeal.IdOf, which does
-// not reveal it; the password goes nowhere but into the file's encryption,
+// The key copy over HTTP, for the owner alone and with their own password
+// typed again: whoever holds the key reads every account and can seal a
+// snapshot of their own making, so a session left open must not be enough to
+// take it away. A copy goes into the audit log before it is written, naming
+// the key by DataSeal.IdOf, which does not reveal it; the file's password
+// goes nowhere but into the file's encryption,
 // and the file goes to the browser without staying in the data folder. A copy
 // is put back only through the routes served while the key will not open or
 // is locked (LostKeyEndpoints, UnlockEndpoints): while it opens, the key in
@@ -32,18 +36,30 @@ public static class KeyCopyEndpoints
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
     }
 
-    // A class, not a record: a record prints its fields, and this holds a
-    // password.
+    // A class, not a record: a record prints its fields, and this holds
+    // passwords.
     public sealed class ExportRequest
     {
+        // The file's.
         public string? Password { get; init; }
+
+        // The one of the account that asks.
+        public string? OwnPassword { get; init; }
     }
 
-    private static async Task<IResult> ExportAsync(ExportRequest body, HttpContext context, KeyCopies copies, AuditLog audit, CancellationToken ct)
+    private static async Task<IResult> ExportAsync(
+        ExportRequest body, HttpContext context, KeyCopies copies, UserStore users, SignInThrottle throttle, AuditLog audit, CancellationToken ct)
     {
         if (CopyRequest.PasswordRefusal(body.Password, context, "keyCopy.passwordRefused", "a key copy") is { } refused)
         {
             return refused;
+        }
+
+        (_, IResult? unverified) = await PasswordCheck.VerifyAsync(
+            users, throttle, audit, context, context.User.Identity!.Name!, body.OwnPassword ?? string.Empty, StatusCodes.Status403Forbidden);
+        if (unverified is not null)
+        {
+            return unverified;
         }
 
         var password = new Secret(body.Password!);
