@@ -72,6 +72,17 @@ public sealed class KeySlotsTest
         Assert.True(KeySlots.Has(file, NamesKey(key), "ROSSI"));
     }
 
+    // A slot opens to its name typed on another keyboard, as signing in does:
+    // tried with an accent apart from its letter. Risk: the only administrator
+    // at hand refused after a restart, with the right password.
+    [Fact]
+    public void ANameTypedAnotherWay_OpensItsSlot()
+    {
+        byte[] file = Slots.Put(null, RandomNumberGenerator.GetBytes(DataSeal.KeySize), "José", MarioPassword);
+
+        Assert.Equal("José", Slots.Open(file, "Jose\x0301", MarioPassword)?.Name);
+    }
+
     // Writing a slot anew replaces that name's slot alone, whatever the
     // case it is written in: the old password stops opening, the new one
     // opens, every other slot opens as before, and a name is found only

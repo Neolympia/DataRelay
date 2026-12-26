@@ -54,6 +54,21 @@ describe("AuditRow", () => {
     expect(screen.queryByText(/10\.0\.0\.7/)).toBeNull();
   });
 
+  // Rule: the way in stands in an element of its own beside the name, never in one text with
+  // it. Risk: an account called "DataRelay itself" whose changes read as notes DataRelay
+  // made on its own.
+  it("keeps a name apart from the way in", () => {
+    const by = (name: string | null, via: string) => {
+      const entry = found(true);
+      row({ ...entry, entry: { ...entry.entry, actor: { name, via, address: null } } });
+      const shown = screen.getByText("DataRelay itself").tagName;
+      cleanup();
+      return shown;
+    };
+    expect(by("DataRelay itself", "session")).toBe("BDI");
+    expect(by(null, "dataRelay")).toBe("SPAN");
+  });
+
   // Rule: a closed row already shows what changed, the value taken out and the one put in
   // marked as such in the page's structure, and a screen reader hears each whole after the
   // word Before or After. Risk: a change nobody notices because it takes a click to see, or

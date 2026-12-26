@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { actorText, auditActionTexts, changeField, changeValue, failureActions, quietActions, viaText, type AuditFound } from "./audit";
+import { auditActionTexts, changeField, changeValue, failureActions, quietActions, viaText, wayInText, type AuditActor, type AuditFound } from "./audit";
 import { ChangeInLines, ChangeInRow, isLong, type ShownChange } from "./AuditChange";
 import type { FieldPieces } from "./fieldPath";
 import { countdown, list } from "./format";
@@ -78,7 +78,7 @@ export function AuditRow({ found, pieces }: Props) {
         </div>
         <p className="flex items-center justify-end gap-3 text-right font-mono text-label text-text-dim">
           <span className="[overflow-wrap:anywhere] sm:max-w-64">
-            {actorText(t, entry.actor)} · {t("audit.sequence", { sequence: entry.sequence })}
+            <Actor actor={entry.actor} /> · {t("audit.sequence", { sequence: entry.sequence })}
           </span>
           <OpenSign open={open} />
         </p>
@@ -99,6 +99,21 @@ export function AuditRow({ found, pieces }: Props) {
   );
 }
 
+// Who acted: the name as it was written, kept apart from the text around it, and the way in
+// under a frame of its own. A name is chosen by whoever makes the account, so one that reads
+// "DataRelay itself" must not look like DataRelay's own.
+function Actor({ actor }: { actor: AuditActor }) {
+  const { t } = useI18n();
+  const wayIn = wayInText(t, actor);
+  return (
+    <>
+      {actor.name !== null && <bdi translate="no">{actor.name}</bdi>}
+      {actor.name !== null && wayIn !== null && " "}
+      {wayIn !== null && <span className="border border-line px-1 text-text-muted">{wayIn}</span>}
+    </>
+  );
+}
+
 // Everything the entry records beside its changes: who and from where, on what and why.
 function EntryFacts({ found: { entry } }: { found: AuditFound }) {
   const { language, t } = useI18n();
@@ -112,7 +127,7 @@ function EntryFacts({ found: { entry } }: { found: AuditFound }) {
     <dl className={facts}>
       <dt className="text-text-dim">{t("audit.actor")}</dt>
       <dd className="break-all text-text">
-        {entry.actor.name ?? "—"} · {viaText(t, entry.actor.via)}
+        {entry.actor.name === null ? "—" : <bdi translate="no">{entry.actor.name}</bdi>} · {viaText(t, entry.actor.via)}
         {entry.actor.address !== null && ` · ${entry.actor.address}`}
       </dd>
       {entry.target !== null && (

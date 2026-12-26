@@ -73,6 +73,8 @@ const zh: Messages = {
   "access.notEncrypted": "从其他计算机访问时，DataRelay 只通过 HTTPS 应答。请打开它的 https:// 地址。",
   "access.nameRequired": "请输入用户名。",
   "access.nameIsDots": "名称不能是“.”或“..”。",
+  "access.nameCharacters": "名称只能包含字母或文字、数字、空格和 . - _ ' @。",
+  "access.nameAlphabets": "此名称混用了外形相似的字母（拉丁、希腊、西里尔字母）。请只使用其中一种。",
   "access.passwordTooShort": "密码至少需要 {min} 个字符。",
   "access.lockedOut": "错误尝试次数过多。请在 {time} 后重试。",
   "access.languageUnknown": "该语言不可用。",

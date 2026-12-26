@@ -25,7 +25,6 @@ public sealed class UserStore : IDisposable
 {
     private const int SchemaVersion = 1;
     private const int MinPasswordLength = 12;
-    public const int MaxNameLength = 64;
 
     // Written plainly: the escaping that protects JSON inside a web page is
     // not needed in a file and only makes the hashes harder to read.
@@ -144,15 +143,15 @@ public sealed class UserStore : IDisposable
     }
 
     // Every account carries what every later check takes for granted, a name
-    // that could have been given to a new account, and a role and grants the
+    // some version gave, and a role and grants the
     // hierarchy admits.
     private static bool AllWhole(IReadOnlyList<UserAccount> users) =>
-        users.All(user => user is { Name: not null, Grants: not null, Stamp: not null } && IsValidName(user.Name) && RoleHierarchy.Admits(user));
+        users.All(user => user is { Name: not null, Grants: not null, Stamp: not null } && AccountName.IsKept(user.Name) && RoleHierarchy.Admits(user));
 
     public UserAccount? Find(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        return All.FirstOrDefault(user => Named(user, name));
+        return In(All, name);
     }
 
     // Returns the account only when the password is right. A name nobody has
@@ -192,7 +191,7 @@ public sealed class UserStore : IDisposable
 
     public async Task<UserAccount> AddAsync(string name, string password, Role role, IReadOnlyList<Grant> grants, AuditActor by, CancellationToken ct)
     {
-        string trimmed = NameOrRefuse(name);
+        string trimmed = AccountName.NewOrRefuse(name);
         PasswordOrRefuse(password);
         IReadOnlyList<Grant> given = AccessOrRefuse(role, grants, service: false);
 
@@ -205,7 +204,7 @@ public sealed class UserStore : IDisposable
     // moment would both have found none before it.
     public async Task<UserAccount> AddFirstAsync(string name, string password, AuditActor by, CancellationToken ct)
     {
-        string trimmed = NameOrRefuse(name);
+        string trimmed = AccountName.NewOrRefuse(name);
         PasswordOrRefuse(password);
 
         return await AddNewAsync(new UserAccount(trimmed, Role.Owner, [], PasswordHasher.Hash(password, _hashIterations), NewStamp()), by, ct, first: true);
@@ -214,7 +213,7 @@ public sealed class UserStore : IDisposable
     // A system rather than a person: no password, so it can never sign in.
     public async Task<UserAccount> AddServiceAsync(string name, Role role, IReadOnlyList<Grant> grants, AuditActor by, CancellationToken ct)
     {
-        string trimmed = NameOrRefuse(name);
+        string trimmed = AccountName.NewOrRefuse(name);
         IReadOnlyList<Grant> given = AccessOrRefuse(role, grants, service: true);
 
         return await AddNewAsync(new UserAccount(trimmed, role, given, PasswordHash: null, NewStamp(), Keys: []), by, ct);
@@ -403,7 +402,7 @@ public sealed class UserStore : IDisposable
                     GivenOrRefuse(ActorIn(users, by), account.Role);
                 }
 
-                if (users.Any(existing => Named(existing, account.Name)))
+                if (In(users, account.Name) is not null)
                 {
                     throw new AccountRefusedException("users.nameTaken", $"There is already a user called '{account.Name}'.");
                 }
@@ -508,7 +507,7 @@ public sealed class UserStore : IDisposable
     // The account of whoever makes a change, as it is now: one removed or
     // demoted since their request began makes no change.
     private static UserAccount ActorIn(IReadOnlyList<UserAccount> users, AuditActor by) =>
-        users.FirstOrDefault(user => by.Name is not null && Named(user, by.Name))
+        (by.Name is null ? null : In(users, by.Name))
             ?? throw new AccountRefusedException("users.actorGone", "Your account is no longer there.");
 
     // The account named, when the one who changes it manages it.
@@ -532,36 +531,15 @@ public sealed class UserStore : IDisposable
 
     private static UserAccount Existing(IReadOnlyList<UserAccount> users, string name)
     {
-        return users.FirstOrDefault(user => Named(user, name))
+        return In(users, name)
             ?? throw new AccountRefusedException("users.notFound", $"There is no user called '{name}'.");
     }
 
-    // Names are compared without regard to case, as people type them.
-    private static bool Named(UserAccount user, string name) => user.Name.Equals(name, StringComparison.OrdinalIgnoreCase);
-
-    private static string NameOrRefuse(string? name)
-    {
-        string trimmed = name?.Trim() ?? string.Empty;
-        if (!FitsOneLine(trimmed))
-        {
-            throw new AccountRefusedException("access.nameRequired", $"A name is needed, at most {MaxNameLength} characters on one line.");
-        }
-
-        return IsDotSegment(trimmed)
-            ? throw new AccountRefusedException("access.nameIsDots", "A name cannot be '.' or '..'.")
-            : trimmed;
-    }
-
-    // What a new name is held to, asked of every name the file holds as well.
-    private static bool IsValidName(string name) =>
-        name == name.Trim() && FitsOneLine(name) && !IsDotSegment(name);
-
-    private static bool FitsOneLine(string name) =>
-        name.Length is > 0 and <= MaxNameLength && !name.Any(char.IsControl);
-
-    // A name is a segment of the routes' paths (/api/users/{name}), and a URI
-    // resolves "." and ".." there: the account could not be reached.
-    private static bool IsDotSegment(string name) => name is "." or "..";
+    // Names are compared without regard to case, as people type them; one
+    // nobody has as it is written is looked for again as AccountName folds it.
+    private static UserAccount? In(IReadOnlyList<UserAccount> users, string name) =>
+        users.FirstOrDefault(user => user.Name.Equals(name, StringComparison.OrdinalIgnoreCase))
+            ?? users.FirstOrDefault(user => AccountName.AreTheSame(user.Name, name));
 
     // Length is the only rule, as NIST SP 800-63B advises: composition rules
     // make passwords harder to remember, not harder to guess.

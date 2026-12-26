@@ -127,7 +127,7 @@ type AuditEntry = {
   refers: number | null;
 };
 
-type AuditActor = { name: string | null; via: string; address: string | null };
+export type AuditActor = { name: string | null; via: string; address: string | null };
 
 type AuditChange = { field: string; before: string | null; after: string | null };
 
@@ -226,14 +226,10 @@ export function viaText(t: Translate, via: string): string {
   return t(plainViaTexts[plainVias.find((each) => each === via) ?? "none"]);
 }
 
-// Who acted, as an entry's row says it: a person signed in by name alone. Any other way in
-// is said beside the name, so a key, an AI through MCP or a name nobody proved is told
-// apart without opening the entry.
-export function actorText(t: Translate, actor: AuditActor): string {
-  if (actor.name === null) {
-    return viaText(t, actor.via);
-  }
-  return actor.via === "session" || actor.via === "password" ? actor.name : `${actor.name} · ${viaText(t, actor.via)}`;
+// The way in an entry's row says beside whoever acted, null for a person signed in: a key,
+// an AI through MCP or a name nobody proved is told apart without opening the entry.
+export function wayInText(t: Translate, actor: AuditActor): string | null {
+  return actor.name !== null && (actor.via === "session" || actor.via === "password") ? null : viaText(t, actor.via);
 }
 
 // The file a problem was found in, by its name: the folder is the server's,

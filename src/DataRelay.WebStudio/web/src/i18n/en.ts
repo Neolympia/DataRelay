@@ -81,6 +81,8 @@ const en = {
   "access.notEncrypted": "DataRelay answers only over HTTPS from another computer. Open it at its https:// address.",
   "access.nameRequired": "Enter a name.",
   "access.nameIsDots": 'A name cannot be "." or "..".',
+  "access.nameCharacters": "A name can hold letters, digits, spaces and . - _ ' @, and nothing else.",
+  "access.nameAlphabets": "This name mixes letters of alphabets that look alike (Latin, Greek, Cyrillic). Write it in one of them.",
   "access.passwordTooShort": "The password must have at least {min} characters.",
   "access.lockedOut": "Too many wrong attempts. Try again in {time}.",
   "access.languageUnknown": "That language is not available.",

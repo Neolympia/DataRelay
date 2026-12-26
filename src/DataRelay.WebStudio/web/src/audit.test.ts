@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { actorText, auditQuery, changeField, changeValue, fileName, noFilter, viaText } from "./audit";
+import { auditQuery, changeField, changeValue, fileName, noFilter, viaText, wayInText } from "./audit";
 import { noFieldPieces } from "./fieldPath";
 import { english, translate } from "./i18n/core";
 import type { Key } from "./i18n/en";
@@ -112,19 +112,19 @@ describe("changeValue", () => {
   });
 });
 
-describe("actorText", () => {
-  // Rule: an entry's row names a person signed in by name alone, and says beside the name
-  // any other way in: a service's key, the same key through MCP, no proof at all; with
-  // nobody named it says the way in alone. Risk: an AI's change, or a name typed at the
+describe("wayInText", () => {
+  // Rule: an entry's row says nothing beside the name of a person signed in, and beside any
+  // other the way in: a service's key, the same key through MCP, no proof at all; with
+  // nobody named it says the way in too. Risk: an AI's change, or a name typed at the
   // sign-in and never proved, read as that person's own act by whoever does not open the
   // entry.
   it("says how whoever acted got in, unless they signed in", () => {
-    const by = (name: string | null, via: string) => actorText(inEnglish, { name, via, address: null });
-    expect(by("Mario", "session")).toBe("Mario");
-    expect(by("Mario", "password")).toBe("Mario");
-    expect(by("Mario", "none")).toBe(`Mario · ${inEnglish("audit.via.none")}`);
-    expect(by("line-mes", "key:a1b2")).toBe(`line-mes · ${inEnglish("audit.via.key", { id: "a1b2" })}`);
-    expect(by("assistant", "mcp:a1b2")).toBe(`assistant · ${inEnglish("audit.via.mcp", { id: "a1b2" })}`);
+    const by = (name: string | null, via: string) => wayInText(inEnglish, { name, via, address: null });
+    expect(by("Mario", "session")).toBeNull();
+    expect(by("Mario", "password")).toBeNull();
+    expect(by("Mario", "none")).toBe(inEnglish("audit.via.none"));
+    expect(by("line-mes", "key:a1b2")).toBe(inEnglish("audit.via.key", { id: "a1b2" }));
+    expect(by("assistant", "mcp:a1b2")).toBe(inEnglish("audit.via.mcp", { id: "a1b2" }));
     expect(by(null, "dataRelay")).toBe(inEnglish("audit.via.dataRelay"));
   });
 });

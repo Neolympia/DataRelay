@@ -83,6 +83,9 @@ const de: Messages = {
   "access.notEncrypted": "Von einem anderen Computer aus antwortet DataRelay nur über HTTPS. Öffnen Sie es unter seiner https://-Adresse.",
   "access.nameRequired": "Geben Sie einen Namen ein.",
   "access.nameIsDots": 'Ein Name darf nicht "." oder ".." sein.',
+  "access.nameCharacters": "Ein Name darf nur Buchstaben, Ziffern, Leerzeichen und . - _ ' @ enthalten.",
+  "access.nameAlphabets":
+    "Dieser Name mischt Buchstaben aus ähnlich aussehenden Alphabeten (lateinisch, griechisch, kyrillisch). Schreiben Sie ihn in einem davon.",
   "access.passwordTooShort": "Das Passwort muss mindestens {min} Zeichen haben.",
   "access.lockedOut": "Zu viele Fehlversuche. Versuchen Sie es in {time} erneut.",
   "access.languageUnknown": "Diese Sprache ist nicht verfügbar.",

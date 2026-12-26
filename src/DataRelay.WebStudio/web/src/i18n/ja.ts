@@ -79,6 +79,8 @@ const ja: Messages = {
   "access.notEncrypted": "別のコンピューターからは、DataRelay は HTTPS でのみ応答します。https:// アドレスで開いてください。",
   "access.nameRequired": "ユーザー名を入力してください。",
   "access.nameIsDots": "名前を「.」や「..」にすることはできません。",
+  "access.nameCharacters": "名前に使えるのは、文字、数字、スペースと . - _ ' @ だけです。",
+  "access.nameAlphabets": "この名前には、見分けにくい別々の文字（ラテン文字、ギリシャ文字、キリル文字）が混ざっています。どれか一つで書いてください。",
   "access.passwordTooShort": "パスワードは{min}文字以上にしてください。",
   "access.lockedOut": "失敗した試行が多すぎます。{time} 後にもう一度お試しください。",
   "access.languageUnknown": "その言語は利用できません。",

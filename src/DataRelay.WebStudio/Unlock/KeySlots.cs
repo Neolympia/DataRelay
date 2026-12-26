@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using DataRelay.Engine.Secrets;
+using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Common;
 
 namespace DataRelay.WebStudio.Unlock;
@@ -161,7 +162,7 @@ public sealed class KeySlots
             try
             {
                 string? owner = content.Length > DataSeal.KeySize ? Encoding.UTF8.GetString(content.AsSpan(DataSeal.KeySize)) : null;
-                if (found is null && owner is not null && owner.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase))
+                if (found is null && owner is not null && AccountName.AreTheSame(owner, name))
                 {
                     found = new Opened(content[..DataSeal.KeySize], owner);
                 }

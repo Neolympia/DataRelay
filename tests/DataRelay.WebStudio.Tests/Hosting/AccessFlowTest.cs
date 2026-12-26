@@ -408,7 +408,7 @@ public sealed class AccessFlowTest : IAsyncLifetime
         await StudioHost.PostAsync(Host.NewClient(), "/api/access/sign-in", new { name, password = "a wrong guess" });
 
         AuditEntry entry = Assert.Single(await Host.Audit.FindAsync(new AuditQuery(Action: AuditAction.WrongPassword), Ct));
-        Assert.Equal(new string('x', UserStore.MaxNameLength) + "…", entry.Target);
+        Assert.Equal(new string('x', AccountName.MaxLength) + "…", entry.Target);
     }
 
     // Signing out answers by telling the browser to delete the session

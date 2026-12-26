@@ -93,11 +93,14 @@ public static class PasswordCheck
 
     // Anyone can type a name of any length, and both the audit log and the
     // lock file keep what they are given. No account's name is longer than
-    // MaxNameLength, so past it the name is cut, and the mark makes it one
+    // MaxLength, so past it the name is cut, and the mark makes it one
     // character longer than any account's: it can never pass for a real one.
+    // It is folded first, as the accounts are looked up, or one name written
+    // in several ways would have a lock for each.
     private static string AsTyped(string name)
     {
-        return name.Length <= UserStore.MaxNameLength ? name : string.Concat(name.AsSpan(0, UserStore.MaxNameLength), "…");
+        string folded = AccountName.Folded(name);
+        return folded.Length <= AccountName.MaxLength ? folded : string.Concat(folded.AsSpan(0, AccountName.MaxLength), "…");
     }
 
     // The wait goes out in seconds, so the page can count it down rather

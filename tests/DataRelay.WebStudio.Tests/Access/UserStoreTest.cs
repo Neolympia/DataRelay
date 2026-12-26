@@ -262,6 +262,93 @@ public sealed class UserStoreTest : IDisposable
         Assert.Equal([By.Name], users.All.Select(user => user.Name));
     }
 
+    // A new name, of a person or a service, holds letters of any language,
+    // digits, spaces and . - _ ' @: a slash, a percent sign, a middle dot, a
+    // character that is not drawn or that turns the text around, a mark laid
+    // over a letter and half a character are refused with their own code. Risk:
+    // two accounts nobody can tell apart in the audit log and the approvals,
+    // a name that reads like another way in, or an account no route reaches.
+    [Theory]
+    [InlineData("line/backup")]
+    [InlineData("50%")]
+    [InlineData("MES · API key a1b2")]
+    [InlineData("Mario\x200B")]
+    [InlineData("\x202EoiraM")]
+    [InlineData("Mario\x3164")]
+    [InlineData("Ma\x0336rio")]
+    [InlineData("Mario\xFE0F")]
+    [InlineData("Mario\xD800")]
+    [InlineData("Mario\x2028Rossi")]
+    public async Task ANameWithWhatIsNotSeenOrReadsAsASign_IsRefused(string name)
+    {
+        using UserStore users = await OwnedAsync();
+
+        AccountRefusedException person = await Assert.ThrowsAsync<AccountRefusedException>(() => users.AddAsync(name, "a long enough secret", Role.Observer, [], By, Ct));
+        AccountRefusedException service = await Assert.ThrowsAsync<AccountRefusedException>(() => users.AddServiceAsync(name, Role.Observer, [], By, Ct));
+
+        Assert.Equal("access.nameCharacters", person.Code);
+        Assert.Equal("access.nameCharacters", service.Code);
+        Assert.Equal([By.Name], users.All.Select(user => user.Name));
+    }
+
+    // Latin, Greek and Cyrillic letters do not go together in one name: tried
+    // with a Cyrillic a and a Greek capital omicron among Latin letters. Risk:
+    // a second Mario, drawn exactly as the first, whose approvals and changes
+    // are read as his.
+    [Theory]
+    [InlineData("M\x0430rio")]
+    [InlineData("MARI\x039F")]
+    public async Task ANameOfTwoAlphabetsThatLookAlike_IsRefused(string name)
+    {
+        using UserStore users = await OwnedAsync();
+
+        AccountRefusedException refused = await Assert.ThrowsAsync<AccountRefusedException>(() => users.AddAsync(name, "a long enough secret", Role.Observer, [], By, Ct));
+
+        Assert.Equal("access.nameAlphabets", refused.Code);
+    }
+
+    // Names in any one script are accepted, with their accents and vowel
+    // signs, and Japanese or Chinese ones beside Latin letters. Risk: people
+    // who cannot be called by their own name.
+    [Theory]
+    [InlineData("José Núñez-Pérez")]
+    [InlineData("D'Angelo_2 l.r@plant")]
+    [InlineData("Иван Петров")]
+    [InlineData("Γιώργος")]
+    [InlineData("田中 Taro")]
+    [InlineData("नीलेश")]
+    [InlineData("김민준")]
+    public async Task ANameInAnyLanguage_IsAccepted(string name)
+    {
+        using UserStore users = await OwnedAsync();
+
+        await users.AddAsync(name, "a long enough secret", Role.Observer, [], By, Ct);
+
+        Assert.Equal(name, users.SignIn(name, "a long enough secret")?.Name);
+    }
+
+    // One name typed on another keyboard is the same name: an accent apart
+    // from its letter, full width letters, a curved apostrophe, two spaces for
+    // one. It is kept in one form, taken only once, and opens the account.
+    // Risk: a person who cannot sign in from another computer, or two accounts
+    // that read the same.
+    [Theory]
+    [InlineData("José", "Jose\x0301")]
+    [InlineData("Taro", "Ｔａｒｏ")]
+    [InlineData("D'Angelo", "D\x2019Angelo")]
+    [InlineData("Mario Rossi", "Mario  Rossi")]
+    public async Task ANameTypedAnotherWay_IsTheSameName(string kept, string typed)
+    {
+        using UserStore users = await OwnedAsync();
+
+        UserAccount added = await users.AddAsync(typed, "a long enough secret", Role.Observer, [], By, Ct);
+        AccountRefusedException twice = await Assert.ThrowsAsync<AccountRefusedException>(() => users.AddAsync(kept, "a long enough secret", Role.Observer, [], By, Ct));
+
+        Assert.Equal(kept, added.Name);
+        Assert.Equal("users.nameTaken", twice.Code);
+        Assert.Equal(kept, users.SignIn(typed, "a long enough secret")?.Name);
+    }
+
     // Two accounts never share a name, whatever the case, and the refusal has
     // its own code. Otherwise sign-in and the audit log could not tell the
     // two people apart.
@@ -720,7 +807,7 @@ public sealed class UserStoreTest : IDisposable
         Assert.Null(users.SignIn("Mario", "short"));
     }
 
-    // A name of exactly UserStore.MaxNameLength characters is accepted and one
+    // A name of exactly AccountName.MaxLength characters is accepted and one
     // more is refused with access.nameRequired, and so is a name with a control
     // character among others, for a person and for a service. A name is written
     // to routes, logs and files on one line: the bound is the one the page
@@ -730,13 +817,13 @@ public sealed class UserStoreTest : IDisposable
     {
         using UserStore users = await OwnedAsync();
 
-        AccountRefusedException tooLong = await Assert.ThrowsAsync<AccountRefusedException>(() => users.AddAsync(new string('n', UserStore.MaxNameLength + 1), "a long enough secret", Role.Observer, [], By, Ct));
+        AccountRefusedException tooLong = await Assert.ThrowsAsync<AccountRefusedException>(() => users.AddAsync(new string('n', AccountName.MaxLength + 1), "a long enough secret", Role.Observer, [], By, Ct));
         AccountRefusedException control = await Assert.ThrowsAsync<AccountRefusedException>(() => users.AddServiceAsync("Ro\tbot", Role.Observer, [], By, Ct));
-        UserAccount longest = await users.AddAsync(new string('n', UserStore.MaxNameLength), "a long enough secret", Role.Observer, [], By, Ct);
+        UserAccount longest = await users.AddAsync(new string('n', AccountName.MaxLength), "a long enough secret", Role.Observer, [], By, Ct);
 
         Assert.Equal("access.nameRequired", tooLong.Code);
         Assert.Equal("access.nameRequired", control.Code);
-        Assert.Equal(UserStore.MaxNameLength, longest.Name.Length);
+        Assert.Equal(AccountName.MaxLength, longest.Name.Length);
         Assert.Equal([By.Name, longest.Name], users.All.Select(user => user.Name));
     }
 

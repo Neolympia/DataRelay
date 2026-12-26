@@ -140,6 +140,12 @@ not read; each such change is listed under **Changed** with what to do.
   an administrator could read the owners' accounts, or make a snapshot that made
   them one. The MCP tools `read_key_copy` and `export_key_copy` are gone, since
   no service account is an owner; `read_snapshot` still says when one is due.
+- A new account's name holds letters of any language, digits, spaces and
+  `. - _ ' @`, and one alphabet among those that look alike: a character that
+  is not seen, or a Cyrillic letter among Latin ones, let one person pass for
+  another in the audit log. An account whose name holds a `/` can now be
+  changed and removed from the page and the terminal, and the audit log's page
+  shows how somebody got in apart from their name.
 - Wrong passwords typed elsewhere for somebody's name no longer keep them out of
   a computer they signed in from in the last 30 days, nor of the commands on
   DataRelay's own computer. IPv6 addresses count by their network of 64 bits:

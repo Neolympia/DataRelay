@@ -93,7 +93,7 @@ test("a change made through MCP is shown as made via MCP", async ({ page }, test
   await page.getByRole("button", { name: text("audit.search"), exact: true }).click();
   const newest = entries(page).first();
   await expect(newest.getByRole("heading", { name: text("audit.action.KeyCreated") })).toBeVisible();
-  await expect(newest.getByText(`${service} · ${text("audit.via.mcp", { id })}`, { exact: false })).toBeVisible();
+  await expect(newest.getByText(text("audit.via.mcp", { id }), { exact: true })).toBeVisible();
 });
 
 // Rule: an entry whose text was changed after it was written is marked where
