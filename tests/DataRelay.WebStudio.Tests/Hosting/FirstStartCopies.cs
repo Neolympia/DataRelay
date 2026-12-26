@@ -22,9 +22,8 @@ internal static class FirstStartCopies
         return (await copy.Content.ReadAsByteArrayAsync(Ct), await snapshot.Content.ReadAsByteArrayAsync(Ct));
     }
 
-    public static object Body(byte[] copy, string? copyPassword, byte[] snapshot, string? snapshotPassword, string? code = null) => new
+    public static object Body(byte[] copy, string? copyPassword, byte[] snapshot, string? snapshotPassword) => new
     {
-        code,
         keyCopy = Convert.ToBase64String(copy),
         keyCopyPassword = copyPassword,
         snapshot = Convert.ToBase64String(snapshot),

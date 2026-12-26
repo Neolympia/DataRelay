@@ -119,13 +119,13 @@ export function unreachable(error: unknown): Refused {
 // Never throws. A server that does not answer at all - the service
 // restarting, the network down - comes back as a refusal like any other,
 // so whoever waits on it can say so and let the person try again.
-export async function send<T = unknown>(path: string, body?: unknown, method = "POST"): Promise<Outcome<T>> {
+export async function send<T = unknown>(path: string, body?: unknown, method = "POST", headers: Record<string, string> = {}): Promise<Outcome<T>> {
   let response: Response;
   let text: string;
   try {
     response = await studioFetch(path, {
       method,
-      headers: body === undefined ? {} : { "Content-Type": "application/json" },
+      headers: body === undefined ? headers : { ...headers, "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     text = await response.text();

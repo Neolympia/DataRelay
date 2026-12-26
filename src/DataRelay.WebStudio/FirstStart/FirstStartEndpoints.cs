@@ -17,21 +17,26 @@ public static class FirstStartEndpoints
 {
     public const long MaxBodyBytes = SnapshotEndpoints.MaxBodyBytes + KeyCopyEndpoints.MaxBodyBytes;
 
+    // Carries the one-time code, which is asked before the body is read:
+    // nobody is signed in, and whoever reaches the page could otherwise fill
+    // the memory with bodies of the largest size.
+    public const string CodeHeader = "X-DataRelay-Setup-Code";
+
     public static void Map(WebApplication app)
     {
         ArgumentNullException.ThrowIfNull(app);
 
         app.MapGroup("/api/first-start")
             .MapPost("/restore", RestoreAsync)
-            .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
+            .WithMetadata(
+                new RequestSizeLimitAttribute(MaxBodyBytes),
+                new RefusedBeforeTheBody(context => context.RequestServices.GetRequiredService<SetupGate>().WhyClosed(context, context.Request.Headers[CodeHeader])));
     }
 
     // A class, not a record: a record prints its fields, and this holds
     // passwords. The files are in base64.
     public sealed class RestoreRequest
     {
-        public string? Code { get; init; }
-
         public string? KeyCopy { get; init; }
 
         public string? KeyCopyPassword { get; init; }
@@ -44,14 +49,10 @@ public static class FirstStartEndpoints
     // Both files are read before anything changes, the snapshot under the
     // copy's key, so a pair that does not belong together, or a wrong
     // password, leaves the installation as it was. The gate is checked
-    // first, so the page is no way to try passwords on a copy.
+    // before the body is read, so the page is no way to try passwords on a
+    // copy.
     private static async Task<IResult> RestoreAsync(RestoreRequest body, HttpContext context, SetupGate gate, FirstStartRestore restore, AuditLog audit, StartAgain startAgain)
     {
-        if (gate.WhyClosed(context, body.Code) is { } closed)
-        {
-            return closed;
-        }
-
         // Held from here to the end, so neither another restore nor the
         // first account starts meanwhile; given back on every way out but a
         // restore put in place.

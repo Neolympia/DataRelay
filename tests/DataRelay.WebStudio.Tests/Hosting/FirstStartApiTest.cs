@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Sockets;
+using System.Text;
 using System.Text.Json;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
@@ -171,9 +173,55 @@ public sealed class FirstStartApiTest : IAsyncDisposable
         await AssertUntouchedAsync(target, madeHere);
 
         string code = target.Service<SetupGate>().Code!;
-        HttpResponseMessage done = await StudioHost.PostAsync(target.NewClient(), "/api/first-start/restore", FirstStartCopies.Body(copy, FirstStartCopies.CopyPassword, snapshot, null, code), forwardedFor: "192.168.1.50", forwardedProto: "https");
+        HttpClient withCode = target.NewClient();
+        withCode.DefaultRequestHeaders.Add(FirstStartEndpoints.CodeHeader, code);
+        HttpResponseMessage done = await StudioHost.PostAsync(withCode, "/api/first-start/restore", FirstStartCopies.Body(copy, FirstStartCopies.CopyPassword, snapshot, null), forwardedFor: "192.168.1.50", forwardedProto: "https");
         Assert.Equal(HttpStatusCode.OK, done.StatusCode);
         Assert.Equal(source.Seal.KeyId, target.Seal.KeyId);
+    }
+
+    // A restore that may not go on, for want of the code or because an
+    // account exists already, is refused before its body is read: tried with
+    // a body that never comes, whose request would otherwise wait for it.
+    // Nobody is signed in on this route, and whoever reaches the page could
+    // fill the memory with bodies of the largest size, 64 MB each.
+    [Fact]
+    public async Task ARestoreThatMayNotGoOn_IsRefusedBeforeItsBodyIsRead()
+    {
+        StudioHost target = await StartAsync(ThisMachine);
+
+        string noCode = await NeverSentAsync(target);
+        await target.AdminAsync();
+        string alreadyDone = await NeverSentAsync(target);
+
+        Assert.Equal("access.setupNeedsCode", noCode);
+        Assert.Equal("access.setupAlreadyDone", alreadyDone);
+    }
+
+    // The answer to a restore whose headers promise a body of the largest
+    // size and whose body never comes, as far as its code. Over a socket:
+    // HttpClient hands an answer over only once the whole body has gone.
+    private static async Task<string> NeverSentAsync(StudioHost target)
+    {
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        patience.CancelAfter(TimeSpan.FromSeconds(20));
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, new Uri(target.Urls.First(url => url.Contains("127.0.0.1", StringComparison.Ordinal))).Port, patience.Token);
+        await using NetworkStream stream = client.GetStream();
+        await stream.WriteAsync(Encoding.ASCII.GetBytes(
+            $"POST /api/first-start/restore HTTP/1.1\r\nHost: localhost\r\nX-DataRelay: 1\r\nX-Forwarded-For: 192.168.1.50\r\nX-Forwarded-Proto: https\r\nContent-Type: application/json\r\nContent-Length: {FirstStartEndpoints.MaxBodyBytes}\r\n\r\n"), patience.Token);
+
+        using var reader = new StreamReader(stream);
+        while (await reader.ReadLineAsync(patience.Token) is { } line)
+        {
+            if (line.StartsWith('{'))
+            {
+                using JsonDocument refusal = JsonDocument.Parse(line);
+                return refusal.RootElement.GetProperty("code").GetString()!;
+            }
+        }
+
+        return "no answer";
     }
 
     // While a restore waits for the next start, the page is told so and the

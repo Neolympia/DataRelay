@@ -59,13 +59,7 @@ export function RestoreSnapshot({ onBack, onRestored }: { onBack: () => void; on
       return;
     }
 
-    const outcome = await restoreInstallation({
-      code: code === "" ? undefined : code,
-      keyCopy: keyCopyContent,
-      keyCopyPassword,
-      snapshot: snapshotContent,
-      snapshotPassword,
-    });
+    const outcome = await restoreInstallation({ keyCopy: keyCopyContent, keyCopyPassword, snapshot: snapshotContent, snapshotPassword }, code);
     setBusy(false);
     if (outcome.ok) {
       onRestored();

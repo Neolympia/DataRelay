@@ -56,7 +56,7 @@ public sealed class RequestFuzzTest : AdminSessionTest
         ("POST /api/key-passwords/on", "/api/key-passwords/on", $$"""{"password":"{{Password}}"}"""),
         ("POST /api/key-passwords/off", "/api/key-passwords/off", $$"""{"password":"{{Password}}"}"""),
         ("POST /api/stations/{id}/delete", "/api/stations/line1/delete", Reason),
-        ("POST /api/first-start/restore", "/api/first-start/restore", """{"code":"123456","keyCopy":"AAECAw==","keyCopyPassword":"a copy's password","snapshot":"AAECAw==","snapshotPassword":"a snapshot's password"}"""),
+        ("POST /api/first-start/restore", "/api/first-start/restore", """{"keyCopy":"AAECAw==","keyCopyPassword":"a copy's password","snapshot":"AAECAw==","snapshotPassword":"a snapshot's password"}"""),
         ("POST /api/access/setup", "/api/access/setup", $$"""{"name":"Second","password":"{{Password}}","code":"123456","language":"en"}"""),
         ("POST /api/access/recover", "/api/access/recover", $$"""{"name":"{{StudioHost.AdminName}}","password":"{{Password}}"}"""),
         ("POST /api/access/sign-in", "/api/access/sign-in", $$"""{"name":"Person","password":"{{Password}}"}"""),

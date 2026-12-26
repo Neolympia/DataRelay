@@ -154,6 +154,7 @@ public static class StudioApp
         app.UseMiddleware<AuditGuard>();
         app.UseMiddleware<MalformedGuard>();
         app.UseMiddleware<StudioRequestsOnly>();
+        app.UseMiddleware<BeforeTheBody>();
         if (hsts)
         {
             app.UseHsts();
