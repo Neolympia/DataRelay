@@ -10,6 +10,9 @@ namespace DataRelay.WebStudio.AuditCopy;
 // complete would stop the copy.
 public sealed class SyslogConnection : IAsyncDisposable
 {
+    // Far more than a server says by mistake.
+    private const int MostHeard = 64 * 1024;
+
     private readonly TcpClient _client;
     private readonly SslStream _stream;
     private readonly TimeSpan _writing;
@@ -28,7 +31,8 @@ public sealed class SyslogConnection : IAsyncDisposable
     // Completes, and never fails, when the server closes the connection or it
     // breaks. A server sends nothing back on this protocol, so a read that
     // ends is the only news of a closed connection there is before writing
-    // into it.
+    // into it, and one that keeps sending is no syslog server: the
+    // connection counts as closed.
     public Task Closed { get; }
 
     public static async Task<SyslogConnection> OpenAsync(AuditCopyTarget target, AuditCopyTiming timing, TimeProvider clock, CancellationToken ct)
@@ -111,11 +115,16 @@ public sealed class SyslogConnection : IAsyncDisposable
 
     private async Task WatchAsync()
     {
+        // Off the thread that opens the connection, which reads that never
+        // have to wait would hold.
+        await Task.Yield();
         byte[] ignored = new byte[256];
         try
         {
-            while (await _stream.ReadAsync(ignored, _closing.Token) > 0)
+            int heard = 0;
+            while (heard < MostHeard && await _stream.ReadAsync(ignored, _closing.Token) is > 0 and int read)
             {
+                heard += read;
             }
         }
         catch (Exception)

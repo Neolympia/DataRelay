@@ -22,13 +22,17 @@ internal sealed class SyslogListener : IAsyncDisposable
     private readonly Task _accepting;
     private readonly bool _closesAtOnce;
     private readonly TimeSpan? _closesAfter;
+    private readonly bool _talks;
     private int _accepted;
 
     // closesAtOnce: finishes TLS, then closes, as a server refusing this
     // client or shutting down does. closesAfter: finishes TLS, then closes
     // after that long, as a server shutting down a moment after accepting does.
-    public SyslogListener(string certificateName = "localhost", int port = 0, bool closesAtOnce = false, TimeSpan? closesAfter = null)
+    // talks: finishes TLS, then sends without end and reads nothing, as no
+    // syslog server does.
+    public SyslogListener(string certificateName = "localhost", int port = 0, bool closesAtOnce = false, TimeSpan? closesAfter = null, bool talks = false)
     {
+        _talks = talks;
         _closesAtOnce = closesAtOnce;
         _closesAfter = closesAfter;
         _certificate = NewCertificate(certificateName);
@@ -141,6 +145,11 @@ internal sealed class SyslogListener : IAsyncDisposable
                 await Task.Delay(after, _stop.Token);
                 client.Dispose();
                 return;
+            }
+
+            while (_talks)
+            {
+                await stream.WriteAsync(new byte[1024], _stop.Token);
             }
 
             while (await ReadFrameAsync(stream) is { } message)

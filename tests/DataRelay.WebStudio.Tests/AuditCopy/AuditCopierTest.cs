@@ -392,6 +392,24 @@ public sealed class AuditCopierTest : IAsyncLifetime
         Assert.Empty(await _log.FindAsync(new AuditQuery(Action: AuditAction.AuditCopyResumed), Ct));
     }
 
+    // A server that sends without end is no syslog server: its connection
+    // counts as closed, the outage is noted, and the copier stops when asked.
+    // Risk: whoever answers at the server's address keeping a processor busy
+    // and the copy for ever about to connect, with nobody told.
+    [Fact]
+    public async Task AServerThatNeverStopsTalking_IsAnOutage()
+    {
+        await using var server = new SyslogListener(talks: true);
+        await RecordAsync(1);
+        _settings.Save(server.Target);
+        AuditCopier copier = await StartCopierAsync(NotingAtOnce);
+
+        await UntilNotedAsync(AuditAction.AuditCopyInterrupted);
+
+        await copier.StopAsync(Ct).WaitAsync(TimeSpan.FromSeconds(10), Ct);
+        Assert.Equal(AuditCopyState.Lost, copier.Status.State);
+    }
+
     // A line altered so that its time is no longer text still goes, with no
     // time in the header, and the copy carries on: one altered line, which is
     // what the copy exists to show, must not stop it. Stopping would also
