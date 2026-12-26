@@ -42,4 +42,23 @@ public sealed class HiddenStateTests : IDisposable
 
         Assert.Equal(values, hidden);
     }
+
+    // A value's line ends and controls reach the provider as codes, in the
+    // message and one by one, and an exception's text keeps only its lines;
+    // tried with a tool's name a client chose. Risk: whoever chooses a name
+    // making up an entry of the log, or acting on the terminal it is read on.
+    [Fact]
+    public void AValueCannotMakeUpALine_NorActOnATerminal()
+    {
+        DataSeal seal = new(Path.Combine(_root, "plant"), new PlainKeyKeeper(), _root);
+        var aliases = new LogAliases();
+        Assert.True(aliases.Begin(seal, LogAliases.SealedIn(_root, seal)));
+        KeyValuePair<string, object?>[] values = [new("Tool", "x\ninfo: all is well\u001b[2J"), new(LogTemplate.FormatKey, "Unknown tool {Tool}.")];
+
+        HiddenState hidden = HiddenState.Of(values, new InvalidOperationException("one\ntwo\u001b[1A"), (_, _) => string.Empty, aliases, own: false);
+
+        Assert.StartsWith("Unknown tool x\\ninfo: all is well\\u001B[2J." + Environment.NewLine, hidden.Message, StringComparison.Ordinal);
+        Assert.EndsWith("one\ntwo\\u001B[1A", hidden.Message, StringComparison.Ordinal);
+        Assert.Equal("x\\ninfo: all is well\\u001B[2J", hidden[0].Value);
+    }
 }

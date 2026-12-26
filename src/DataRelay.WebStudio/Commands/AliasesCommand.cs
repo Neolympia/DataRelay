@@ -86,6 +86,6 @@ public static class AliasesCommand
         var body = new AliasesEndpoints.TranslateRequest { Text = part.ToString() };
         part.Clear();
         using JsonDocument answer = JsonDocument.Parse(await client.PostAsync(Path, body, cancel));
-        await kit.Terminal.Out.WriteAsync(answer.RootElement.GetProperty("text").GetString(), cancel);
+        await kit.Terminal.Out.WriteAsync(kit.OnScreen(answer.RootElement.GetProperty("text").GetString()!), cancel);
     }
 }

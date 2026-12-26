@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using DataRelay.Engine.Configuration;
+using DataRelay.Engine.Logs;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.Stations;
 
@@ -98,10 +99,10 @@ public static class StationsCommand
                 throw new CommandException(ExitCode.Declined, side == "online" ? $"{station} does not run." : $"{station} has no saved file.");
             }
 
-            await kit.Terminal.Out.WriteLineAsync(text, cancel);
+            await kit.Terminal.Out.WriteLineAsync(kit.OnScreen(text), cancel);
             if (side == "offline")
             {
-                await kit.Terminal.Error.WriteAsync(Problems(json.RootElement), cancel);
+                await kit.Terminal.Error.WriteAsync(VisibleText.Lines(Problems(json.RootElement)), cancel);
             }
         });
         return command;
@@ -291,7 +292,7 @@ public static class StationsCommand
         }
         else
         {
-            await kit.Terminal.Out.WriteAsync($"{file}: saved as {id}.{Environment.NewLine}{Problems(saved.RootElement)}", CancellationToken.None);
+            await kit.Terminal.Out.WriteAsync($"{file}: saved as {id}.{Environment.NewLine}{VisibleText.Lines(Problems(saved.RootElement))}", CancellationToken.None);
         }
 
         if (left is not null)

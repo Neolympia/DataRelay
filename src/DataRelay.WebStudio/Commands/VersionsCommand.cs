@@ -64,11 +64,12 @@ public static class VersionsCommand
 
     // The text as it was applied, so it can be written to a file and imported
     // as the saved one.
-    private static RouteCommand Show(CommandKit kit) => One(kit, "show", "Write the text a station had in one of its versions.", OneRoute, version =>
-        version.GetProperty("text").GetString() + Environment.NewLine);
+    private static RouteCommand Show(CommandKit kit) => One(kit, "show", "Write the text a station had in one of its versions.", OneRoute, (parsed, answer) =>
+        kit.WriteTextAsync(parsed, answer, version => version.GetProperty("text").GetString() + Environment.NewLine));
 
-    private static RouteCommand Compare(CommandKit kit) => One(kit, "compare", "Show where a version differs from what runs and from the saved file.", CompareRoute, answer =>
-        Differences(answer, "online", "what runs", "The station does not run.") + Differences(answer, "offline", "the saved file", "The station has no saved file that opens."));
+    private static RouteCommand Compare(CommandKit kit) => One(kit, "compare", "Show where a version differs from what runs and from the saved file.", CompareRoute, (parsed, answer) =>
+        kit.WriteAsync(parsed, answer, sides =>
+            Differences(sides, "online", "what runs", "The station does not run.") + Differences(sides, "offline", "the saved file", "The station has no saved file that opens.")));
 
     private static string Differences(JsonElement answer, string side, string name, string none)
     {
@@ -95,7 +96,7 @@ public static class VersionsCommand
     }
 
     // A command that reads one version and writes its answer.
-    private static RouteCommand One(CommandKit kit, string name, string description, string route, Func<JsonElement, string> text)
+    private static RouteCommand One(CommandKit kit, string name, string description, string route, Func<ParseResult, string, Task> write)
     {
         var id = StationsCommand.IdArgument();
         var number = NumberArgument();
@@ -104,7 +105,7 @@ public static class VersionsCommand
         {
             await using StudioClient client = await kit.SignedInAsync(parsed, cancel);
             string path = StudioClient.PathOf(route, parsed.GetValue(id)!, parsed.GetValue(number).ToString(CultureInfo.InvariantCulture));
-            await kit.WriteAsync(parsed, await client.GetAsync(path, cancel), text);
+            await write(parsed, await client.GetAsync(path, cancel));
         });
         return command;
     }

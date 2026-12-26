@@ -1,7 +1,8 @@
-using System.Net;
 using System.Net.Sockets;
-using System.Security.Cryptography;
+using System.Net;
 using System.Security.Cryptography.X509Certificates;
+using System.Security.Cryptography;
+using System.Text.Json;
 using DataRelay.Engine.Logs;
 using StationFile = DataRelay.Testing.TestStation;
 using DataRelay.WebStudio.Access;
@@ -155,6 +156,26 @@ public sealed class AuditCommandsTest
         Assert.Contains("dbo.T", written[applied + 8], StringComparison.Ordinal);
         Assert.EndsWith("  StringLengthAnswered  Admin (session, 10.0.0.7)  line1", written[answered], StringComparison.Ordinal);
         Assert.Equal(["  found 80", $"  answers #{asked}"], written[(answered + 1)..(answered + 3)]);
+    }
+
+    // What somebody else wrote in an answer is one value on the line it is
+    // written on: a line's end or an escape in it is shown as its code, and
+    // with --json it stays as the route sent it. Tried with a reason. Risk: a
+    // reason, a name or a certificate making up a line of the log, or wiping
+    // one, on the screen of whoever reads it.
+    [Fact]
+    public async Task List_ShowsWhatWouldActOnTheTerminal()
+    {
+        await using StudioHost host = await AuditorAsync();
+        await host.Audit.RecordAsync(new AuditRecord(AuditAction.StationApplied, new AuditActor("Ann", AuditActor.Session, "10.0.0.7"), "line1", Reason: "ok\n#99 forged\u001b[1A\u202e"), Ct);
+
+        Run listed = await RunAsync(host, ["audit", "list", "--account", Auditor], Password);
+        Run json = await RunAsync(host, ["audit", "list", "--json", "--account", Auditor], Password);
+
+        Assert.Contains("  reason: ok\\n#99 forged\\u001B[1A\\u202E" + Environment.NewLine, listed.Out, StringComparison.Ordinal);
+        using JsonDocument sent = JsonDocument.Parse(json.Out);
+        Assert.Contains(sent.RootElement.GetProperty("entries").EnumerateArray(), found =>
+            found.GetProperty("entry").TryGetProperty("reason", out JsonElement reason) && reason.GetString() == "ok\n#99 forged\u001b[1A\u202e");
     }
 
     // The copy is set to a server with its certificate read from a file,

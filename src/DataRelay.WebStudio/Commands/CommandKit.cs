@@ -1,5 +1,6 @@
 using System.CommandLine;
 using System.Text.Json;
+using DataRelay.Engine.Logs;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Common;
 
@@ -82,7 +83,7 @@ public sealed class CommandKit(ChannelAddress address, Terminal terminal)
             }
             catch (CommandException failure)
             {
-                await Terminal.Error.WriteLineAsync(failure.Message, CancellationToken.None);
+                await Terminal.Error.WriteLineAsync(VisibleText.Lines(failure.Message), CancellationToken.None);
                 return failure.ExitCode;
             }
             catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -91,7 +92,7 @@ public sealed class CommandKit(ChannelAddress address, Terminal terminal)
             }
             catch (JsonException exception)
             {
-                await Terminal.Error.WriteLineAsync($"DataRelay's answer could not be read: {exception.Message}", CancellationToken.None);
+                await Terminal.Error.WriteLineAsync($"DataRelay's answer could not be read: {VisibleText.Of(exception.Message)}", CancellationToken.None);
                 return ExitCode.Fault;
             }
             catch (IOException exception)
@@ -170,7 +171,9 @@ public sealed class CommandKit(ChannelAddress address, Terminal terminal)
         return client;
     }
 
-    // The JSON as the route sent it, or the text a person reads.
+    // The JSON as the route sent it, or the text a person reads, made of
+    // values that cannot act on the terminal: a station's name, a PLC's
+    // certificate or a reason may be written by anybody.
     public async Task WriteAsync(ParseResult parsed, string answer, Func<JsonElement, string> text)
     {
         ArgumentNullException.ThrowIfNull(parsed);
@@ -181,8 +184,70 @@ public sealed class CommandKit(ChannelAddress address, Terminal terminal)
             return;
         }
 
-        using JsonDocument json = JsonDocument.Parse(answer);
+        using JsonDocument json = Visible(answer);
         await Terminal.Out.WriteAsync(text(json.RootElement));
+    }
+
+    // A text the answer carries whole, written so it can be saved as it is:
+    // on a screen, what would act there is made visible.
+    public async Task WriteTextAsync(ParseResult parsed, string answer, Func<JsonElement, string> text)
+    {
+        ArgumentNullException.ThrowIfNull(parsed);
+        ArgumentNullException.ThrowIfNull(text);
+        if (parsed.GetValue(Json))
+        {
+            await Terminal.Out.WriteLineAsync(answer);
+            return;
+        }
+
+        using JsonDocument json = JsonDocument.Parse(answer);
+        await Terminal.Out.WriteAsync(OnScreen(text(json.RootElement)));
+    }
+
+    public string OnScreen(string text) => Terminal.Screen ? VisibleText.Lines(text) : text;
+
+    private static JsonDocument Visible(string answer)
+    {
+        using JsonDocument json = JsonDocument.Parse(answer);
+        using var written = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(written))
+        {
+            WriteVisible(json.RootElement, writer);
+        }
+
+        return JsonDocument.Parse(written.ToArray());
+    }
+
+    private static void WriteVisible(JsonElement element, Utf8JsonWriter writer)
+    {
+        switch (element.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                foreach (JsonProperty property in element.EnumerateObject())
+                {
+                    writer.WritePropertyName(property.Name);
+                    WriteVisible(property.Value, writer);
+                }
+
+                writer.WriteEndObject();
+                break;
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (JsonElement item in element.EnumerateArray())
+                {
+                    WriteVisible(item, writer);
+                }
+
+                writer.WriteEndArray();
+                break;
+            case JsonValueKind.String:
+                writer.WriteStringValue(VisibleText.Of(element.GetString()!));
+                break;
+            default:
+                element.WriteTo(writer);
+                break;
+        }
     }
 
     // What a route that answers nothing did, as a person reads it; with
@@ -192,7 +257,7 @@ public sealed class CommandKit(ChannelAddress address, Terminal terminal)
         ArgumentNullException.ThrowIfNull(parsed);
         if (!parsed.GetValue(Json))
         {
-            await Terminal.Out.WriteLineAsync(text);
+            await Terminal.Out.WriteLineAsync(VisibleText.Lines(text));
         }
     }
 
@@ -219,7 +284,7 @@ public sealed class CommandKit(ChannelAddress address, Terminal terminal)
         using JsonDocument json = JsonDocument.Parse(answer);
         if (json.RootElement.TryGetProperty("notRecorded", out JsonElement why) && why.ValueKind == JsonValueKind.String)
         {
-            await Terminal.Error.WriteLineAsync($"The audit log could not record it ({why.GetString()}).");
+            await Terminal.Error.WriteLineAsync($"The audit log could not record it ({VisibleText.Of(why.GetString()!)}).");
         }
     }
 

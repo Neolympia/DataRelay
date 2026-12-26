@@ -5,7 +5,9 @@ namespace DataRelay.Engine.Logs;
 // A log entry, or a scope, with every value it carries hidden: the message,
 // the exception's text appended to it, and the values a provider may write
 // one by one (EventSource does), so none of them reaches any provider in the
-// clear.
+// clear. What is left of a value is made visible, since a name chosen by
+// somebody else may carry a line's end, to make an entry up, or act on the
+// terminal the log is read on.
 internal sealed class HiddenState : IReadOnlyList<KeyValuePair<string, object?>>
 {
     public static readonly Func<HiddenState, Exception?, string> Format = (state, _) => state.Message;
@@ -30,7 +32,7 @@ internal sealed class HiddenState : IReadOnlyList<KeyValuePair<string, object?>>
     public static HiddenState Of<TState>(TState state, Exception? exception, Func<TState, Exception?, string> formatter, LogAliases aliases, bool own)
     {
         HiddenState entry = From(state as IReadOnlyList<KeyValuePair<string, object?>>, () => formatter(state, null), aliases, own);
-        return exception is null ? entry : new HiddenState(entry.Message + Environment.NewLine + aliases.Hide(exception.ToString()), entry._values);
+        return exception is null ? entry : new HiddenState(entry.Message + Environment.NewLine + VisibleText.Lines(aliases.Hide(exception.ToString())), entry._values);
     }
 
     public static HiddenState OfScope(object state, LogAliases aliases, bool own)
@@ -81,12 +83,12 @@ internal sealed class HiddenState : IReadOnlyList<KeyValuePair<string, object?>>
         (values.FirstOrDefault(pair => pair.Key == LogTemplate.FormatKey).Value is string template
             ? LogTemplate.Render(template, values, (name, value, format) => TextOf(name, value, format, aliases, own))
             : null)
-        ?? aliases.Hide(formatted());
+        ?? VisibleText.Lines(aliases.Hide(formatted()));
 
     private static string TextOf(string name, object? value, string? format, LogAliases aliases, bool own)
     {
         string text = LogTemplate.Plain(value, format);
-        return NamesThePlant(name, value, own) ? aliases.HideField(text) : aliases.Hide(text);
+        return VisibleText.Of(NamesThePlant(name, value, own) ? aliases.HideField(text) : aliases.Hide(text));
     }
 
     // Only DataRelay's own categories name their fields as the aliases read
