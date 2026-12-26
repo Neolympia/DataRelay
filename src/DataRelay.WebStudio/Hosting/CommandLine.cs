@@ -147,6 +147,10 @@ public sealed record CommandLine(string ConfigurationPath, bool Web)
     // trust, and named by no protocol, so that a second one needs nothing here.
     public static string ProtocolsDirectory() => Path.Combine(DataDirectory(), "protocols");
 
+    // Asked for without checking that the folder is there: on Linux, where a
+    // profile may not have it yet, the check would answer nothing, and the
+    // data, and the channel to a DataRelay at work, would be looked for in
+    // whatever folder the command is run from.
     private static string DefaultDataRoot() =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DataRelay");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify), "DataRelay");
 }
