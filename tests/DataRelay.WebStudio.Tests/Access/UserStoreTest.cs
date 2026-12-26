@@ -275,6 +275,26 @@ public sealed class UserStoreTest : IDisposable
         Assert.Equal("users.nameTaken", refused.Code);
     }
 
+    // A preference set to what it already is writes nothing: any account may
+    // ask, as often as it likes, and every change of an account waits for the
+    // same turn. Risk: an account that may only look keeping an administrator
+    // from closing it.
+    [Fact]
+    public async Task APreferenceSetToWhatItIs_WritesNothing()
+    {
+        using UserStore users = await OwnedAsync();
+        await users.AddAsync("Mario", "a long enough secret", Role.Observer, [], By, Ct);
+        await users.SetLanguageAsync("Mario", "de", Ct);
+        byte[] before = await System.IO.File.ReadAllBytesAsync(File, Ct);
+
+        await users.SetLanguageAsync("Mario", "de", Ct);
+        byte[] same = await System.IO.File.ReadAllBytesAsync(File, Ct);
+        await users.SetLanguageAsync("Mario", "it", Ct);
+
+        Assert.Equal(before, same);
+        Assert.NotEqual(before, await System.IO.File.ReadAllBytesAsync(File, Ct));
+    }
+
     // The role, the grants and the password decide access, so changing them
     // ends the sessions the account had; the language and the choice of a
     // still page do not.

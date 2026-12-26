@@ -458,7 +458,12 @@ public sealed class UserStore : IDisposable
 
             if (describe is null)
             {
-                await SaveAsync(after, ct);
+                // A preference set to what it already is writes nothing: any
+                // account may ask, and every change waits for this turn.
+                if (!after.SequenceEqual(before))
+                {
+                    await SaveAsync(after, ct);
+                }
             }
             else
             {
