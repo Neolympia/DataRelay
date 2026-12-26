@@ -302,7 +302,8 @@ public sealed partial class OpcUaClient : IDisposable
     {
         try
         {
-            await session.CloseAsync(CancellationToken.None);
+            using var bounded = new CancellationTokenSource(OpcUaPlcSession.CloseWait);
+            await session.CloseAsync((int)OpcUaPlcSession.CloseWait.TotalMilliseconds, closeChannel: true, bounded.Token);
         }
         catch (Exception ex)
         {

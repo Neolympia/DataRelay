@@ -44,7 +44,7 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
     // longer than this: the library would wait minutes, all of them before
     // the station could connect again, and the server ends the session on
     // its own once its timeout runs out.
-    private static readonly TimeSpan CloseWait = TimeSpan.FromSeconds(5);
+    internal static readonly TimeSpan CloseWait = TimeSpan.FromSeconds(5);
 
     private readonly TaskCompletionSource<string> _lost = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly ConcurrentDictionary<string, NodeId> _resolved = new(StringComparer.Ordinal);
@@ -639,9 +639,17 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
                 return;
             }
 
+            using var bounded = new CancellationTokenSource(CloseWait);
             try
             {
-                await owner._subscription.ApplyChangesAsync(CancellationToken.None);
+                await owner._subscription.ApplyChangesAsync(bounded.Token);
+            }
+            catch (Exception ex) when (bounded.IsCancellationRequested && ex is (OperationCanceledException or ServiceResultException))
+            {
+                // A server that keeps the session alive and does not answer
+                // this would hold every change to the stations: the session
+                // is over, and the items end with it.
+                owner._lost.TrySetResult(Lost);
             }
             catch (ServiceResultException)
             {
