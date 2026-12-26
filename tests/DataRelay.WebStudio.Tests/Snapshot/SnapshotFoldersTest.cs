@@ -35,6 +35,7 @@ public sealed class SnapshotFoldersTest : IDisposable
     [
         "closed-sessions.sealed",
         "sign-in-locks.sealed",
+        "sign-in-places.sealed",
         "start-over-code.txt",
         "audit/2026-11.log",
         "versions/line1.3.sealed",

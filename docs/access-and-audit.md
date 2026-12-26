@@ -106,10 +106,18 @@ computer, still sign in. Two higher limits catch whoever tries many names, or
 uses many computers: ten wrong passwords from one address, for any names, lock
 the address, and ten for one name, from any addresses, lock the name.
 
+The lock of the name does not hold where that account signed in from in the
+last 30 days, nor in the commands run on DataRelay's own computer: whoever
+keeps typing wrong passwords for an administrator does not keep them out of the
+computers they use. The other two locks hold there too. IPv6 addresses count by
+their network (`/64`), since one computer can take any of its addresses: on an
+IPv6 network ten wrong passwords lock the whole of it.
+
 The first lock lasts a minute, and each further wrong password brings a longer
 one: 2, 4, 8, then always 15 minutes. One wrong password is forgotten for every
 15 minutes without a lock. Signing in clears the wrong passwords counted for
-that name and for that name at that address, never those of the address. Fast
+that name at that address, and from a place the account had not used lately
+those of the name too, never those of the address. Fast
 or slow, whoever keeps guessing gets about four tries an hour from one address,
 and about four an hour for one name.
 

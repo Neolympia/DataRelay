@@ -204,6 +204,104 @@ public sealed class SignInThrottleTest : IDisposable
         Assert.Null(_throttle.LockedFor(Colleague.ToString(), "luigi"));
     }
 
+    // The name's own limit does not hold its owner where they signed in from in
+    // the last thirty days, also after a restart, nor over the local channel;
+    // from anywhere else it does, and so it does again there once the thirty
+    // days are past. The limits of the address, and of the name at that
+    // address, still hold there. Risk: whoever reaches the page keeping an
+    // administrator out of it, a wrong password every quarter of an hour; or a
+    // known address where a password can be guessed at without end.
+    [Fact]
+    public void WhereTheNameSignedInLately_ItsOwnLimitDoesNotHold()
+    {
+        _throttle.Succeeded(Colleague.ToString(), "Mario");
+        ShutEverywhere("mario");
+        _clock.Advance(TimeSpan.FromSeconds(1));
+
+        var restarted = new SignInThrottle(_clock, Folder);
+        foreach (SignInThrottle each in new[] { _throttle, restarted })
+        {
+            Assert.Null(each.LockedFor(Colleague.ToString(), "mario"));
+            Assert.Null(each.LockedFor(@"local channel, PLANT\admin", "mario"));
+            Assert.NotNull(each.LockedFor("10.0.0.8", "mario"));
+        }
+
+        Fail(Colleague, "mario", SignInThrottle.AllowedForNameFromAddress);
+        Assert.NotNull(_throttle.LockedFor(Colleague.ToString(), "mario"));
+
+        _clock.Advance(TimeSpan.FromDays(30));
+        ShutEverywhere("mario");
+        Assert.NotNull(_throttle.LockedFor(Colleague.ToString(), "mario"));
+    }
+
+    // Getting in from a known place leaves the name's own count as it is.
+    // Risk: an owner who signs in every morning giving a guesser elsewhere ten
+    // tries more each time.
+    [Fact]
+    public void ASignInFromAKnownPlace_FreesNoGuesserElsewhere()
+    {
+        _throttle.Succeeded(Colleague.ToString(), "mario");
+        ShutEverywhere("mario");
+
+        _throttle.Succeeded(Colleague.ToString(), "mario");
+        _throttle.Succeeded(@"local channel, PLANT\admin", "mario");
+
+        Assert.NotNull(_throttle.LockedFor("10.0.0.8", "mario"));
+    }
+
+    // A place becoming known while a password is checked, or known already,
+    // leaves no check counted as still going on: many sign-ins later the name
+    // can still be tried from elsewhere. Risk: a name whose turns run out for good, until
+    // DataRelay restarts.
+    [Fact]
+    public async Task ASignInFromANewPlace_GivesItsTurnBack()
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        for (int turn = 0; turn < 2 * SignInThrottle.AllowedForName; turn++)
+        {
+            string place = $"10.1.0.{turn / 2}";
+            Assert.Null(await _throttle.EnterAsync(place, "mario", ct).WaitAsync(TimeSpan.FromSeconds(10), ct));
+            _throttle.Succeeded(place, "mario");
+            _throttle.Leave(place, "mario");
+        }
+
+        Assert.Null(await _throttle.EnterAsync(Guesser.ToString(), "mario", ct).WaitAsync(TimeSpan.FromSeconds(10), ct));
+    }
+
+    // At most 64 places are kept for a name, the one unused for longest going
+    // first. Risk: an account that signs in from ever new addresses filling
+    // the memory and the disk.
+    [Fact]
+    public void TheOldestPlace_GivesWayToANewOne()
+    {
+        for (int machine = 0; machine <= 64; machine++)
+        {
+            _throttle.Succeeded($"10.1.0.{machine}", "mario");
+            _clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        ShutEverywhere("mario");
+
+        Assert.NotNull(_throttle.LockedFor("10.1.0.0", "mario"));
+        Assert.Null(_throttle.LockedFor("10.1.0.1", "mario"));
+    }
+
+    // An IPv6 address counts by its network of 64 bits, but a link-local one,
+    // whose network is the same on every cable, by itself. Risk: a computer
+    // that takes a new address of its network at each try never locked, or one
+    // on the cable locking out all the others.
+    [Theory]
+    [InlineData("2001:db8:1:2::1", "2001:db8:1:2:ffff::9", true)]
+    [InlineData("2001:db8:1:2::1", "2001:db8:1:3::1", false)]
+    [InlineData("fe80::1%4", "fe80::2%4", false)]
+    public void AnIPv6Address_CountsByItsNetwork(string guesser, string other, bool shut)
+    {
+        FailForManyNames(guesser, SignInThrottle.AllowedFromAddress);
+
+        Assert.NotNull(_throttle.LockedFor(guesser, "luigi"));
+        Assert.Equal(shut, _throttle.LockedFor(other, "luigi") is not null);
+    }
+
     // One wrong password is forgotten every quarter of an hour, to the instant:
     // one fewer than the limit, the quarter passed and one more leave the name
     // open, while a moment less shuts it. Otherwise slow, occasional mistakes
@@ -455,6 +553,16 @@ public sealed class SignInThrottleTest : IDisposable
         for (int attempt = 0; attempt < times; attempt++)
         {
             _throttle.Failed(address.ToString(), name);
+        }
+    }
+
+    // As many wrong passwords for a name as shut it everywhere, each from an
+    // address of its own.
+    private void ShutEverywhere(string name)
+    {
+        for (int machine = 1; machine <= SignInThrottle.AllowedForName; machine++)
+        {
+            _throttle.Failed($"10.2.0.{machine}", name);
         }
     }
 

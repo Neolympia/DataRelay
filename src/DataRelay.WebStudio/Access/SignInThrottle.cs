@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Common;
@@ -13,6 +14,13 @@ namespace DataRelay.WebStudio.Access;
 // shut the address, and many for one name, from any addresses, shut the name,
 // against guessing spread over names or over machines.
 //
+// The name's own count can be kept full on purpose by whoever reaches the
+// page, so it does not hold its owner where they are known: at an address
+// they signed in from lately (SignInPlaces), and over the local channel,
+// which only the computer's administrators open. There the two other counts
+// hold, and neither a wrong password nor a sign-in touches the name's: the
+// owner getting in must not give a guesser elsewhere ten tries more.
+//
 // How long a door stays shut grows with each further wrong password
 // (WrongPasswordWait), and one is forgotten for every longest wait that passes
 // with the door open. The two times are the same on purpose: whether a guesser
@@ -21,8 +29,8 @@ namespace DataRelay.WebStudio.Access;
 //
 // While shut, no password is even checked, and names that do not exist are
 // counted like real ones, so the lock gives nothing away. A success clears
-// the counts of its name - never its address's, or a guesser with an account
-// of their own could sign in to wipe the slate and carry on.
+// the counts of its name it was held to - never its address's, or a guesser
+// with an account of their own could sign in to wipe the slate and carry on.
 //
 // The counts are kept on disk, so restarting the service - or making it
 // crash - does not open the door again.
@@ -50,6 +58,7 @@ public sealed class SignInThrottle
     private readonly TimeProvider _clock;
     private readonly SealedFolder _folder;
     private readonly Dictionary<string, Count> _counts;
+    private readonly SignInPlaces _places;
 
     // How many passwords are being checked, on each count, and what completes
     // when one of them ends. Both under the lock on _counts.
@@ -64,6 +73,7 @@ public sealed class SignInThrottle
         _clock = clock;
         _folder = folder;
         _counts = Load(folder);
+        _places = new SignInPlaces(clock, folder);
     }
 
     // Waits for the turn to check a password, which Leave gives back once
@@ -84,10 +94,11 @@ public sealed class SignInThrottle
                 }
 
                 DateTimeOffset now = _clock.GetUtcNow();
-                (string Key, int Allowed)[] doors = Doors(address, name);
-                if (doors.All(door => HasRoom(door.Key, door.Allowed, now)))
+                if (HeldTo(address, name).All(door => HasRoom(door.Key, door.Allowed, now)))
                 {
-                    foreach ((string key, _) in doors)
+                    // On every count, those it is not held to included: the
+                    // place may become a known one before Leave.
+                    foreach ((string key, _) in Doors(address, name))
                     {
                         _checking[key] = _checking.GetValueOrDefault(key) + 1;
                     }
@@ -140,7 +151,7 @@ public sealed class SignInThrottle
         DateTimeOffset now = _clock.GetUtcNow();
         lock (_counts)
         {
-            DateTimeOffset until = Doors(address, name).Max(door => (_counts.GetValueOrDefault(door.Key) ?? Count.None).LockedUntil);
+            DateTimeOffset until = HeldTo(address, name).Max(door => (_counts.GetValueOrDefault(door.Key) ?? Count.None).LockedUntil);
             return until > now ? until - now : null;
         }
     }
@@ -152,7 +163,7 @@ public sealed class SignInThrottle
         DateTimeOffset now = _clock.GetUtcNow();
         lock (_counts)
         {
-            foreach ((string key, int allowed) in Doors(address, name))
+            foreach ((string key, int allowed) in HeldTo(address, name))
             {
                 if (!_counts.TryGetValue(key, out Count? count))
                 {
@@ -170,7 +181,14 @@ public sealed class SignInThrottle
     public void Succeeded(string? address, string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        Clear(NameKey(name), NameFromAddressKey(address, name));
+        lock (_counts)
+        {
+            Clear([.. HeldTo(address, name).Select(door => door.Key).Where(key => key != AddressKey(address))]);
+            if (address is not null && !ChannelConnection.IsOrigin(address))
+            {
+                _places.Remember(name.Trim(), Origin(address));
+            }
+        }
     }
 
     // Every count of a name and of an origin that name alone comes from.
@@ -251,9 +269,18 @@ public sealed class SignInThrottle
     private static (string Key, int Allowed)[] Doors(string? address, string name) =>
     [
         (NameFromAddressKey(address, name), AllowedForNameFromAddress),
-        ($"address:{Origin(address)}", AllowedFromAddress),
+        (AddressKey(address), AllowedFromAddress),
         (NameKey(name), AllowedForName)
     ];
+
+    // Those of them that hold whoever this is. Called under the lock.
+    private IEnumerable<(string Key, int Allowed)> HeldTo(string? address, string name)
+    {
+        bool known = ChannelConnection.IsOrigin(address) || _places.Knows(name.Trim(), Origin(address));
+        return Doors(address, name).Where(door => !known || door.Key != NameKey(name));
+    }
+
+    private static string AddressKey(string? address) => $"address:{Origin(address)}";
 
     private static string NameKey(string name) => $"name:{name.Trim()}";
 
@@ -263,11 +290,20 @@ public sealed class SignInThrottle
     // IPv4 seen through IPv6 being the same machine, or the local channel
     // with its account, so one user of the machine cannot lock out another;
     // over loopback PasswordCheck puts the name in the origin for the same
-    // reason.
+    // reason. An IPv6 address counts by its network of 64 bits, since one
+    // computer may take any address of it, and a new one at each try; a
+    // link-local one alone counts whole, every cable having the same network.
     // An origin the service cannot tell is counted as one: better too strict
     // with the unknown than not strict at all.
-    private static string Origin(string? address) =>
-        IPAddress.TryParse(address, out IPAddress? ip) && ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4().ToString() : address ?? "unknown";
+    private static string Origin(string? address)
+    {
+        if (!IPAddress.TryParse(address, out IPAddress? ip) || ip.AddressFamily != AddressFamily.InterNetworkV6 || ip.IsIPv6LinkLocal)
+        {
+            return address ?? "unknown";
+        }
+
+        return ip.IsIPv4MappedToIPv6 ? ip.MapToIPv4().ToString() : $"{new IPAddress([.. ip.GetAddressBytes().Take(8), .. new byte[8]])}/64";
+    }
 
     // The wrong passwords counted, kept as the one moment they will all be
     // forgotten. Each further one puts it off by the time one takes to be

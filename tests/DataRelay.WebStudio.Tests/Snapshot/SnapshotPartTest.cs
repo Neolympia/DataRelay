@@ -14,7 +14,7 @@ public sealed class SnapshotPartTest
     // certificates the OPC UA stack rejected or set aside; the local
     // channel's socket.
     private static readonly Regex LeftOut = new(
-        @"^(secrets/data\.key|closed-sessions\.sealed|sign-in-locks\.sealed|start-over-code\.txt|audit-copy/progress\.sealed|(audit|keys|snapshot|key-copy|set-aside|channel|protocols/opcUa/rejected|protocols/opcUa/set-aside)/.+)$",
+        @"^(secrets/data\.key|closed-sessions\.sealed|sign-in-(locks|places)\.sealed|start-over-code\.txt|audit-copy/progress\.sealed|(audit|keys|snapshot|key-copy|set-aside|channel|protocols/opcUa/rejected|protocols/opcUa/set-aside)/.+)$",
         RegexOptions.None,
         TimeSpan.FromSeconds(1));
 

@@ -297,6 +297,13 @@ does not have. The commands of section 4 run
 the same way, with `podman exec` or `podman run --rm` on the same volume in
 place of the `docker compose` forms.
 
+Rootless Podman may also hide where a request comes from, and show DataRelay
+one address for every computer of the network: ten wrong passwords from any of
+them then lock the page for all, for up to 15 minutes at a time, and the audit
+trail names that one address. Look at the address of your own sign-in on the
+**Audit log** page: if it is not your computer's, put a reverse proxy in front
+([sign-in locks and proxies](access-and-audit.md#sign-in-locks-and-proxies)).
+
 Tried on 23 November 2026 with Podman 5.7, rootless, with Docker Compose
 pointed at Podman's socket (`systemctl --user start podman.socket`, then
 `DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock`), and with
