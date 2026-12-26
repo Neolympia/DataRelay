@@ -33,8 +33,29 @@ public sealed class OnlineFolder(string directory, DataSeal seal)
             }
         }
 
+        DeleteOtherSpellings(id);
         _files.Write(id, Encoding.UTF8.GetBytes(json));
     }
 
-    public void Delete(string id) => _files.Delete(id);
+    public void Delete(string id)
+    {
+        DeleteOtherSpellings(id);
+        _files.Delete(id);
+    }
+
+    // An id is one whatever its case, and on Linux a file is not: another
+    // spelling left behind would run at the next start beside this one, or
+    // after the station was taken offline. On Windows they are one file.
+    private void DeleteOtherSpellings(string id)
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        foreach (string other in _files.Names().Where(other => other.Equals(id, StringComparison.OrdinalIgnoreCase) && !other.Equals(id, StringComparison.Ordinal)))
+        {
+            _files.Delete(other);
+        }
+    }
 }
