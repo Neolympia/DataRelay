@@ -159,7 +159,17 @@ audit log included: see
 as safely as the machine, since the audit log in it records who did what.
 
 `DATARELAY_CONFIG` and `DATARELAY_DATA` move the stations and the rest of the
-data elsewhere, each to a folder the service's account can write to. Without
+data elsewhere, each to a folder the service's account can write to. A folder
+made on a data drive can usually be changed by every account of the computer:
+close it before the first start, so that only administrators, the system and
+the service open it.
+
+```powershell
+New-Item -ItemType Directory D:\DataRelay | Out-Null
+icacls D:\DataRelay /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "NT SERVICE\DataRelay:(OI)(CI)M"
+```
+
+Without
 `DATARELAY_CONFIG`, `stations\` stays inside the data folder, wherever
 `DATARELAY_DATA` puts it. The OPC UA certificates (`protocols\opcUa\`) are
 always inside the data folder.
@@ -479,8 +489,14 @@ keep trusting DataRelay and no new certificate is made.
 
    ```powershell
    Stop-Service DataRelay
+   New-Item -ItemType Directory "D:\DataRelay-folder" | Out-Null
+   icacls "D:\DataRelay-folder" /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F"
    robocopy "C:\Windows\ServiceProfiles\DataRelay\AppData\Local\DataRelay" "D:\DataRelay-folder" /E
    ```
+
+   `icacls` leaves the copy to administrators and the system: anybody else who
+   could change it would choose which PLCs the new computer trusts. Close the
+   folder the same way on the new computer, and delete both copies at the end.
 
 3. Bring the copied folder and the key copy to the new computer. Install
    DataRelay there as in sections 1 to 4, with the same `DATARELAY_*` values as

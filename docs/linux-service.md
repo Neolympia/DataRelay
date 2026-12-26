@@ -202,7 +202,7 @@ write: each is saved as the page saves a station, under its file's name, and
 deleted once kept.
 
 ```bash
-sudo install -d -o datarelay -g datarelay -m 700 /var/lib/datarelay/incoming
+sudo -u datarelay mkdir -m 700 /var/lib/datarelay/incoming
 sudo systemd-run --pty --wait --quiet --uid=datarelay \
   --setenv=DATARELAY_DATA=/var/lib/datarelay \
   /opt/datarelay/DataRelay stations import /var/lib/datarelay/incoming

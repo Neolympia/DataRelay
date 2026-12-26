@@ -1,9 +1,9 @@
 # DataRelay in a container, as an example to adapt. The key that protects
 # DataRelay's own data key is a secret: 32 random bytes made once when
 # installing, for example with
-#   head -c 32 /dev/urandom > datarelay-key-protector
-# and kept apart from the data volume: neither opens anything without the
-# other.
+#   (umask 077 && head -c 32 /dev/urandom > datarelay-key-protector)
+# readable by nobody else and kept apart from the data volume: neither opens
+# anything without the other. docs/container.md says whose file it has to be.
 services:
   datarelay:
     build: .
