@@ -77,6 +77,11 @@ public static partial class StartupReport
             return;
         }
 
+        if (gate.AccountsMissing)
+        {
+            Log.AccountsMissing(logger);
+        }
+
         if (url is null)
         {
             Log.SetupOnChannel(logger, channel.Description);
@@ -312,6 +317,9 @@ public static partial class StartupReport
 
         [LoggerMessage(6002, LogLevel.Warning, "No account exists yet. Open {Url} on this machine to create the first one; from another computer, use the one-time code {Code}.")]
         public static partial void SetupNeeded(ILogger logger, string url, string code);
+
+        [LoggerMessage(6030, LogLevel.Error, "There are stations but no accounts, so this is no new installation: the accounts' file was taken away, or the data folder came back without it. Find out how before going on; to have the accounts back, stop DataRelay and bring that file back, or restore a snapshot. Making the first account on the page now needs the one-time code on this machine too; DataRelay setup, from a terminal opened as administrator, does not ask for it.")]
+        public static partial void AccountsMissing(ILogger logger);
 
         [LoggerMessage(6025, LogLevel.Information, "On this computer, DataRelay also answers on its local channel, {Channel}, open to the account it runs as and to the system's administrators.")]
         public static partial void Channel(ILogger logger, string channel);

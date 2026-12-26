@@ -19,7 +19,7 @@ const ja: Messages = {
   "access.repeatPassword": "パスワードをもう一度入力",
   "access.passwordsDiffer": "2 つのパスワードが一致しません。",
   "access.code": "ワンタイムコード",
-  "access.codeHint": "別のコンピューターからは、DataRelay が起動時にログへ出力したコードが必要です。",
+  "access.codeHint": "DataRelay が起動時にログへ出力したコードです。",
   "access.createAccount": "アカウントを作成",
   "access.signIn": "サインイン",
   "access.signOut": "サインアウト",
@@ -75,6 +75,8 @@ const ja: Messages = {
   "firstStart.notRestored": "復元を完了できませんでした（{reason}）。再試行すると、残りを別のフォルダーに退避します（鍵は最後）。",
   "firstStart.restarting": "復元の準備ができました。DataRelay は読み込みのため再起動しています。",
   "access.setupNeedsCode": "別のコンピューターから最初のアカウントを作成するには、DataRelay のログに出力されたワンタイムコードを入力してください。",
+  "access.setupAccountsMissing":
+    "この DataRelay にはステーションがありますが、アカウントがありません。削除されたか、データフォルダーがアカウントなしで戻されています。最初のアカウントを作成するには、DataRelay のログに出力されたワンタイムコードを入力してください。",
   "access.recoverFromTerminal": "オーナーのパスワードを回復できるのは、DataRelay が動作しているコンピューターのターミナルからだけです。",
   "access.notEncrypted": "別のコンピューターからは、DataRelay は HTTPS でのみ応答します。https:// アドレスで開いてください。",
   "access.nameRequired": "ユーザー名を入力してください。",

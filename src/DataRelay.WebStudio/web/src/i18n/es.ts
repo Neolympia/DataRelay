@@ -19,7 +19,7 @@ const es: Messages = {
   "access.repeatPassword": "Repita la contraseña",
   "access.passwordsDiffer": "Las dos contraseñas no coinciden.",
   "access.code": "Código de un solo uso",
-  "access.codeHint": "Necesario desde otro equipo: el código que DataRelay escribe en su registro al arrancar.",
+  "access.codeHint": "El código que DataRelay escribe en su registro al arrancar.",
   "access.createAccount": "Crear cuenta",
   "access.signIn": "Iniciar sesión",
   "access.signOut": "Cerrar sesión",
@@ -76,6 +76,8 @@ const es: Messages = {
   "firstStart.notRestored": "No se pudo completar la restauración ({reason}). Al reintentar, lo que queda se mueve a una carpeta aparte, la clave al final.",
   "firstStart.restarting": "Hay una restauración aplicada; DataRelay se está reiniciando para cargarla.",
   "access.setupNeedsCode": "Para crear la primera cuenta desde otro equipo, introduzca el código de un solo uso del registro de DataRelay.",
+  "access.setupAccountsMissing":
+    "Este DataRelay tiene estaciones pero ninguna cuenta: se eliminaron, o la carpeta de datos volvió sin ellas. Para crear la primera cuenta, introduzca el código de un solo uso del registro de DataRelay.",
   "access.recoverFromTerminal": "La contraseña de un propietario solo se recupera desde un terminal del equipo donde se ejecuta DataRelay.",
   "access.notEncrypted": "Desde otro equipo, DataRelay solo responde por HTTPS. Ábralo en su dirección https://.",
   "access.nameRequired": "Introduzca un nombre.",

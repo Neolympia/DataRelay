@@ -1,6 +1,7 @@
 using System.Net;
 using System.Runtime.Versioning;
 using System.Security.Authentication;
+using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Hosting;
 using DataRelay.Engine.Logs;
 using DataRelay.Engine.Observability;
@@ -92,7 +93,9 @@ public static class StudioApp
         builder.Services.ConfigureHttpJsonOptions(options => StateJson.Configure(options.SerializerOptions));
         builder.Services.AddLive(services => principal =>
             AccessSetup.StillValid(principal, users, services.GetRequiredService<ClosedSessions>())?.Capabilities.Contains(Capability.ViewState) == true);
-        builder.Services.AddAccess(users, dataDirectory, startup.Seal);
+        bool stationsKept = StationFile.SealedIn(startup.ConfigurationPath, startup.Seal).Names().Count > 0
+            || StationFile.OnlineSealedIn(startup.ConfigurationPath, startup.Seal).Names().Count > 0;
+        builder.Services.AddAccess(users, dataDirectory, startup.Seal, stationsKept);
         builder.Services.AddMcp();
 
         // Telling browsers to come back only over HTTPS is right with a

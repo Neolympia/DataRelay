@@ -10,7 +10,13 @@ namespace DataRelay.WebStudio.Access;
 // restoring each take the gate for as long as they run, so neither starts
 // while the other is under way; a restore put in place keeps it shut until
 // the next start.
-public sealed class SetupGate(UserStore users)
+//
+// Stations with no account are no fresh installation: the accounts' file was
+// taken away, or a copy of the data folder came back without it. Whoever did
+// that may be anybody who sits at this computer, so the page here asks for
+// the code too (AccountsMissing). The local channel does not: whoever opens
+// it reads the log as well.
+public sealed class SetupGate(UserStore users, bool stationsKept = false)
 {
     private const string Restarting = "A restore is in place; DataRelay starts again to put it to use.";
 
@@ -29,13 +35,16 @@ public sealed class SetupGate(UserStore users)
 
     public string? Code => IsOpen ? _code : null;
 
-    // fromThisComputer as ThisComputer tells it.
-    public bool Allows(bool fromThisComputer, string? code) =>
-        IsOpen && (fromThisComputer || OneTimeCode.Matches(_code, code));
+    public bool AccountsMissing => IsOpen && stationsKept;
+
+    // fromHere is from where no code is asked.
+    public bool Allows(bool fromHere, string? code) =>
+        IsOpen && (fromHere || OneTimeCode.Matches(_code, code));
 
     // Null when this request may make the first account or restore: no
     // restore in place, no account yet, and from this computer or with the
-    // one-time code. A request that came through a proxy looks local without
+    // one-time code, which nobody but the channel goes without while the
+    // accounts are missing. A request that came through a proxy looks local without
     // being so; it needs the code like any other.
     public IResult? WhyClosed(HttpContext context, string? code)
     {
@@ -50,10 +59,15 @@ public sealed class SetupGate(UserStore users)
             return AlreadyDone();
         }
 
-        return Allows(ThisComputer.Asked(context), code)
-            ? null
-            : new Refusal("access.setupNeedsCode", "From another computer, the first account needs the one-time code printed in DataRelay's log.")
-                .As(StatusCodes.Status403Forbidden);
+        if (Allows(AccountsMissing ? ThisComputer.OverChannel(context) : ThisComputer.Asked(context), code))
+        {
+            return null;
+        }
+
+        return (AccountsMissing
+            ? new Refusal("access.setupAccountsMissing", "This DataRelay has stations but no accounts, so it is no new installation: the first account needs the one-time code printed in DataRelay's log.")
+            : new Refusal("access.setupNeedsCode", "From another computer, the first account needs the one-time code printed in DataRelay's log."))
+            .As(StatusCodes.Status403Forbidden);
     }
 
     // The refusal while the gate is taken by somebody else.

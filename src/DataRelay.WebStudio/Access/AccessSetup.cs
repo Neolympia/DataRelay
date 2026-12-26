@@ -41,7 +41,7 @@ public static class AccessSetup
         });
     }
 
-    public static IServiceCollection AddAccess(this IServiceCollection services, UserStore users, string dataDirectory, DataSeal seal)
+    public static IServiceCollection AddAccess(this IServiceCollection services, UserStore users, string dataDirectory, DataSeal seal, bool stationsKept)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(users);
@@ -49,7 +49,7 @@ public static class AccessSetup
 
         SealedFolder folder = FolderIn(dataDirectory, seal);
         services.AddSingleton(users);
-        services.AddSingleton<SetupGate>();
+        services.AddSingleton(new SetupGate(users, stationsKept));
         services.AddSingleton(new SignInThrottle(TimeProvider.System, folder));
         services.AddSingleton(new ClosedSessions(TimeProvider.System, folder));
         services.AddSingleton<CapabilitiesNow>(provider => caller => StillValid(caller, users, provider.GetRequiredService<ClosedSessions>())?.Capabilities);

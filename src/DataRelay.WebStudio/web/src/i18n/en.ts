@@ -21,7 +21,7 @@ const en = {
   "access.repeatPassword": "Repeat the password",
   "access.passwordsDiffer": "The two passwords do not match.",
   "access.code": "One-time code",
-  "access.codeHint": "Required from another computer: the code DataRelay writes to its log at startup.",
+  "access.codeHint": "The code DataRelay writes to its log at startup.",
   "access.createAccount": "Create account",
   "access.signIn": "Sign in",
   "access.signOut": "Sign out",
@@ -77,6 +77,8 @@ const en = {
   "firstStart.notRestored": "The restore could not be completed ({reason}). Retrying moves what is left to a separate folder, the key last.",
   "firstStart.restarting": "A restore is in place; DataRelay is restarting to load it.",
   "access.setupNeedsCode": "To create the first account from another computer, enter the one-time code from DataRelay's log.",
+  "access.setupAccountsMissing":
+    "This DataRelay has stations but no accounts: they were removed, or the data folder came back without them. To create the first account, enter the one-time code from DataRelay's log.",
   "access.recoverFromTerminal": "An owner's password is recovered only from a terminal on the computer DataRelay runs on.",
   "access.notEncrypted": "DataRelay answers only over HTTPS from another computer. Open it at its https:// address.",
   "access.nameRequired": "Enter a name.",

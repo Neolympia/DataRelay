@@ -17,7 +17,7 @@ const zh: Messages = {
   "access.repeatPassword": "再次输入密码",
   "access.passwordsDiffer": "两次输入的密码不一致。",
   "access.code": "一次性代码",
-  "access.codeHint": "从其他计算机访问时必填：DataRelay 启动时写入日志的代码。",
+  "access.codeHint": "DataRelay 启动时写入日志的代码。",
   "access.createAccount": "创建账户",
   "access.signIn": "登录",
   "access.signOut": "退出登录",
@@ -69,6 +69,8 @@ const zh: Messages = {
   "firstStart.notRestored": "无法完成恢复（{reason}）。重试时，剩余内容将移到单独的文件夹，密钥最后移动。",
   "firstStart.restarting": "恢复已就位；DataRelay 正在重新启动以加载它。",
   "access.setupNeedsCode": "要从其他计算机创建第一个账户，请输入 DataRelay 日志中的一次性代码。",
+  "access.setupAccountsMissing":
+    "此 DataRelay 有站点但没有账户：账户已被删除，或数据文件夹恢复时缺少账户。要创建第一个账户，请输入 DataRelay 日志中的一次性代码。",
   "access.recoverFromTerminal": "只能在运行 DataRelay 的计算机的终端中恢复所有者的密码。",
   "access.notEncrypted": "从其他计算机访问时，DataRelay 只通过 HTTPS 应答。请打开它的 https:// 地址。",
   "access.nameRequired": "请输入用户名。",

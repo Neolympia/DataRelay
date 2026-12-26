@@ -240,11 +240,12 @@ internal sealed class StudioHost : IAsyncDisposable
     public HttpClient NewHttpsClient() => NewHttpsClient(_https!.Certificate.Thumbprint);
 
     // A client signed in as the first account, created the way a fresh
-    // installation creates it.
+    // installation creates it. The code is asked only of an installation whose
+    // stations the test put there first.
     public async Task<HttpClient> AdminAsync()
     {
         HttpClient client = NewClient();
-        HttpResponseMessage response = await PostAsync(client, "/api/access/setup", new { name = AdminName, password = AdminPassword });
+        HttpResponseMessage response = await PostAsync(client, "/api/access/setup", new { name = AdminName, password = AdminPassword, code = Service<SetupGate>().Code });
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
         return client;
     }

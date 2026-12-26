@@ -7,7 +7,11 @@ Who may sign in and do what, and the record of everything they did.
 Signing in needs an account. At the first installation there is none: the page
 asks to create the first, an owner. From the PC DataRelay runs on that is
 enough; from another computer it also takes the one-time code DataRelay writes
-in the log at startup, so nobody on the network can get there first. Accounts
+in the log at startup, so nobody on the network can get there first. An installation that has stations
+but no accounts is not a new one: somebody took the accounts' file away, or the
+data folder came back without it. The log says so (event 6030), and the page
+asks for the code on that PC too; `DataRelay setup`, from a terminal opened as
+administrator, does not. Accounts
 are kept encrypted with the data key in the data folder (`DATARELAY_DATA`),
 apart from the stations, and only a PBKDF2 hash of each password is kept. The
 sign-in locks, the closed sessions and the audit log copy's target and progress

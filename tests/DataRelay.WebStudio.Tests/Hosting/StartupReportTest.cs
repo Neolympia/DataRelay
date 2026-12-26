@@ -22,6 +22,7 @@ public sealed class StartupReportTest
     private const int KeyPagesTemporaryCertificate = 6024;
     private const int SetupWithCode = 6002;
     private const int SetupOnChannel = 6026;
+    private const int AccountsMissing = 6030;
 
     // With nothing to keep the data key, nothing could be kept at all, so the
     // start is refused, saying where systemd or a container hands the key
@@ -42,7 +43,10 @@ public sealed class StartupReportTest
     // A fresh installation's log says where to make the first account: with
     // the web, the page's address and the one-time code for another
     // computer; without it, the local channel, and no code, since nothing
-    // but this computer can reach DataRelay then. Without the line nobody
+    // but this computer can reach DataRelay then. With stations and no
+    // accounts it first says, as an error, that the accounts are missing: read
+    // as a new installation, that would hide somebody at work on the data
+    // folder. Without the line nobody
     // would know where to begin; a code printed for nobody would only sit in
     // the log.
     [Fact]
@@ -65,6 +69,10 @@ public sealed class StartupReportTest
             Assert.Contains(gate.Code!, logger.Messages[0], StringComparison.Ordinal);
             Assert.Contains(channel.Description, logger.Messages[1], StringComparison.Ordinal);
             Assert.DoesNotContain(gate.Code!, logger.Messages[1], StringComparison.Ordinal);
+
+            var missing = new RecordingLogger();
+            StartupReport.WriteSetup(missing, new SetupGate(users, stationsKept: true), LocalListening.Default.Url, channel);
+            Assert.Equal([AccountsMissing, SetupWithCode], missing.Events);
         }
         finally
         {

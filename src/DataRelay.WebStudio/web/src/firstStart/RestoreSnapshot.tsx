@@ -11,6 +11,7 @@ import { useRefusal } from "../useRefusal";
 import { FileDrop } from "./FileDrop";
 import { restoreInstallation } from "./firstStart";
 import { KeySign, SnapshotSign } from "./icons";
+import { asksForCode } from "./setupBody";
 import { Problem } from "../Problem";
 
 // Reads a chosen file, or says it cannot: too large to be one DataRelay
@@ -65,7 +66,7 @@ export function RestoreSnapshot({ onBack, onRestored }: { onBack: () => void; on
       onRestored();
       return;
     }
-    if (outcome.code === "access.setupNeedsCode") {
+    if (asksForCode(outcome.code)) {
       setNeedsCode(true);
     }
     setRefusal(outcome);

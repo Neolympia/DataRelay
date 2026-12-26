@@ -19,7 +19,7 @@ const it: Messages = {
   "access.repeatPassword": "Ripeti la password",
   "access.passwordsDiffer": "Le due password non coincidono.",
   "access.code": "Codice monouso",
-  "access.codeHint": "Necessario da un altro computer: il codice che DataRelay scrive nel suo log all'avvio.",
+  "access.codeHint": "Il codice che DataRelay scrive nel suo log all'avvio.",
   "access.createAccount": "Crea account",
   "access.signIn": "Accedi",
   "access.signOut": "Esci",
@@ -77,6 +77,8 @@ const it: Messages = {
     "Impossibile completare il ripristino ({reason}). Riprovando, ciò che resta viene spostato in una cartella separata, la chiave per ultima.",
   "firstStart.restarting": "Ripristino completato; DataRelay si riavvia per caricarlo.",
   "access.setupNeedsCode": "Per creare il primo account da un altro computer, inserisci il codice monouso indicato nel log di DataRelay.",
+  "access.setupAccountsMissing":
+    "Questo DataRelay ha stazioni ma nessun account: sono stati rimossi, o la cartella dei dati è tornata senza. Per creare il primo account, inserisci il codice monouso indicato nel log di DataRelay.",
   "access.recoverFromTerminal": "La password di un proprietario si recupera solo da un terminale sul computer su cui gira DataRelay.",
   "access.notEncrypted": "Da un altro computer DataRelay risponde solo in HTTPS. Aprilo al suo indirizzo https://.",
   "access.nameRequired": "Inserisci un nome.",

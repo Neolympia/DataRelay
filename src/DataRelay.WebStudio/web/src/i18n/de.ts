@@ -19,7 +19,7 @@ const de: Messages = {
   "access.repeatPassword": "Passwort wiederholen",
   "access.passwordsDiffer": "Die beiden Passwörter stimmen nicht überein.",
   "access.code": "Einmalcode",
-  "access.codeHint": "Von einem anderen Computer aus erforderlich: der Code, den DataRelay beim Start in sein Log schreibt.",
+  "access.codeHint": "Der Code, den DataRelay beim Start in sein Log schreibt.",
   "access.createAccount": "Konto anlegen",
   "access.signIn": "Anmelden",
   "access.signOut": "Abmelden",
@@ -79,6 +79,8 @@ const de: Messages = {
     "Die Wiederherstellung konnte nicht abgeschlossen werden ({reason}). Bei einem neuen Versuch wird das Verbleibende in einen separaten Ordner verschoben, der Schlüssel zuletzt.",
   "firstStart.restarting": "Eine Wiederherstellung steht an; DataRelay startet neu, um sie zu laden.",
   "access.setupNeedsCode": "Um das erste Konto von einem anderen Computer aus anzulegen, geben Sie den Einmalcode aus dem Log von DataRelay ein.",
+  "access.setupAccountsMissing":
+    "Dieses DataRelay hat Stationen, aber keine Konten: Sie wurden entfernt, oder der Datenordner kam ohne sie zurück. Um das erste Konto anzulegen, geben Sie den Einmalcode aus dem Log von DataRelay ein.",
   "access.recoverFromTerminal": "Das Passwort eines Eigentümers lässt sich nur in einem Terminal auf dem Computer wiederherstellen, auf dem DataRelay läuft.",
   "access.notEncrypted": "Von einem anderen Computer aus antwortet DataRelay nur über HTTPS. Öffnen Sie es unter seiner https://-Adresse.",
   "access.nameRequired": "Geben Sie einen Namen ein.",

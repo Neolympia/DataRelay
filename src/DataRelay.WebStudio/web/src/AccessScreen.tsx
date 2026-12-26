@@ -8,16 +8,15 @@ import { emptyPair } from "./PasswordPair";
 import { FloatingField, NameField, PasswordField } from "./SignInFields";
 import { ScreenTitle, screenAction, screenFields, StandaloneFrame, stepText } from "./StandaloneFrame";
 import { WordmarkLarge } from "./Wordmark";
-import { setupBody } from "./firstStart/setupBody";
+import { asksForCode, setupBody } from "./firstStart/setupBody";
 import { Button } from "./Button";
 import { caption, notice } from "./ui";
 import { useLockedBy, useRefusal } from "./useRefusal";
 import { Problem } from "./Problem";
 
 // The form for the first account, reached from the first start's choice,
-// which onBack goes back to; after that, the sign-in. From another computer
-// the first account also needs the one-time code DataRelay printed in its
-// log, and the field for it appears once the server has asked for it. After
+// which onBack goes back to; after that, the sign-in. The server may ask for
+// the one-time code DataRelay printed in its log, and the field for it appears once the server has asked for it. After
 // too many wrong passwords the form stays shut and counts down to when it
 // opens again.
 //
@@ -70,7 +69,7 @@ export function AccessScreen({
       return;
     }
 
-    if (setup && outcome.code === "access.setupNeedsCode") {
+    if (setup && asksForCode(outcome.code)) {
       setNeedsCode(true);
     }
     setRefusal(outcome);

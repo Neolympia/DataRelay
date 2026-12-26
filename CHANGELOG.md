@@ -146,6 +146,10 @@ not read; each such change is listed under **Changed** with what to do.
   another in the audit log. An account whose name holds a `/` can now be
   changed and removed from the page and the terminal, and the audit log's page
   shows how somebody got in apart from their name.
+- With stations but no accounts DataRelay no longer takes itself for a new
+  installation: the log says the accounts are missing, and making the first one
+  on the page needs the code from the log on that PC too. An installation that
+  runs stations and never had an account meets this at its first account.
 - A packet a stored procedure returns holds at most 4 MB (about two million
   characters): past that the run ends with the new code `40005`,
   `PacketTooLarge`, and one station's database can no longer take the memory of

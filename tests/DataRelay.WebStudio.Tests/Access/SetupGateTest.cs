@@ -28,7 +28,7 @@ public sealed class SetupGateTest : IDisposable
     {
         SetupGate gate = new(await OpenAsync());
 
-        Assert.True(gate.Allows(fromThisComputer: true, code: null));
+        Assert.True(gate.Allows(fromHere: true, code: null));
     }
 
     // While no account exists, the first one can be created from another
@@ -39,9 +39,9 @@ public sealed class SetupGateTest : IDisposable
     {
         SetupGate gate = new(await OpenAsync());
 
-        Assert.False(gate.Allows(fromThisComputer: false, code: null));
-        Assert.False(gate.Allows(fromThisComputer: false, "WRONG-CODE0"));
-        Assert.True(gate.Allows(fromThisComputer: false, gate.Code!.ToLowerInvariant()));
+        Assert.False(gate.Allows(fromHere: false, code: null));
+        Assert.False(gate.Allows(fromHere: false, "WRONG-CODE0"));
+        Assert.True(gate.Allows(fromHere: false, gate.Code!.ToLowerInvariant()));
     }
 
     // Once the first account exists the setup gate is shut for good: no code
@@ -56,7 +56,7 @@ public sealed class SetupGateTest : IDisposable
 
         Assert.False(gate.IsOpen);
         Assert.Null(gate.Code);
-        Assert.False(gate.Allows(fromThisComputer: true, code));
+        Assert.False(gate.Allows(fromHere: true, code));
     }
 
     // A request that finds the gate taken is told why, by the state the gate
