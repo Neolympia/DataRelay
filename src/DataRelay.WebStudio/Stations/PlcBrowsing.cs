@@ -81,8 +81,8 @@ public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, Pi
                 null => new LengthAnswer(BrowseStatus.TimedOut, Probes: Volatile.Read(ref sent)),
                 PlcStringLength length => new LengthAnswer(BrowseStatus.Found, length.Length, length.Probes),
                 PlcLengthUnknown unknown => new LengthAnswer(Failed(unknown.Failure), Probes: unknown.Probes, Detail: unknown.Detail),
-                PlcUnreachable unreachable => new LengthAnswer(BrowseStatus.Unreachable, Detail: unreachable.Detail),
-                _ => new LengthAnswer(BrowseStatus.NodeUnknown)
+                PlcUnreachable unreachable => new LengthAnswer(BrowseStatus.Unreachable, Probes: Volatile.Read(ref sent), Detail: unreachable.Detail),
+                _ => new LengthAnswer(BrowseStatus.NodeUnknown, Probes: Volatile.Read(ref sent))
             };
             return answer;
         }

@@ -376,6 +376,19 @@ public sealed class PlcBrowsingTest : IDisposable
             (await EntriesAsync()).Where(entry => entry.Action == AuditAction.StringLengthAnswered).Select(entry => entry.Detail));
     }
 
+    // Probes sent before the link dropped are counted in the answer and in the
+    // log's entry. Risk: the log saying no write reached a plant that got some.
+    [Fact]
+    public async Task ProbesSentBeforeTheLinkDropped_AreCounted()
+    {
+        await SaveAsync("line1", TestStation.Config());
+
+        LengthAnswer answer = await Browsing(new StandInBrowser(_ => true, length: new PlcUnreachable("Gone."), probes: 2)).StringLengthAsync("line1", Text, By, Ct);
+
+        Assert.Equal(new LengthAnswer(BrowseStatus.Unreachable, Probes: 2, Detail: "Gone."), answer);
+        Assert.Contains(await EntriesAsync(), entry => entry.Detail == "Unreachable: Gone.; probes sent: 2");
+    }
+
     // The test protocol at work, browsing and probing with what is given, or
     // not at all; its PLCs never connect, which browsing never asks.
     private static PlcProtocols Protocols(IPlcBrowser? browser, IPlcLengthProbe? probe) =>
