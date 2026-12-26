@@ -69,14 +69,7 @@ public static class ConfigurationDiff
 
         if (online is JsonObject left && offline is JsonObject right)
         {
-            IEnumerable<string> keys = left.Select(pair => pair.Key)
-                .Concat(right.Select(pair => pair.Key))
-                .Distinct(StringComparer.OrdinalIgnoreCase);
-
-            foreach (string key in keys)
-            {
-                Walk(Property(left, key), Property(right, key), Join(path, Pascal(key)), differences);
-            }
+            WalkPairs(left.Select(pair => (pair.Key, pair.Value)), right.Select(pair => (pair.Key, pair.Value)), key => Join(path, Pascal(key)), differences);
 
             return;
         }
@@ -85,14 +78,7 @@ public static class ConfigurationDiff
         {
             if (Named(first) && Named(second))
             {
-                IEnumerable<string> names = first.Select(node => NameOf(node)!)
-                    .Concat(second.Select(node => NameOf(node)!))
-                    .Distinct(StringComparer.OrdinalIgnoreCase);
-
-                foreach (string name in names)
-                {
-                    Walk(ByName(first, name), ByName(second, name), $"{path}[{name}]", differences);
-                }
+                WalkPairs(first.Select(node => (NameOf(node)!, node)), second.Select(node => (NameOf(node)!, node)), name => $"{path}[{name}]", differences);
             }
             else
             {
@@ -108,6 +94,21 @@ public static class ConfigurationDiff
         if (!JsonNode.DeepEquals(online, offline))
         {
             differences.Add(new ConfigurationDifference(path.Length == 0 ? "$" : path, online?.ToJsonString(), offline?.ToJsonString()));
+        }
+    }
+
+    // The two sides matched by name, in the order each name first appears.
+    private static void WalkPairs(
+        IEnumerable<(string Name, JsonNode? Node)> online,
+        IEnumerable<(string Name, JsonNode? Node)> offline,
+        Func<string, string> pathOf,
+        List<ConfigurationDifference> differences)
+    {
+        ILookup<string, JsonNode?> left = online.ToLookup(each => each.Name, each => each.Node, StringComparer.OrdinalIgnoreCase);
+        ILookup<string, JsonNode?> right = offline.ToLookup(each => each.Name, each => each.Node, StringComparer.OrdinalIgnoreCase);
+        foreach (string name in left.Concat(right).Select(each => each.Key).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            Walk(left[name].FirstOrDefault(), right[name].FirstOrDefault(), pathOf(name), differences);
         }
     }
 
@@ -131,11 +132,6 @@ public static class ConfigurationDiff
         return node is JsonObject item && Property(item, "name") is JsonValue value && value.TryGetValue(out string? name)
             ? name
             : null;
-    }
-
-    private static JsonNode? ByName(JsonArray array, string name)
-    {
-        return array.FirstOrDefault(node => string.Equals(NameOf(node), name, StringComparison.OrdinalIgnoreCase));
     }
 
     // Paths read the way configuration errors are written, so a difference

@@ -48,9 +48,10 @@ public sealed class SignatureCheck(TimeSpan? wait = null)
             switch (lookups[step.Procedure])
             {
                 case SignatureFound found:
+                    ILookup<string, string> places = PlacesOf(step, path);
                     foreach (SignatureFinding finding in SignatureComparison.Compare(found.Parameters, step))
                     {
-                        (finding.IsError ? errors : warnings).Add(Describe(finding, path, step, provider.Types));
+                        (finding.IsError ? errors : warnings).Add(Describe(finding, path, places, step.Procedure, provider.Types));
                     }
 
                     break;
@@ -115,13 +116,16 @@ public sealed class SignatureCheck(TimeSpan? wait = null)
         return lookups;
     }
 
-    // The parameter is named as the database's own messages write it.
-    private static ConfigurationError Describe(SignatureFinding finding, string path, ExecuteStep step, IParameterTypes types)
-    {
-        string at = step.Inputs.Select((input, k) => (input.Parameter, Path: $"{path}.Inputs[{k}]"))
+    // Where each parameter stands in the block, inputs first.
+    private static ILookup<string, string> PlacesOf(ExecuteStep step, string path) =>
+        step.Inputs.Select((input, k) => (input.Parameter, Path: $"{path}.Inputs[{k}]"))
             .Concat(step.Outputs.Select((output, k) => (output.Parameter, Path: $"{path}.Outputs[{k}]")))
-            .FirstOrDefault(entry => entry.Parameter == finding.Parameter).Path ?? path;
-        string procedure = step.Procedure;
+            .ToLookup(entry => entry.Parameter, entry => entry.Path, StringComparer.Ordinal);
+
+    // The parameter is named as the database's own messages write it.
+    private static ConfigurationError Describe(SignatureFinding finding, string path, ILookup<string, string> places, string procedure, IParameterTypes types)
+    {
+        string at = places[finding.Parameter].FirstOrDefault() ?? path;
         string declared = finding.Declared?.TypeName ?? string.Empty;
         string parameter = types.Shown(finding.Parameter);
         Dictionary<string, object> values = new() { ["procedure"] = procedure, ["parameter"] = parameter };

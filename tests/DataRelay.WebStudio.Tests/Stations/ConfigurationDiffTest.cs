@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DataRelay.Contracts;
 using DataRelay.WebStudio.Stations;
 using Xunit;
@@ -6,6 +7,22 @@ namespace DataRelay.WebStudio.Tests.Stations;
 
 public sealed class ConfigurationDiffTest
 {
+    // What a comparison costs grows with the two texts and not with the square
+    // of their elements: twenty thousand named elements against as many others
+    // take moments, where a search of each among all would take minutes. Risk:
+    // one saved text holding a processor each time anybody compares it.
+    [Fact]
+    public void Comparing_ThousandsOfNamedElements_TakesMoments()
+    {
+        static string Text(string prefix) => $"[{string.Join(',', Enumerable.Range(0, 20_000).Select(index => $$"""{"name":"{{prefix}}{{index}}"}"""))}]";
+        long start = Stopwatch.GetTimestamp();
+
+        IReadOnlyList<ConfigurationDifference> differences = ConfigurationDiff.Compare(Text("a"), Text("b"), TestCatalog.Instance);
+
+        Assert.Equal(40_000, differences.Count);
+        Assert.InRange(Stopwatch.GetElapsedTime(start), TimeSpan.Zero, TimeSpan.FromSeconds(10));
+    }
+
     private static readonly string Online = StationConfigJson.Serialize(TestStation.Config());
 
     // Rule: the same station written by hand, with other indentation and
