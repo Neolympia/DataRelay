@@ -72,7 +72,11 @@ stays a change to apply, a station taken offline stays offline, and one whose
 file was deleted runs until it is taken offline. A station online that cannot
 start, because its credential is missing for instance, is left out and
 reported in the log, and is tried again at each start until it is applied
-again or deleted. At most 256 stations are online at once.
+again or deleted. At most 256 stations are online at once, and as many can be
+saved, each in a file of at most 2 MB: that is thousands of tags, and one that
+needs more is divided in two or reads arrays. A larger file from an earlier
+version still runs, and has to be made smaller to be saved again. A station with
+many problems lists the first 100.
 
 Each time a station is applied, the exact text applied is kept as a
 **version**, numbered from 1, with who applied it, when and why. Going back to

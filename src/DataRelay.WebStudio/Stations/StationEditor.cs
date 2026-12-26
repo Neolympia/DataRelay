@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using DataRelay.Contracts;
 using DataRelay.Engine.Configuration;
@@ -36,6 +38,14 @@ public sealed class StationEditor(
     PieceCatalog catalog,
     LogAliases aliases) : IDisposable
 {
+    // The most a station's saved text may take. Every look at the stations
+    // reads all the saved ones, so without a ceiling on each and on how many
+    // there are (StationSet.MaxStations) one account that may edit could
+    // leave DataRelay without memory, and the plant stopped, start after
+    // start. It bounds what is saved, never what is read: a file already
+    // larger still runs, and has to be made smaller only to be saved again.
+    public const int MaxStationBytes = 2 * 1024 * 1024;
+
     private const string UnreadableContent = "The file would not open, so what it held is not known.";
     private const string NoLongerKept = "The station was kept to run at the next start without running now, and no longer is.";
 
@@ -94,6 +104,11 @@ public sealed class StationEditor(
                     return EditRefusals.NameTaken(trimmed, taken);
                 }
 
+                if (HoldsAsManyAsRun())
+                {
+                    return EditRefusals.TooManySaved;
+                }
+
                 string id = StationId.From(trimmed, folder.Ids());
                 string text = StationConfigJson.Serialize(StationDraft.New(trimmed, controller, endpoint, fields, catalog));
 
@@ -114,7 +129,9 @@ public sealed class StationEditor(
     // is for whoever means to replace whatever is there, as an import does.
     public async Task<EditOutcome> SaveAsync(string id, JsonElement body, string? stamp, AuditActor by, CancellationToken ct)
     {
-        if ((EditRefusals.ForId(id) ?? CannotSeal()) is { } refused)
+        // The body is measured before it becomes objects, which take many times
+        // its size, and again as it would be saved, indented.
+        if ((EditRefusals.ForId(id) ?? CannotSeal() ?? EditRefusals.ForSize(JsonMarshal.GetRawUtf8Value(body).Length)) is { } refused)
         {
             return refused;
         }
@@ -148,6 +165,10 @@ public sealed class StationEditor(
         }
 
         string text = StationConfigJson.Serialize(config);
+        if (EditRefusals.ForSize(Encoding.UTF8.GetByteCount(text)) is { } tooLarge)
+        {
+            return tooLarge;
+        }
 
         return await OneAtATimeAsync(
             async () =>
@@ -164,6 +185,11 @@ public sealed class StationEditor(
                 if (stamp is not null && (before is null || StationStamp.Of(before) != stamp))
                 {
                     return EditRefusals.ChangedMeanwhile;
+                }
+
+                if (before is null && HoldsAsManyAsRun())
+                {
+                    return EditRefusals.TooManySaved;
                 }
 
                 await audit.RecordAsync(
@@ -483,6 +509,8 @@ public sealed class StationEditor(
                 : $"not checked, {provider} offers no signatures: {string.Join(", ", checkedOut.Unchecked)}";
         return new ApplyCheck.Ready(station, text, notChecked, checkedOut.Warnings);
     }
+
+    private bool HoldsAsManyAsRun() => folder.Ids().Count >= StationSet.MaxStations;
 
     private EditOutcome? CannotSeal() => folder.CanSave ? null : EditRefusals.CannotSeal;
 

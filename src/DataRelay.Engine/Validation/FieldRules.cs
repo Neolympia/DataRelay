@@ -6,7 +6,7 @@ namespace DataRelay.Engine.Validation;
 // with every problem at once.
 internal static class FieldRules
 {
-    public static TimeSpan ParsePositiveMilliseconds(int milliseconds, string path, List<ConfigurationError> errors)
+    public static TimeSpan ParsePositiveMilliseconds(int milliseconds, string path, ErrorList errors)
     {
         if (milliseconds <= 0)
         {
@@ -16,7 +16,7 @@ internal static class FieldRules
         return TimeSpan.FromMilliseconds(milliseconds);
     }
 
-    public static string Required(string? value, string path, List<ConfigurationError> errors)
+    public static string Required(string? value, string path, ErrorList errors)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -32,7 +32,7 @@ internal static class FieldRules
         string path,
         string code,
         string label,
-        List<ConfigurationError> errors)
+        ErrorList errors)
     {
         IEnumerable<IGrouping<string, string>> duplicates = names
             .Where(name => !string.IsNullOrWhiteSpace(name))

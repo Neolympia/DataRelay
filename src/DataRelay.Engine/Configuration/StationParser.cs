@@ -7,9 +7,10 @@ using DataRelay.Engine.Validation;
 namespace DataRelay.Engine.Configuration;
 
 // Turns the permissive configuration DTOs into a model that cannot represent an
-// invalid station. It reports every problem it finds instead of stopping at the
-// first: commissioning a line goes a lot faster when the whole list arrives at
-// once rather than one error per restart.
+// invalid station. It goes on past a problem, as far as an ErrorList lists
+// them, instead of stopping at the first: commissioning a line goes a lot
+// faster when the whole list arrives at once rather than one error per
+// restart.
 public static class StationParser
 {
     public const int DefaultMaxConcurrentExecutions = 4;
@@ -24,7 +25,7 @@ public static class StationParser
         ArgumentNullException.ThrowIfNull(config);
         ArgumentNullException.ThrowIfNull(catalog);
 
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         (IController? controller, PlcLink? link) = ReadLink(config, catalog, errors);
         DatabaseLink? database = DatabaseLinkParser.Parse(config.Database, catalog, errors);
@@ -62,7 +63,7 @@ public static class StationParser
         }
 
         List<TransactionProgram> transactions = [];
-        List<ConfigurationError> warnings = [];
+        ErrorList warnings = [];
         if (config.Transactions is null || config.Transactions.Count == 0)
         {
             errors.Add(new ConfigurationError("Transactions", StationCodes.StationNoTransactions, "A station needs at least one transaction."));
@@ -80,7 +81,7 @@ public static class StationParser
                 "transaction name",
                 errors);
 
-            for (int i = 0; i < config.Transactions.Count; i++)
+            for (int i = 0; i < config.Transactions.Count && !errors.Full; i++)
             {
                 if (config.Transactions[i] is not { } transaction)
                 {
@@ -113,18 +114,18 @@ public static class StationParser
             }
         }
 
-        if (errors.Count > 0)
+        if (errors.Total > 0)
         {
-            return new StationParseResult(null, errors, warnings);
+            return new StationParseResult(null, [.. errors], [.. warnings]);
         }
 
         return new StationParseResult(
             new Station(link!, database!, timeouts!, transactions, concurrency),
-            errors,
-            warnings);
+            [],
+            [.. warnings]);
     }
 
-    private static PhaseTimeouts? ParseTimeouts(PhaseTimeoutsConfig? timeouts, string path, List<ConfigurationError> errors)
+    private static PhaseTimeouts? ParseTimeouts(PhaseTimeoutsConfig? timeouts, string path, ErrorList errors)
     {
         if (timeouts is null)
         {
@@ -132,13 +133,13 @@ public static class StationParser
             return null;
         }
 
-        int before = errors.Count;
+        int before = errors.Total;
 
         TimeSpan read = FieldRules.ParsePositiveMilliseconds(timeouts.ReadMs, $"{path}.ReadMs", errors);
         TimeSpan execute = FieldRules.ParsePositiveMilliseconds(timeouts.ExecuteMs, $"{path}.ExecuteMs", errors);
         TimeSpan write = FieldRules.ParsePositiveMilliseconds(timeouts.WriteMs, $"{path}.WriteMs", errors);
 
-        return errors.Count > before ? null : new PhaseTimeouts(read, execute, write);
+        return errors.Total > before ? null : new PhaseTimeouts(read, execute, write);
     }
 
     // The station's link to its PLC when its name, its controller and its
@@ -156,7 +157,7 @@ public static class StationParser
     // station and the link alone: the controller, which the transactions are
     // read by even when the rest is wrong, and the link, given only when none
     // of its parts was refused. Every part is read, so each refusal is told.
-    private static (IController? Controller, PlcLink? Link) ReadLink(StationConfig config, PieceCatalog catalog, List<ConfigurationError> errors)
+    private static (IController? Controller, PlcLink? Link) ReadLink(StationConfig config, PieceCatalog catalog, ErrorList errors)
     {
         string name = FieldRules.Required(config.Name, nameof(config.Name), errors);
         IController? controller = ParseController(config.Controller, catalog, errors);
@@ -166,7 +167,7 @@ public static class StationParser
             : null);
     }
 
-    private static IController? ParseController(string? controller, PieceCatalog catalog, List<ConfigurationError> errors)
+    private static IController? ParseController(string? controller, PieceCatalog catalog, ErrorList errors)
     {
         string written = FieldRules.Required(controller, nameof(StationConfig.Controller), errors);
         if (written.Length == 0)

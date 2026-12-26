@@ -8,9 +8,9 @@ namespace DataRelay.Engine.Programs.Reading;
 // for the blocks below, and a write that sends data or fixed values back.
 internal static class ReadWriteParser
 {
-    internal static ReadStep? ParseRead(ReadStepConfig read, PlcRules plc, string path, TimeSpan fallback, DataScope scope, List<ConfigurationError> errors)
+    internal static ReadStep? ParseRead(ReadStepConfig read, PlcRules plc, string path, TimeSpan fallback, DataScope scope, ErrorList errors)
     {
-        int before = errors.Count;
+        int before = errors.Total;
         TimeSpan timeout = BlockRules.Timeout(read.TimeoutMs, fallback, path, errors);
         if (read.Tags is null || read.Tags.Count == 0)
         {
@@ -39,17 +39,17 @@ internal static class ReadWriteParser
 
         // A read with a name is a packet too: everything it read, together.
         string packet = read.Name?.Trim() ?? string.Empty;
-        if (packet.Length > 0 && errors.Count == before)
+        if (packet.Length > 0 && errors.Total == before)
         {
             scope.AddPacket(packet, [.. tags.Select(tag => scope.Find(tag.As)!)], $"{path}.Name", errors);
         }
 
-        return errors.Count > before ? null : new ReadStep(packet, tags, timeout);
+        return errors.Total > before ? null : new ReadStep(packet, tags, timeout);
     }
 
-    internal static WriteStep? ParseWrite(WriteStepConfig write, PlcRules plc, string path, TimeSpan fallback, DataScope scope, List<ConfigurationError> errors)
+    internal static WriteStep? ParseWrite(WriteStepConfig write, PlcRules plc, string path, TimeSpan fallback, DataScope scope, ErrorList errors)
     {
-        int before = errors.Count;
+        int before = errors.Total;
         TimeSpan timeout = BlockRules.Timeout(write.TimeoutMs, fallback, path, errors);
         if (write.Tags is null || write.Tags.Count == 0)
         {
@@ -107,13 +107,13 @@ internal static class ReadWriteParser
             }
         }
 
-        return errors.Count > before ? null : new WriteStep(write.Name ?? string.Empty, tags, timeout, packetName);
+        return errors.Total > before ? null : new WriteStep(write.Name ?? string.Empty, tags, timeout, packetName);
     }
 
     // From a packet, each tag names its key. A packet a read made is known,
     // so the key and its type are checked now; one a procedure returns is
     // checked as the run goes, where a missing key is an error of the run.
-    internal static FromData? PacketKey(WriteTagConfig config, PlcTag tag, Packet packet, string path, List<ConfigurationError> errors)
+    internal static FromData? PacketKey(WriteTagConfig config, PlcTag tag, Packet packet, string path, ErrorList errors)
     {
         if (string.IsNullOrWhiteSpace(config.From) || config.Value is not null)
         {

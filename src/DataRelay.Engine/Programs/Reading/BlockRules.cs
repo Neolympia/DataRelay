@@ -7,7 +7,7 @@ namespace DataRelay.Engine.Programs.Reading;
 // a value comes from.
 internal static class BlockRules
 {
-    internal static TimeSpan Timeout(int? milliseconds, TimeSpan fallback, string path, List<ConfigurationError> errors)
+    internal static TimeSpan Timeout(int? milliseconds, TimeSpan fallback, string path, ErrorList errors)
     {
         return milliseconds is null ? fallback : FieldRules.ParsePositiveMilliseconds(milliseconds.Value, $"{path}.TimeoutMs", errors);
     }
@@ -15,7 +15,7 @@ internal static class BlockRules
     // The contracts say a list holds entries, but a file can still hold
     // [null]; that is the file's mistake to report, never the validator's
     // own failure.
-    internal static T? Present<T>(T? entry, string path, string code, string what, List<ConfigurationError> errors)
+    internal static T? Present<T>(T? entry, string path, string code, string what, ErrorList errors)
         where T : class
     {
         if (entry is null)
@@ -29,7 +29,7 @@ internal static class BlockRules
     // That a value is given one way, from a datum or fixed, and that a datum
     // it names has a value above; datum is null for a fixed value. What the
     // value must be is the caller's, which may not know it.
-    internal static bool TakeSource(string? from, string? value, string path, DataScope scope, List<ConfigurationError> errors, out Datum? datum)
+    internal static bool TakeSource(string? from, string? value, string path, DataScope scope, ErrorList errors, out Datum? datum)
     {
         datum = null;
         bool hasFrom = !string.IsNullOrWhiteSpace(from);
@@ -68,7 +68,7 @@ internal static class BlockRules
         string? value,
         string path,
         DataScope scope,
-        List<ConfigurationError> errors,
+        ErrorList errors,
         Func<DatumShape, bool> fits,
         Func<string, object?> convert,
         SourceTarget target,

@@ -80,7 +80,7 @@ public sealed class SiemensControllerTests
     [Fact]
     public void AType_IsReadOnlyInItsOwnCase_AndAnyOtherIsRefusedUnderTheControllersCodes()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Same(SiemensTypes.DInt, SiemensController.Instance.Types.Parse("DInt", "$.Type", errors));
         Assert.Empty(errors);

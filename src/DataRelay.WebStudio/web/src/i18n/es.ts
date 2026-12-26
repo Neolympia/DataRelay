@@ -697,6 +697,7 @@ const es: Messages = {
   "config.plcType.siemensCase": "El tipo de PLC Siemens '{text}' se escribe {type}.",
   "config.plcType.siemensUnknown": "'{text}' no es un tipo de PLC Siemens, como Bool, DInt o String.",
   "config.value.required": "Se requiere un valor.",
+  "config.moreProblems": "Solo se muestran los primeros {max} problemas: los demás aparecen cuando estos se corrigen.",
   "config.length.missing": "{type} necesita un MaxLength positivo que coincida con la longitud declarada en el PLC.",
   "config.length.tooLong": "Un {type} contiene como máximo {max} caracteres en un PLC {controller}.",
   "config.length.notApplicable": "MaxLength solo se aplica a strings, no a {type}.",
@@ -807,6 +808,9 @@ const es: Messages = {
   "config.edit.fieldUnknown": "El protocolo del PLC no tiene el campo '{field}'.",
   "config.edit.notAStationDetail": "No es una estación: {detail}",
   "config.edit.notAStation": "No es una estación.",
+  "config.edit.tooLarge":
+    "El archivo de la estación ocuparía {size} MB y se guardan como máximo {max} MB: reparta sus transacciones entre dos estaciones, o lea y escriba arrays en lugar de largas listas de tags.",
+  "config.edit.tooManySaved": "Ya hay {max} estaciones guardadas, tantas como ejecuta DataRelay: elimine una que ya no haga falta y después guarde esta.",
   "config.edit.nameRunning": "La estación '{name}' ya está en ejecución desde {file}.",
   "config.edit.notRunning": "La estación '{name}' no está en ejecución.",
   "config.edit.idInvalid": "'{id}' no puede ser el nombre de un archivo de estación: use letras, dígitos, '_', '-' y '.', como máximo {max} caracteres.",

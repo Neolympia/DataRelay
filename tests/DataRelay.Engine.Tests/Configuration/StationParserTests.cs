@@ -293,7 +293,7 @@ public sealed class StationParserTests
     {
         var other = new TestController("Other");
         var catalog = new PieceCatalog([TestController.Instance, other], [new TestProtocol(TestCatalog.Section)], [new TestBridge(TestCatalog.Section, TestController.Instance.Name)], []);
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.NotNull(PlcLinkParser.Parse(Plc(), TestController.Instance, catalog, errors));
         Assert.Empty(errors);

@@ -23,5 +23,5 @@ internal abstract class ParameterRules
 
     // The rule of the type written for a parameter, or null with the reason
     // in errors.
-    public abstract ParameterRule? Read(string? type, string path, List<ConfigurationError> errors);
+    public abstract ParameterRule? Read(string? type, string path, ErrorList errors);
 }

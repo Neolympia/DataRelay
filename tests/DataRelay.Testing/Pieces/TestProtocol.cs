@@ -50,7 +50,7 @@ public sealed class TestProtocol(
 
     public IReadOnlyList<string> Codes { get; } = [HostMissing];
 
-    public PlcConnection? Parse(JsonElement section, string path, List<ConfigurationError> errors)
+    public PlcConnection? Parse(JsonElement section, string path, ErrorList errors)
     {
         if (SectionReader.Read<TestPlcSection>(section, path, errors) is not { } read)
         {

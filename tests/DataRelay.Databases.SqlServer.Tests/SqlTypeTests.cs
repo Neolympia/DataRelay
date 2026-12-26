@@ -175,7 +175,7 @@ public sealed class SqlTypeTests
     [Fact]
     public void AnUnknownType_IsRefusedWithTheProvidersCode()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Null(new SqlParameterTypes().Parse("integer", "$.Type", errors));
 

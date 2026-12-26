@@ -35,7 +35,7 @@ public sealed class SqlServerProviderTests
     {
         foreach (string written in SqlServerInvalidSections.All)
         {
-            List<ConfigurationError> errors = [];
+            ErrorList errors = [];
 
             Assert.Null(DatabaseLinkParser.Parse(Part(written), Catalog, errors));
 
@@ -50,7 +50,7 @@ public sealed class SqlServerProviderTests
     [Fact]
     public void ANewSection_ReadsBackAsAConnection()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Equal(new SqlServerConnection(), Provider.Parse(Provider.NewSection(), "Database.SqlServer", errors));
         Assert.Empty(errors);

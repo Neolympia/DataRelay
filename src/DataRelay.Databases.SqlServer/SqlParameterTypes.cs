@@ -14,7 +14,7 @@ internal sealed class SqlParameterTypes : IParameterTypes
 
     public string UnboundedText => "nvarchar(max)";
 
-    public ParameterType? Parse(string? text, string path, List<ConfigurationError> errors)
+    public ParameterType? Parse(string? text, string path, ErrorList errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
 

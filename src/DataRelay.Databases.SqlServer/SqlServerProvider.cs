@@ -28,7 +28,7 @@ public sealed class SqlServerProvider : IDatabaseProvider
 
     public IProcedureSignatureReader Signatures { get; } = new ProcedureSignatureReader();
 
-    public DatabaseConnection? Parse(JsonElement section, string path, List<ConfigurationError> errors) =>
+    public DatabaseConnection? Parse(JsonElement section, string path, ErrorList errors) =>
         SectionReader.Read<SqlServerLinkConfig>(section, path, errors) is null ? null : new SqlServerConnection();
 
     public JsonElement Rewritten(JsonElement section) => SectionReader.Rewritten<SqlServerLinkConfig>(section);

@@ -8,7 +8,7 @@ namespace DataRelay.Engine.Programs.Reading;
 // each optional and each held to the type the PLC reads it as.
 internal static class EndParser
 {
-    internal static ProgramEnd? ParseEnd(EndConfig? config, PlcRules plc, string path, List<ConfigurationError> errors, List<ConfigurationError> warnings)
+    internal static ProgramEnd? ParseEnd(EndConfig? config, PlcRules plc, string path, ErrorList errors, ErrorList warnings)
     {
         const string Unanswered = "Nothing tells the PLC when the run is over or whether it went wrong.";
         if (config is null)
@@ -17,7 +17,7 @@ internal static class EndParser
             return null;
         }
 
-        int before = errors.Count;
+        int before = errors.Total;
         PlcTag? done = Optional(config.Done, plc, $"{path}.Done", ProgramCodes.EndMustBeBool, "Boolean", type => type.Form == ValueForm.Bit, errors);
         PlcTag? error = Optional(config.Error, plc, $"{path}.Error", ProgramCodes.EndMustBeBool, "Boolean", type => type.Form == ValueForm.Bit, errors);
         PlcTag? code = Optional(config.ErrorCode, plc, $"{path}.ErrorCode", ProgramCodes.EndMustBeInteger32, "an integer of 32 bits or more", type => type.HoldsErrorCode, errors);
@@ -52,7 +52,7 @@ internal static class EndParser
             }
         }
 
-        if (errors.Count > before)
+        if (errors.Total > before)
         {
             return null;
         }
@@ -66,7 +66,7 @@ internal static class EndParser
         return end;
     }
 
-    internal static PlcTag? Optional(TagConfig? config, PlcRules plc, string path, string code, string expected, Func<PlcType, bool> accepts, List<ConfigurationError> errors)
+    internal static PlcTag? Optional(TagConfig? config, PlcRules plc, string path, string code, string expected, Func<PlcType, bool> accepts, ErrorList errors)
     {
         if (config is null)
         {

@@ -46,7 +46,7 @@ public sealed class TestTypes : IPlcTypes
     // The type of that name, or null.
     public static PlcType? Named(string name) => Every.FirstOrDefault(type => type.Name == name);
 
-    public PlcType? Parse(string written, string path, List<ConfigurationError> errors)
+    public PlcType? Parse(string written, string path, ErrorList errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
 

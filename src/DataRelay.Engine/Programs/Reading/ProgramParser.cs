@@ -44,8 +44,8 @@ public static class ProgramParser
         ArgumentNullException.ThrowIfNull(parameters);
         ArgumentNullException.ThrowIfNull(defaults);
 
-        List<ConfigurationError> errors = [];
-        List<ConfigurationError> warnings = [];
+        ErrorList errors = [];
+        ErrorList warnings = [];
         var scope = new DataScope();
 
         string name = FieldRules.Required(config.Name, $"{path}.Name", errors);
@@ -80,7 +80,7 @@ public static class ProgramParser
 
         // Over the blocks that became steps: one left out only shortens the
         // sum, so a run found too long is too long.
-        if (errors.Count == 0)
+        if (errors.Total == 0)
         {
             CheckLongestRun(steps, end, defaults.Write, path, errors);
         }
@@ -96,12 +96,12 @@ public static class ProgramParser
 
         // A block that became no step, as one whose parameters' types were
         // not read, leaves no program to build.
-        return errors.Count > 0 || steps.Count != (config.Steps?.Count ?? 0)
-            ? new ProgramParseResult(null, errors, warnings)
-            : new ProgramParseResult(new TransactionProgram(name, start!, variables, steps, end, config.Overclock), errors, warnings);
+        return errors.Total > 0 || steps.Count != (config.Steps?.Count ?? 0)
+            ? new ProgramParseResult(null, [.. errors], [.. warnings])
+            : new ProgramParseResult(new TransactionProgram(name, start!, variables, steps, end, config.Overclock), [], [.. warnings]);
     }
 
-    private static List<Variable> ParseVariables(IReadOnlyList<VariableConfig>? configs, PlcRules plc, string path, DataScope scope, List<ConfigurationError> errors)
+    private static List<Variable> ParseVariables(IReadOnlyList<VariableConfig>? configs, PlcRules plc, string path, DataScope scope, ErrorList errors)
     {
         List<Variable> variables = [];
         if (configs is null)
@@ -128,7 +128,7 @@ public static class ProgramParser
                 continue;
             }
 
-            int before = errors.Count;
+            int before = errors.Total;
             string name = FieldRules.Required(config.Name, $"{at}.Name", errors);
             PlcType? type = ProgramTags.ParseType(config.Type, plc, $"{at}.Type", errors);
             if (type is not null)
@@ -137,14 +137,14 @@ public static class ProgramParser
             }
 
             object? initial = null;
-            if (errors.Count == before && type is not null)
+            if (errors.Total == before && type is not null)
             {
                 initial = string.IsNullOrEmpty(config.Initial)
                     ? DefaultOf(type, $"{at}.Initial", errors)
                     : PlcLiteral.Parse(type, config.Initial, $"{at}.Initial", errors);
             }
 
-            if (errors.Count == before && type is not null && initial is not null)
+            if (errors.Total == before && type is not null && initial is not null)
             {
                 var variable = new Variable(name, type, config.MaxLength, initial);
                 variables.Add(variable);
@@ -162,8 +162,8 @@ public static class ProgramParser
         string path,
         PhaseTimeouts defaults,
         DataScope scope,
-        List<ConfigurationError> errors,
-        List<ConfigurationError> warnings)
+        ErrorList errors,
+        ErrorList warnings)
     {
         List<ProgramStep> steps = [];
         if (configs is null || configs.Count == 0)
@@ -218,9 +218,9 @@ public static class ProgramParser
         return steps;
     }
 
-    private static SetStep? ParseSet(SetStepConfig set, string path, DataScope scope, List<ConfigurationError> errors)
+    private static SetStep? ParseSet(SetStepConfig set, string path, DataScope scope, ErrorList errors)
     {
-        int before = errors.Count;
+        int before = errors.Total;
         string name = FieldRules.Required(set.Variable, $"{path}.Variable", errors);
         if (name.Length == 0)
         {
@@ -249,12 +249,12 @@ public static class ProgramParser
             datum => new FromData(datum.Name),
             constant => constant);
 
-        return errors.Count > before || source is null ? null : new SetStep(variable.Name, source);
+        return errors.Total > before || source is null ? null : new SetStep(variable.Name, source);
     }
 
     // A variable starts every run from its initial value; left out, that is
     // the type's zero. Types with no literal form yet cannot be variables.
-    private static object? DefaultOf(PlcType type, string path, List<ConfigurationError> errors)
+    private static object? DefaultOf(PlcType type, string path, ErrorList errors)
     {
         string text = type.Form switch
         {
@@ -279,7 +279,7 @@ public static class ProgramParser
 
     // The answer is cleared before the first block and written after the
     // last, both under the station's write timeout.
-    private static void CheckLongestRun(List<ProgramStep> steps, ProgramEnd? end, TimeSpan answerTimeout, string path, List<ConfigurationError> errors)
+    private static void CheckLongestRun(List<ProgramStep> steps, ProgramEnd? end, TimeSpan answerTimeout, string path, ErrorList errors)
     {
         TimeSpan longest = steps.Aggregate(TimeSpan.Zero, (sum, step) => sum + step.Timeout);
         if (end is { Answers: true })

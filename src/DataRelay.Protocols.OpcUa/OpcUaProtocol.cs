@@ -59,14 +59,14 @@ public sealed class OpcUaProtocol : IPlcProtocol
     public IReadOnlyList<string> Codes { get; } =
         [OpcUaCodes.EndpointMissing, OpcUaCodes.EndpointNotAbsolute, OpcUaCodes.EndpointScheme, OpcUaCodes.EndpointZone, OpcUaCodes.SecurityPolicyNone];
 
-    public PlcConnection? Parse(JsonElement section, string path, List<ConfigurationError> errors)
+    public PlcConnection? Parse(JsonElement section, string path, ErrorList errors)
     {
         if (SectionReader.Read<OpcUaLinkConfig>(section, path, errors) is not { } opcUa)
         {
             return null;
         }
 
-        int before = errors.Count;
+        int before = errors.Total;
         Uri? endpoint = ParseEndpoint(opcUa.EndpointUrl, Address.PathIn(path), errors);
 
         // The file reads a policy by its name alone, so the only one that can
@@ -79,7 +79,7 @@ public sealed class OpcUaProtocol : IPlcProtocol
                 "An unsecured PLC connection is not allowed; choose Basic256Sha256, Aes128Sha256RsaOaep or Aes256Sha256RsaPss."));
         }
 
-        return errors.Count > before ? null : new OpcUaConnection(endpoint!, opcUa.SecurityPolicy);
+        return errors.Total > before ? null : new OpcUaConnection(endpoint!, opcUa.SecurityPolicy);
     }
 
     public string? AddressWritten(JsonElement section) => SectionReader.Peek<OpcUaLinkConfig>(section)?.EndpointUrl;
@@ -149,7 +149,7 @@ public sealed class OpcUaProtocol : IPlcProtocol
 
     private static readonly IReadOnlyList<string> KeptFolders = [.. KeysOfAnotherPassword.OwnFolders, "trusted", "issuer"];
 
-    private static Uri? ParseEndpoint(string? url, string field, List<ConfigurationError> errors)
+    private static Uri? ParseEndpoint(string? url, string field, ErrorList errors)
     {
         if (string.IsNullOrWhiteSpace(url))
         {

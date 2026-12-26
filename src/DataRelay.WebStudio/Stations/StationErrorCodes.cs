@@ -14,6 +14,8 @@ public static class StationErrorCodes
     public const string ChoiceUnknown = "config.edit.choiceUnknown";
     public const string NotAStationDetail = "config.edit.notAStationDetail";
     public const string NotAStation = "config.edit.notAStation";
+    public const string TooLarge = "config.edit.tooLarge";
+    public const string TooManySaved = "config.edit.tooManySaved";
     public const string NameRunning = "config.edit.nameRunning";
     public const string NotRunning = "config.edit.notRunning";
     public const string IdInvalid = "config.edit.idInvalid";

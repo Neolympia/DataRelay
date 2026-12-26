@@ -112,6 +112,9 @@ not read; each such change is listed under **Changed** with what to do.
   say how to close a data folder made on another drive.
 - Restoring a snapshot at the first start through the API takes the one-time
   code in the `X-DataRelay-Setup-Code` header, no longer in the body.
+- At most 256 stations can be saved, as many as run, each of at most 2 MB, and a
+  station lists its first 100 problems: an account that may edit stations could
+  leave DataRelay without memory. A larger station already there still runs.
 - On Windows no other account can keep DataRelay from starting, or be sent a
   password typed at the terminal, by taking the name of its local channel
   first: the name is new at each start, and the data folder says it.

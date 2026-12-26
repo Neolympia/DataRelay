@@ -16,10 +16,10 @@ internal static class ExecuteParser
         string path,
         TimeSpan fallback,
         DataScope scope,
-        List<ConfigurationError> errors,
-        List<ConfigurationError> warnings)
+        ErrorList errors,
+        ErrorList warnings)
     {
-        int before = errors.Count;
+        int before = errors.Total;
         string procedure = FieldRules.Required(execute.ProcedureName, $"{path}.ProcedureName", errors);
         TimeSpan timeout = BlockRules.Timeout(execute.TimeoutMs, fallback, path, errors);
 
@@ -116,7 +116,7 @@ internal static class ExecuteParser
         }
 
         bool whole = inputs.Count == inputConfigs.Count && outputs.Count == outputConfigs.Count;
-        return errors.Count > before || !whole ? null : new ExecuteStep(procedure, inputs, outputs, timeout);
+        return errors.Total > before || !whole ? null : new ExecuteStep(procedure, inputs, outputs, timeout);
     }
 
     // A packet goes to the procedure as one JSON object, whose parameter's
@@ -127,8 +127,8 @@ internal static class ExecuteParser
         ParameterRule rule,
         string path,
         DataScope scope,
-        List<ConfigurationError> errors,
-        List<ConfigurationError> warnings)
+        ErrorList errors,
+        ErrorList warnings)
     {
         string name = config.FromPacket!.Trim();
         if (config.From is not null || config.Value is not null)

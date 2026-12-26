@@ -28,7 +28,7 @@ public sealed class OpcUaProtocolTests
         HashSet<string> made = [];
         foreach (string written in OpcUaInvalidSections.All)
         {
-            List<ConfigurationError> errors = [];
+            ErrorList errors = [];
 
             Assert.Null(Protocol.Parse(Section(written), "Plc.OpcUa", errors));
 
@@ -100,7 +100,7 @@ public sealed class OpcUaProtocolTests
     [Fact]
     public void ANewSection_ReadsBackAsTheAddressTypedWithAPolicyThatEncrypts()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         PlcConnection? connection = Protocol.Parse(Protocol.NewSection("opc.tcp://plc:4840"), "Plc.OpcUa", errors);
 
@@ -173,7 +173,7 @@ public sealed class OpcUaProtocolTests
     [Fact]
     public void TheFieldsOffered_AreTheSectionsWithThePathsOfTheirProblems()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Protocol.Parse(Section("""{"securityPolicy":"None"}"""), "Plc.OpcUa", errors);
 
@@ -285,7 +285,7 @@ public sealed class OpcUaProtocolTests
     [Fact]
     public void AnUnsecuredSection_IsRefusedAtItsPolicy()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Null(Protocol.Parse(Section("""{"endpointUrl":"opc.tcp://h:4840","securityPolicy":"None"}"""), "Plc.OpcUa", errors));
 
@@ -310,7 +310,7 @@ public sealed class OpcUaProtocolTests
     [InlineData("opc.tcp://[fe80::1%25eth0]:4840", OpcUaCodes.EndpointZone)]
     public void AnEndpointThatCannotConnect_IsRefusedAtItsField(string url, string code)
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Null(Protocol.Parse(Section($$"""{"endpointUrl":"{{url}}","securityPolicy":"Basic256Sha256"}"""), "Plc.OpcUa", errors));
 

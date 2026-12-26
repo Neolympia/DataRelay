@@ -11,14 +11,14 @@ internal abstract class ParameterRule
     // above or fixed; null with the reason in errors, or when the type is
     // not read and no step comes of the block. A datum that may not fit is
     // a warning.
-    public abstract ProcedureInput? Input(string parameter, ProcedureInputConfig config, string path, DataScope scope, List<ConfigurationError> errors, List<ConfigurationError> warnings);
+    public abstract ProcedureInput? Input(string parameter, ProcedureInputConfig config, string path, DataScope scope, ErrorList errors, ErrorList warnings);
 
     // The input that carries a packet, which travels as JSON text; null as
     // for any other input.
-    public abstract ProcedureInput? PacketInput(string parameter, FromPacket packet, string path, List<ConfigurationError> errors, List<ConfigurationError> warnings);
+    public abstract ProcedureInput? PacketInput(string parameter, FromPacket packet, string path, ErrorList errors, ErrorList warnings);
 
     // Whether an output can come back as a packet, which it does as JSON text.
-    public abstract bool ReturnsPacket(string shown, string path, List<ConfigurationError> errors);
+    public abstract bool ReturnsPacket(string shown, string path, ErrorList errors);
 
     // The shape of a new datum an output fills, whose bytes become an array
     // of at most as many elements as the station's protocol carries, when

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using DataRelay.Contracts;
 using DataRelay.Engine.Configuration;
@@ -721,6 +722,70 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.Equal((EditStatus.Conflict, StationCodes.StationSetTooMany), (outcome.Status, Assert.Single(outcome.Errors).Code));
         Assert.Null(_supervisor.Find("Linea2"));
         Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync("line1", By, Because, Ct)).Status);
+    }
+
+    // A station is saved up to a size, measured both as it is sent and as its
+    // file would hold it, and refused past it with nothing written, saying
+    // which limit. A larger file already there is still listed and still
+    // applied, so an update stops no plant. Risk: an account that may edit
+    // saves files so large that every look at the stations, and every start,
+    // takes more memory than the computer has.
+    [Fact]
+    public async Task Save_AStationPastTheLargestSize_IsRefused_AndOneAlreadyThereStillRuns()
+    {
+        // As it is saved, its address completed, so what is sent is as long.
+        await SaveAsync("other", TestStation.Config("Other"));
+        StationConfig saved = StationConfigJson.Deserialize((await TestStationFolder.In(_directory).ReadAsync("other", Ct))!)! with { Name = "Linea1" };
+
+        StationConfig Sized(int bytes)
+        {
+            StationConfig Named(string name) => saved with { Transactions = [saved.Transactions![0]! with { Name = name }] };
+            return Named(new string('n', bytes - Encoding.UTF8.GetByteCount(StationConfigJson.Serialize(Named(string.Empty)))));
+        }
+
+        async Task<EditOutcome> SendAsync(string id, string json)
+        {
+            using JsonDocument body = JsonDocument.Parse(json);
+            return await _editor.SaveAsync(id, body.RootElement, null, By, Ct);
+        }
+
+        // Short as it is sent, and past the limit once indented in its file.
+        string spreading = $$"""{"transactions":[{{string.Join(',', Enumerable.Repeat("{}", StationEditor.MaxStationBytes / 8))}}]}""";
+        string larger = StationConfigJson.Serialize(Sized(StationEditor.MaxStationBytes + 1));
+        foreach (string json in new[] { larger, spreading })
+        {
+            EditOutcome refused = await SendAsync("line1", json);
+            Assert.Equal((EditStatus.Rejected, StationErrorCodes.TooLarge), (refused.Status, Assert.Single(refused.Errors).Code));
+            Assert.False(TestStationFolder.In(_directory).Holds("line1"));
+        }
+
+        Assert.Equal(EditStatus.Done, (await SendAsync("line1", StationConfigJson.Serialize(Sized(StationEditor.MaxStationBytes)))).Status);
+
+        await TestStationFolder.In(_directory).WriteAsync("line1", larger, Ct);
+        Assert.Contains(await _overview.ListAsync(Ct), station => station.Id == "line1");
+        Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync("line1", By, Because, Ct)).Status);
+        Assert.Equal(["Linea1"], AtTheNextStart());
+    }
+
+    // As many stations are saved as run at once: one more, created or saved
+    // under a new file, is refused with nothing written, while one already
+    // there is saved again as before. Risk: an account that may edit fills
+    // the folder with files, all read at every look at the stations, until
+    // the computer has no memory left for the plant.
+    [Fact]
+    public async Task Save_OneMoreThanRun_IsRefused_AndOneAlreadyThereIsSaved()
+    {
+        foreach (int i in Enumerable.Range(1, StationSet.MaxStations))
+        {
+            await TestStationFolder.In(_directory).WriteAsync($"line{i}", "{}", Ct);
+        }
+
+        EditOutcome created = await _editor.CreateAsync("One more", null, TestStation.Controller, null, By, Ct);
+        EditOutcome saved = await SaveAsync("another", TestStation.Config());
+
+        Assert.All([created, saved], refused => Assert.Equal((EditStatus.Conflict, StationErrorCodes.TooManySaved), (refused.Status, Assert.Single(refused.Errors).Code)));
+        Assert.Equal(StationSet.MaxStations, TestStationFolder.In(_directory).Ids().Count);
+        Assert.Equal(EditStatus.Done, (await SaveAsync("line1", TestStation.Config())).Status);
     }
 
     // A new station is a draft with its name, its kind of controller and its PLC

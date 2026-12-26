@@ -8,15 +8,15 @@ namespace DataRelay.Engine.Programs.Reading;
 // A tag named by a block, checked the same way wherever it appears.
 internal static class ProgramTags
 {
-    public static PlcTag? Parse(string? written, string? type, int? maxLength, PlcRules plc, string path, List<ConfigurationError> errors)
+    public static PlcTag? Parse(string? written, string? type, int? maxLength, PlcRules plc, string path, ErrorList errors)
     {
         return Parse(written, type, maxLength, elements: null, start: null, plc, path, errors);
     }
 
     // A read's or a write's tag, which may be an array.
-    public static PlcTag? Parse(string? written, string? type, int? maxLength, int? elements, int? start, PlcRules plc, string path, List<ConfigurationError> errors)
+    public static PlcTag? Parse(string? written, string? type, int? maxLength, int? elements, int? start, PlcRules plc, string path, ErrorList errors)
     {
-        int before = errors.Count;
+        int before = errors.Total;
         string? address = ParseAddress(written, plc.Controller, $"{path}.Address", errors);
         PlcType? parsed = ParseType(type, plc, $"{path}.Type", errors);
         if (parsed is not null)
@@ -25,10 +25,10 @@ internal static class ProgramTags
         }
 
         CheckArray(elements, start, plc, path, errors);
-        return errors.Count > before || address is null || parsed is null ? null : new PlcTag(address, parsed, maxLength, elements, start ?? 0);
+        return errors.Total > before || address is null || parsed is null ? null : new PlcTag(address, parsed, maxLength, elements, start ?? 0);
     }
 
-    public static PlcTag? Parse(TagConfig? tag, PlcRules plc, string path, List<ConfigurationError> errors)
+    public static PlcTag? Parse(TagConfig? tag, PlcRules plc, string path, ErrorList errors)
     {
         if (tag is null)
         {
@@ -40,13 +40,13 @@ internal static class ProgramTags
     }
 
     // One of the controller's types, which every tag and variable must name.
-    public static PlcType? ParseType(string? written, PlcRules plc, string path, List<ConfigurationError> errors)
+    public static PlcType? ParseType(string? written, PlcRules plc, string path, ErrorList errors)
     {
         string type = FieldRules.Required(written, path, errors);
         return type.Length == 0 ? null : plc.Controller.Types.Parse(type, path, errors);
     }
 
-    private static string? ParseAddress(string? text, IController controller, string path, List<ConfigurationError> errors)
+    private static string? ParseAddress(string? text, IController controller, string path, ErrorList errors)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -70,7 +70,7 @@ internal static class ProgramTags
     // A length goes with the types whose size the type alone does not give,
     // as the PLC declares it, and with no other; and it stays within what
     // the controller's type holds.
-    public static void CheckLength(PlcType type, int? maxLength, PlcRules plc, string path, List<ConfigurationError> errors)
+    public static void CheckLength(PlcType type, int? maxLength, PlcRules plc, string path, ErrorList errors)
     {
         IController controller = plc.Controller;
         if (type.TakesLength && maxLength is null or <= 0)
@@ -102,7 +102,7 @@ internal static class ProgramTags
     // An array names how many elements it takes, within what one message of
     // the station's protocol carries, and where they begin, counted from its
     // first element.
-    private static void CheckArray(int? elements, int? start, PlcRules plc, string path, List<ConfigurationError> errors)
+    private static void CheckArray(int? elements, int? start, PlcRules plc, string path, ErrorList errors)
     {
         if (elements is null)
         {

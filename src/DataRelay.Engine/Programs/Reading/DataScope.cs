@@ -32,7 +32,7 @@ internal sealed class DataScope
 
     // A packet from a read knows what it holds; one a procedure returns holds
     // whatever the procedure put in it, known only as the run goes.
-    public void AddPacket(string name, IReadOnlyList<Datum>? contents, string path, List<ConfigurationError> errors)
+    public void AddPacket(string name, IReadOnlyList<Datum>? contents, string path, ErrorList errors)
     {
         if (_packets.TryGetValue(name, out Packet? existing))
         {
@@ -49,7 +49,7 @@ internal sealed class DataScope
 
     // Using a packet uses every datum in it: they all reach the procedure.
     // One that no block above made is refused at path.
-    public Packet? UsePacket(string name, string path, List<ConfigurationError> errors)
+    public Packet? UsePacket(string name, string path, ErrorList errors)
     {
         if (!_packets.TryGetValue(name, out Packet? found))
         {
@@ -75,7 +75,7 @@ internal sealed class DataScope
     // value is of a kind the variable can hold. Anything else given a value
     // twice would leave the blocks below guessing which value they get. A
     // value of a shape not known fills any variable.
-    public void Assign(string name, DatumShape? assigned, string path, List<ConfigurationError> errors)
+    public void Assign(string name, DatumShape? assigned, string path, ErrorList errors)
     {
         if (!_data.TryGetValue(name, out Datum? existing))
         {

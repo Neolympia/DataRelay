@@ -37,7 +37,7 @@ public sealed class TestDatabaseProvider(
 
     public IProcedureSignatureReader? Signatures => signatures;
 
-    public DatabaseConnection? Parse(JsonElement section, string path, List<ConfigurationError> errors) =>
+    public DatabaseConnection? Parse(JsonElement section, string path, ErrorList errors) =>
         SectionReader.Read<TestDatabaseSection>(section, path, errors) is null ? null : new TestDatabaseConnection();
 
     public JsonElement Rewritten(JsonElement section) => SectionReader.Rewritten<TestDatabaseSection>(section);

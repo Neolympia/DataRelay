@@ -11,7 +11,7 @@ namespace DataRelay.Engine.Pieces;
 public static class SectionReader
 {
     // The record, or null with the section refused at its path.
-    public static T? Read<T>(JsonElement section, string path, List<ConfigurationError> errors)
+    public static T? Read<T>(JsonElement section, string path, ErrorList errors)
         where T : class
     {
         ArgumentNullException.ThrowIfNull(errors);

@@ -686,6 +686,7 @@ const ja: Messages = {
   "config.plcType.siemensCase": "Siemens PLC の型 '{text}' は {type} と書きます。",
   "config.plcType.siemensUnknown": "'{text}' は Siemens PLC の型ではありません（Bool、DInt、String など）。",
   "config.value.required": "値が必要です。",
+  "config.moreProblems": "最初の {max} 件の問題だけを表示しています。これらを修正すると残りが表示されます。",
   "config.length.missing": "{type} には、PLC で宣言された長さに一致する正の MaxLength が必要です。",
   "config.length.tooLong": "{controller} PLC の {type} は最大 {max} 文字です。",
   "config.length.notApplicable": "MaxLength は文字列にのみ適用され、{type} には適用されません。",
@@ -800,6 +801,10 @@ const ja: Messages = {
   "config.edit.fieldUnknown": "PLC のプロトコルに項目 '{field}' はありません。",
   "config.edit.notAStationDetail": "ステーションではありません: {detail}",
   "config.edit.notAStation": "ステーションではありません。",
+  "config.edit.tooLarge":
+    "このステーションのファイルは {size} MB になりますが、保存できるのは最大 {max} MB です。トランザクションを 2 つのステーションに分けるか、多数のタグの代わりに配列を読み書きしてください。",
+  "config.edit.tooManySaved":
+    "保存されているステーションは、DataRelay が実行できる上限の {max} 個に達しています。不要なステーションを削除してから、このステーションを保存してください。",
   "config.edit.nameRunning": "ステーション '{name}' はすでに {file} から実行中です。",
   "config.edit.notRunning": "ステーション '{name}' は実行中ではありません。",
   "config.edit.idInvalid": "'{id}' はステーションのファイル名にできません。英字、数字、'_'、'-'、'.' を使用し、{max} 文字以内にしてください。",

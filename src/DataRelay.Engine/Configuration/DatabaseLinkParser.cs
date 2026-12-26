@@ -30,7 +30,7 @@ public static class DatabaseLinkParser
     public static DatabaseLink? Parse(
         DatabaseConfig? database,
         PieceCatalog catalog,
-        List<ConfigurationError> errors)
+        ErrorList errors)
     {
         ArgumentNullException.ThrowIfNull(catalog);
 
@@ -67,7 +67,7 @@ public static class DatabaseLinkParser
     // what every file system takes the same way and nothing that could leave
     // the folder. Case does not tell names apart: every spelling reaches one
     // file.
-    private static string? Credential(string? written, List<ConfigurationError> errors)
+    private static string? Credential(string? written, ErrorList errors)
     {
         string credential = FieldRules.Required(written, DatabaseLink.CredentialPath, errors);
         if (credential.Length == 0)

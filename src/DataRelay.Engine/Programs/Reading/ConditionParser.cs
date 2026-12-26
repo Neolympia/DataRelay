@@ -10,9 +10,9 @@ namespace DataRelay.Engine.Programs.Reading;
 // would start the run at random.
 internal static class ConditionParser
 {
-    public static Condition? Parse(ConditionConfig? config, PlcRules plc, string path, List<ConfigurationError> errors)
+    public static Condition? Parse(ConditionConfig? config, PlcRules plc, string path, ErrorList errors)
     {
-        int before = errors.Count;
+        int before = errors.Total;
         int blocks = 0;
         Condition? condition = Node(config, plc, path, 1, underNot: false, ref blocks, errors);
 
@@ -25,10 +25,10 @@ internal static class ConditionParser
                 new Dictionary<string, object> { ["max"] = ProgramParser.MaxConditionBlocks, ["count"] = blocks }));
         }
 
-        return errors.Count > before ? null : condition;
+        return errors.Total > before ? null : condition;
     }
 
-    private static Condition? Node(ConditionConfig? config, PlcRules plc, string path, int depth, bool underNot, ref int blocks, List<ConfigurationError> errors)
+    private static Condition? Node(ConditionConfig? config, PlcRules plc, string path, int depth, bool underNot, ref int blocks, ErrorList errors)
     {
         if (config is null)
         {
@@ -89,9 +89,9 @@ internal static class ConditionParser
             : ParseEvent(config.Event!, plc, $"{path}.Event", underNot, errors);
     }
 
-    private static Compare? ParseCompare(CompareConfig compare, PlcRules plc, string path, List<ConfigurationError> errors)
+    private static Compare? ParseCompare(CompareConfig compare, PlcRules plc, string path, ErrorList errors)
     {
-        int before = errors.Count;
+        int before = errors.Total;
         PlcTag? tag = ProgramTags.Parse(compare.Tag, plc, $"{path}.Tag", errors);
 
         if (compare.Is is not { } comparison)
@@ -117,12 +117,12 @@ internal static class ConditionParser
             value = PlcLiteral.Parse(tag.Type, compare.Value, $"{path}.Value", errors);
         }
 
-        return errors.Count > before || tag is null || value is null || compare.Is is not { } known ? null : new Compare(tag, known, value);
+        return errors.Total > before || tag is null || value is null || compare.Is is not { } known ? null : new Compare(tag, known, value);
     }
 
-    private static Edge? ParseEvent(EventConfig @event, PlcRules plc, string path, bool underNot, List<ConfigurationError> errors)
+    private static Edge? ParseEvent(EventConfig @event, PlcRules plc, string path, bool underNot, ErrorList errors)
     {
-        int before = errors.Count;
+        int before = errors.Total;
         PlcTag? tag = ProgramTags.Parse(@event.Tag, plc, $"{path}.Tag", errors);
 
         if (underNot)
@@ -143,6 +143,6 @@ internal static class ConditionParser
                 new Dictionary<string, object> { ["event"] = kind.ToString(), ["type"] = tag.Type.Name }));
         }
 
-        return errors.Count > before || tag is null || @event.Is is not { } known ? null : new Edge(tag, known);
+        return errors.Total > before || tag is null || @event.Is is not { } known ? null : new Edge(tag, known);
     }
 }

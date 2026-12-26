@@ -28,9 +28,9 @@ public sealed class LinkSectionTests
     [InlineData("test", "TEST")]
     public void APartHoldingTwoSections_IsRefusedAtThePart(string first, string second)
     {
-        List<ConfigurationError> plc = [];
+        ErrorList plc = [];
         Assert.Null(PlcLinkParser.Parse(Part((first, "{}"), (second, "{}")), TestController.Instance, Catalog, plc));
-        List<ConfigurationError> database = [];
+        ErrorList database = [];
         Assert.Null(DatabaseLinkParser.Parse(Database("Db", (first, "{}"), (second, "{}")), Catalog, database));
 
         Assert.Equal(("Plc", StationCodes.StationPlcMany, 2), Single(plc));
@@ -44,7 +44,7 @@ public sealed class LinkSectionTests
     [Fact]
     public void ASectionNoPieceReads_IsRefusedNamingIt()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
         PlcLinkParser.Parse(Part(("modbus", "{}")), TestController.Instance, Catalog, errors);
         DatabaseLinkParser.Parse(Database("Db", ("mongo", "{}")), Catalog, errors);
 
@@ -60,7 +60,7 @@ public sealed class LinkSectionTests
     [Fact]
     public void ASection_IsFoundWhateverItsCase()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Equal<(IPlcProtocol, PlcConnection)?>(
             (Catalog.Protocols[0], new TestConnection("a")),
@@ -82,7 +82,7 @@ public sealed class LinkSectionTests
     [InlineData("[]")]
     public void ASectionItsRecordCannotHold_IsRefusedAtTheSection(string section)
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Null(PlcLinkParser.Parse(Part(("test", section)), TestController.Instance, Catalog, errors));
 
@@ -97,7 +97,7 @@ public sealed class LinkSectionTests
     [Fact]
     public void AProtocolNotSpeakingToTheController_IsRefusedAtItsSection()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Null(PlcLinkParser.Parse(Part(("silent", """{"host":"a"}""")), TestController.Instance, Catalog, errors));
 
@@ -118,7 +118,7 @@ public sealed class LinkSectionTests
     [InlineData("../keys", StationCodes.StationConnectionNameInvalid, "../keys")]
     public void TheCredential_IsReadBesideTheSection_AndHeldToTheRuleOnNames(string? credential, string code, string? name)
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Null(DatabaseLinkParser.Parse(Database(credential, ("test", "{}")), Catalog, errors));
 
@@ -134,7 +134,7 @@ public sealed class LinkSectionTests
     [Fact]
     public void APartMissingOrEmpty_IsRefusedListingTheSectionsThatWould()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         PlcLinkParser.Parse(null, TestController.Instance, Catalog, errors);
         PlcLinkParser.Parse(Part(), TestController.Instance, Catalog, errors);
@@ -156,7 +156,7 @@ public sealed class LinkSectionTests
     [Fact]
     public void ASectionAndACredentialBothWrong_AreToldTogether()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
 
         Assert.Null(DatabaseLinkParser.Parse(Database("bad name!", ("test", """{"server":"a"}""")), Catalog, errors));
 
@@ -188,7 +188,7 @@ public sealed class LinkSectionTests
     [Fact]
     public void ASectionHoldingNoJson_IsRefusedAndReadsAsNothing()
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
         Dictionary<string, JsonElement> unset = new() { ["test"] = default };
 
         Assert.Null(PlcLinkParser.Parse(unset, TestController.Instance, Catalog, errors));
@@ -262,12 +262,12 @@ public sealed class LinkSectionTests
 
         public IReadOnlyList<string> Codes { get; } = [];
 
-        public object? Parse(JsonElement section, string path, List<ConfigurationError> errors) => null;
+        public object? Parse(JsonElement section, string path, ErrorList errors) => null;
 
         public JsonElement Rewritten(JsonElement section) => section;
     }
 
-    private static (string, string, int) Single(List<ConfigurationError> errors)
+    private static (string, string, int) Single(ErrorList errors)
     {
         ConfigurationError error = Assert.Single(errors);
         return (error.Path, error.Code, (int)error.Values!["count"]);

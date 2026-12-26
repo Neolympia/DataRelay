@@ -177,7 +177,12 @@ public sealed partial class ConfigurationTextsTest
 
         // A controller the station's protocol does not speak to, which no
         // station of the catalog's controllers can reach.
-        PlcLinkParser.Parse(TestStation.Plc(), new TestController("Other"), TestCatalog.Instance, errors);
+        ErrorList unreachable = [];
+        PlcLinkParser.Parse(TestStation.Plc(), new TestController("Other"), TestCatalog.Instance, unreachable);
+        errors.AddRange(unreachable);
+
+        // More problems than a station lists.
+        errors.AddRange(Everything(StationParser.Parse(TestStation.Config() with { Transactions = new TransactionConfig?[ErrorList.Most + 1]! }, TestCatalog.Instance)));
 
         // Why a probe cannot search, which is no error of a file but is told
         // by a code and its sentence too, whatever the tests run on.
@@ -280,6 +285,20 @@ public sealed partial class ConfigurationTextsTest
                 errors.AddRange((await editor.SaveAsync("../out", empty.RootElement, null, By, Ct)).Errors);
                 errors.AddRange((await editor.SaveAsync("linea0", empty.RootElement, "of another file", By, Ct)).Errors);
             }
+
+            await Save("large", TestStation.Config() with { Name = new string('n', StationEditor.MaxStationBytes) });
+            string full = Directory.CreateDirectory(Path.Combine(directory, "full")).FullName;
+            StationFolder crowd = TestStationFolder.In(full);
+            foreach (int i in Enumerable.Range(0, StationSet.MaxStations))
+            {
+                await crowd.WriteAsync($"s{i}", "{}", Ct);
+            }
+
+            using (StationEditor crowded = Editor(crowd, new OneSecret(TestStation.Credential)))
+            {
+                errors.AddRange((await crowded.CreateAsync("Linea9", null, TestStation.Controller, null, By, Ct)).Errors);
+            }
+
             errors.AddRange((await editor.DeleteAsync("nowhere", By, "Cleaning", Ct)).Errors);
             errors.AddRange((await editor.DeleteAsync("nowhere", By, null, Ct)).Errors);
             errors.AddRange((await editor.TakeOfflineAsync("Nobody", By, "Cleaning", Ct)).Errors);

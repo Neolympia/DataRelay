@@ -8,7 +8,7 @@ public interface IParameterTypes
 {
     // The type as written, or null with the reason in errors at the path,
     // under one of the provider's codes.
-    ParameterType? Parse(string? text, string path, List<ConfigurationError> errors);
+    ParameterType? Parse(string? text, string path, ErrorList errors);
 
     // The key of the page's text for a parameter's type, in the database's
     // own words, since its types are written as it writes them.

@@ -42,6 +42,30 @@ internal static class EditRefusals
         StationErrorCodes.CannotSeal,
         "The data key cannot be opened here, or this computer has none: nothing can be saved.");
 
+    // bytes is how long the station's text is, as sent or as it would be
+    // saved, told rounded up so that it never reads as the limit itself.
+    public static EditOutcome? ForSize(int bytes)
+    {
+        const int Megabyte = 1024 * 1024;
+        const int Most = StationEditor.MaxStationBytes / Megabyte;
+        double size = Math.Ceiling(bytes * 10.0 / Megabyte) / 10;
+        return bytes <= StationEditor.MaxStationBytes
+            ? null
+            : EditOutcome.Of(
+                EditStatus.Rejected,
+                "$",
+                StationErrorCodes.TooLarge,
+                string.Create(CultureInfo.InvariantCulture, $"The station's file would be {size} MB, and at most {Most} MB is saved: divide its transactions between two stations, or read and write arrays in place of long lists of tags."),
+                new Dictionary<string, object> { ["size"] = size, ["max"] = Most });
+    }
+
+    public static EditOutcome TooManySaved { get; } = EditOutcome.Of(
+        EditStatus.Conflict,
+        "$",
+        StationErrorCodes.TooManySaved,
+        $"{StationSet.MaxStations} stations are saved, as many as DataRelay runs: delete one that is no longer needed, then save this one.",
+        new Dictionary<string, object> { ["max"] = StationSet.MaxStations });
+
     // The file is there and will not open.
     public static EditOutcome Unreadable(string id) =>
         new(EditStatus.Invalid, [StationFile.Unreadable(StationId.FileName(id))]);

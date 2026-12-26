@@ -14,7 +14,7 @@ internal sealed class TypedParameter(ParameterType type, string written, IParame
     // A datum comes with its type, the form it goes to the database in. Its
     // shape is known: a datum has none only as the output of a parameter
     // whose type was not read, and a station reads every type or none.
-    public override ProcedureInput? Input(string parameter, ProcedureInputConfig config, string path, DataScope scope, List<ConfigurationError> errors, List<ConfigurationError> warnings)
+    public override ProcedureInput? Input(string parameter, ProcedureInputConfig config, string path, DataScope scope, ErrorList errors, ErrorList warnings)
     {
         IInputSource? source = BlockRules.ParseSource<IInputSource>(
             config.From,
@@ -47,7 +47,7 @@ internal sealed class TypedParameter(ParameterType type, string written, IParame
         return new ProcedureInput(parameter, types.Shown(parameter), type, source);
     }
 
-    public override ProcedureInput? PacketInput(string parameter, FromPacket packet, string path, List<ConfigurationError> errors, List<ConfigurationError> warnings)
+    public override ProcedureInput? PacketInput(string parameter, FromPacket packet, string path, ErrorList errors, ErrorList warnings)
     {
         if (type.Family != ValueFamily.Text)
         {
@@ -73,7 +73,7 @@ internal sealed class TypedParameter(ParameterType type, string written, IParame
 
     // What the object holds is the procedure's to say, at run time; here it
     // can only be text.
-    public override bool ReturnsPacket(string shown, string path, List<ConfigurationError> errors)
+    public override bool ReturnsPacket(string shown, string path, ErrorList errors)
     {
         if (type.Family == ValueFamily.Text)
         {

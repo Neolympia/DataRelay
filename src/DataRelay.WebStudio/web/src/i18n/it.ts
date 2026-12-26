@@ -697,6 +697,7 @@ const it: Messages = {
   "config.plcType.siemensCase": "Il tipo di PLC Siemens '{text}' si scrive {type}.",
   "config.plcType.siemensUnknown": "'{text}' non è un tipo di PLC Siemens, come Bool, DInt o String.",
   "config.value.required": "Valore obbligatorio.",
+  "config.moreProblems": "Sono elencati solo i primi {max} problemi: gli altri compaiono una volta corretti questi.",
   "config.length.missing": "{type} richiede un MaxLength positivo, pari alla lunghezza dichiarata nel PLC.",
   "config.length.tooLong": "Un {type} contiene al massimo {max} caratteri su un PLC {controller}.",
   "config.length.notApplicable": "MaxLength vale solo per le stringhe, non per {type}.",
@@ -807,6 +808,9 @@ const it: Messages = {
   "config.edit.fieldUnknown": "Il protocollo del PLC non ha il campo '{field}'.",
   "config.edit.notAStationDetail": "Non è una stazione: {detail}",
   "config.edit.notAStation": "Non è una stazione.",
+  "config.edit.tooLarge":
+    "Il file della stazione sarebbe di {size} MB, e se ne salvano al massimo {max}: dividi le sue transazioni fra due stazioni, oppure leggi e scrivi array al posto di lunghi elenchi di tag.",
+  "config.edit.tooManySaved": "Ci sono già {max} stazioni salvate, quante DataRelay ne esegue: elimina quella che non serve più, poi salva questa.",
   "config.edit.nameRunning": "La stazione '{name}' è già in esecuzione da {file}.",
   "config.edit.notRunning": "La stazione '{name}' non è in esecuzione.",
   "config.edit.idInvalid": "'{id}' non può essere il nome di un file di stazione: usa lettere, cifre, '_', '-' e '.', al massimo {max} caratteri.",

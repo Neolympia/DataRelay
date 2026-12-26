@@ -25,7 +25,7 @@ public static class PlcLinkParser
         IReadOnlyDictionary<string, JsonElement>? plc,
         IController? controller,
         PieceCatalog catalog,
-        List<ConfigurationError> errors)
+        ErrorList errors)
     {
         ArgumentNullException.ThrowIfNull(catalog);
 

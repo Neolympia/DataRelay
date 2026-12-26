@@ -66,7 +66,7 @@ public sealed class SignatureComparisonSmokeTest(SqlServerFixture sql) : IClassF
 
     private static ParameterType TypeOf(string written)
     {
-        List<ConfigurationError> errors = [];
+        ErrorList errors = [];
         ParameterType? type = Types.Parse(written, string.Empty, errors);
         Assert.Empty(errors);
         return type!;

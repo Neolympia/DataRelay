@@ -14,15 +14,15 @@ internal sealed class UnreadParameter : ParameterRule
     {
     }
 
-    public override ProcedureInput? Input(string parameter, ProcedureInputConfig config, string path, DataScope scope, List<ConfigurationError> errors, List<ConfigurationError> warnings)
+    public override ProcedureInput? Input(string parameter, ProcedureInputConfig config, string path, DataScope scope, ErrorList errors, ErrorList warnings)
     {
         BlockRules.TakeSource(config.From, config.Value, path, scope, errors, out _);
         return null;
     }
 
-    public override ProcedureInput? PacketInput(string parameter, FromPacket packet, string path, List<ConfigurationError> errors, List<ConfigurationError> warnings) => null;
+    public override ProcedureInput? PacketInput(string parameter, FromPacket packet, string path, ErrorList errors, ErrorList warnings) => null;
 
-    public override bool ReturnsPacket(string shown, string path, List<ConfigurationError> errors) => true;
+    public override bool ReturnsPacket(string shown, string path, ErrorList errors) => true;
 
     public override DatumShape? OutputShape(int? mostArrayElements) => null;
 

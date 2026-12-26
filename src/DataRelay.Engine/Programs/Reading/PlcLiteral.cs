@@ -25,7 +25,7 @@ internal static class PlcLiteral
     }
 
     // The value, or null with the reason in errors.
-    public static object? Parse(PlcType type, string text, string path, List<ConfigurationError> errors)
+    public static object? Parse(PlcType type, string text, string path, ErrorList errors)
     {
         ArgumentNullException.ThrowIfNull(type);
 

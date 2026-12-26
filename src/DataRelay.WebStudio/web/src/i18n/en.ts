@@ -690,6 +690,7 @@ const en = {
   "config.plcType.siemensCase": "The Siemens PLC type '{text}' is written {type}.",
   "config.plcType.siemensUnknown": "'{text}' is not a Siemens PLC type, such as Bool, DInt or String.",
   "config.value.required": "Value is required.",
+  "config.moreProblems": "Only the first {max} problems are listed: the others show once these are corrected.",
   "config.length.missing": "{type} needs a positive MaxLength matching the length declared on the PLC.",
   "config.length.tooLong": "A {type} holds at most {max} characters on a {controller} PLC.",
   "config.length.notApplicable": "MaxLength applies to text only, not to {type}.",
@@ -797,6 +798,9 @@ const en = {
   "config.edit.fieldUnknown": "The PLC's protocol has no field '{field}'.",
   "config.edit.notAStationDetail": "Not a station: {detail}",
   "config.edit.notAStation": "Not a station.",
+  "config.edit.tooLarge":
+    "The station's file would be {size} MB, and at most {max} MB is saved: divide its transactions between two stations, or read and write arrays in place of long lists of tags.",
+  "config.edit.tooManySaved": "{max} stations are saved, as many as DataRelay runs: delete one that is no longer needed, then save this one.",
   "config.edit.nameRunning": "Station '{name}' is already running from {file}.",
   "config.edit.notRunning": "Station '{name}' is not running.",
   "config.edit.idInvalid": "'{id}' cannot be a station file name: use letters, digits, '_', '-' and '.', at most {max} characters.",

@@ -16,7 +16,7 @@ internal static class LinkSection
         IReadOnlyDictionary<string, JsonElement>? sections,
         IReadOnlyList<T> pieces,
         LinkPart part,
-        List<ConfigurationError> errors)
+        ErrorList errors)
         where T : class, ISectionPiece<object>
     {
         if (sections is null || sections.Count == 0)
@@ -101,12 +101,12 @@ internal static class LinkSection
     // What the piece reads of its section, or null with the reasons in
     // errors. A piece that reads nothing names its reason, or a station would
     // be refused, or reach no PLC or no database, without one.
-    public static TConnection? Read<TConnection>(ISectionPiece<TConnection> piece, JsonElement section, string path, List<ConfigurationError> errors)
+    public static TConnection? Read<TConnection>(ISectionPiece<TConnection> piece, JsonElement section, string path, ErrorList errors)
         where TConnection : class
     {
-        int before = errors.Count;
+        int before = errors.Total;
         TConnection? connection = piece.Parse(section, path, errors);
-        if (errors.Count > before)
+        if (errors.Total > before)
         {
             return null;
         }

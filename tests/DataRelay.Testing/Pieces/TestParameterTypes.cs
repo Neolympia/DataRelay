@@ -33,7 +33,7 @@ public sealed partial class TestParameterTypes : IParameterTypes
 
     public string UnboundedText => "text";
 
-    public ParameterType? Parse(string? text, string path, List<ConfigurationError> errors)
+    public ParameterType? Parse(string? text, string path, ErrorList errors)
     {
         ArgumentNullException.ThrowIfNull(errors);
 

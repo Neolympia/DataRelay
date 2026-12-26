@@ -19,7 +19,7 @@ public sealed class SectionReaderTests
     {
         foreach (JsonElement section in new[] { Json("""{"name":"a","other":1}"""), Json("""{"name":1}"""), default })
         {
-            List<ConfigurationError> errors = [];
+            ErrorList errors = [];
 
             Assert.Null(SectionReader.Read<Sample>(section, "Plc.Sample", errors));
             ConfigurationError error = Assert.Single(errors);

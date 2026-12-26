@@ -17,5 +17,5 @@ internal sealed class UnreadParameters : ParameterRules
 
     public override string Shown(string parameter) => parameter;
 
-    public override ParameterRule? Read(string? type, string path, List<ConfigurationError> errors) => UnreadParameter.Instance;
+    public override ParameterRule? Read(string? type, string path, ErrorList errors) => UnreadParameter.Instance;
 }

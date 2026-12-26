@@ -712,6 +712,7 @@ const de: Messages = {
   "config.plcType.siemensCase": "Der Siemens-Datentyp '{text}' wird {type} geschrieben.",
   "config.plcType.siemensUnknown": "'{text}' ist kein Siemens-Datentyp wie Bool, DInt oder String.",
   "config.value.required": "Ein Wert ist erforderlich.",
+  "config.moreProblems": "Nur die ersten {max} Probleme sind aufgeführt: Die übrigen erscheinen, sobald diese behoben sind.",
   "config.length.missing": "{type} braucht eine positive MaxLength, die der in der SPS deklarierten Länge entspricht.",
   "config.length.tooLong": "Ein {type} fasst auf einer {controller}-SPS höchstens {max} Zeichen.",
   "config.length.notApplicable": "MaxLength gilt nur für Text, nicht für {type}.",
@@ -824,6 +825,10 @@ const de: Messages = {
   "config.edit.fieldUnknown": "Das Protokoll der SPS hat kein Feld '{field}'.",
   "config.edit.notAStationDetail": "Keine Station: {detail}",
   "config.edit.notAStation": "Keine Station.",
+  "config.edit.tooLarge":
+    "Die Datei der Station wäre {size} MB groß, gespeichert werden höchstens {max} MB: Verteilen Sie ihre Transaktionen auf zwei Stationen, oder lesen und schreiben Sie Arrays anstelle langer Listen von PLC-Variablen.",
+  "config.edit.tooManySaved":
+    "Es sind bereits {max} Stationen gespeichert, so viele, wie DataRelay ausführt: Löschen Sie eine, die nicht mehr gebraucht wird, und speichern Sie dann diese.",
   "config.edit.nameRunning": "Die Station '{name}' läuft bereits aus {file}.",
   "config.edit.notRunning": "Die Station '{name}' läuft nicht.",
   "config.edit.idInvalid": "'{id}' kann kein Stationsdateiname sein: Verwenden Sie Buchstaben, Ziffern, '_', '-' und '.', höchstens {max} Zeichen.",

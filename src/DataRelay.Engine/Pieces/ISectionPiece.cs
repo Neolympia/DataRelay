@@ -10,7 +10,7 @@ public interface ISectionPiece<out TConnection> : IPiece
 {
     // What its section describes, or null with the reasons in errors, at the
     // path of the section the engine gives and its fields.
-    TConnection? Parse(JsonElement section, string path, List<ConfigurationError> errors);
+    TConnection? Parse(JsonElement section, string path, ErrorList errors);
 
     // The section as the studio writes it, its keys in their case and its
     // defaults filled in, so that two files are compared by what they say;

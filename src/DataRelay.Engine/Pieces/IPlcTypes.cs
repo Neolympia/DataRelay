@@ -11,5 +11,5 @@ public interface IPlcTypes
 
     // The type as written, or null with the reason in errors at the path,
     // under one of the controller's codes.
-    PlcType? Parse(string written, string path, List<ConfigurationError> errors);
+    PlcType? Parse(string written, string path, ErrorList errors);
 }

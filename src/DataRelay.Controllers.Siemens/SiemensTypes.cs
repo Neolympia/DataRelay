@@ -129,7 +129,7 @@ public sealed class SiemensTypes : IPlcTypes
     // same never differ by a type's case.
     public static PlcType? Named(string name) => Names.GetValueOrDefault(name) is { } type && type.Name == name ? type : null;
 
-    public PlcType? Parse(string written, string path, List<ConfigurationError> errors)
+    public PlcType? Parse(string written, string path, ErrorList errors)
     {
         ArgumentNullException.ThrowIfNull(written);
         ArgumentNullException.ThrowIfNull(errors);
