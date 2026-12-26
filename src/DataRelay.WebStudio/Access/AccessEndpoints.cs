@@ -116,9 +116,11 @@ public static class AccessEndpoints
 
         changes.MapPost("/sign-out", async (HttpContext context, UserStore users, ClosedSessions closed, AuditLog audit, CancellationToken ct) =>
         {
-            if (context.User.Identity?.IsAuthenticated == true)
+            // A key has no session to close, and an entry for each time one asks
+            // would fill the log.
+            if (context.User.Identity?.IsAuthenticated == true && AuditActor.Of(context) is { Via: AuditActor.Session } actor)
             {
-                await audit.RecordAsync(new AuditRecord(AuditAction.SignedOut, AuditActor.Of(context), context.User.Identity.Name), ct);
+                await audit.RecordAsync(new AuditRecord(AuditAction.SignedOut, actor, context.User.Identity.Name), ct);
             }
 
             await AccessSetup.SignOutAsync(context, users, closed, ct);

@@ -66,6 +66,20 @@ public sealed class ServiceAccountTest : AdminSessionTest
         Assert.Equal(HttpStatusCode.Unauthorized, (await system.GetAsync("/api/state", Ct)).StatusCode);
     }
 
+    // Signing out with a key closes nothing, so it leaves no entry: the log
+    // is kept for good. Risk: a service that may only look filling the disk
+    // by asking to sign out over and over.
+    [Fact]
+    public async Task SigningOutWithAKey_IsNotRecorded()
+    {
+        using HttpClient service = Host.WithKey(await StudioHost.NewServiceKeyAsync(Admin, "Mes", "Observer"));
+
+        await StudioHost.PostAsync(service, "/api/access/sign-out");
+
+        Assert.Empty(await Host.Audit.FindAsync(new AuditQuery(Action: AuditAction.SignedOut), Ct));
+        Assert.Equal(HttpStatusCode.OK, (await service.GetAsync("/api/state", Ct)).StatusCode);
+    }
+
     // A system has keys, not a password, so it can never sign in; and a
     // person signs in, so has no keys.
     [Fact]
