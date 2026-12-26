@@ -11,6 +11,9 @@ public sealed record KeyPages(string LocalUrl, NetworkListening? Network)
 
     public bool OnNetwork => Network is not null;
 
+    // Whose word is taken for a client's address and scheme, as in the studio.
+    public TrustedProxies Proxies { get; init; } = TrustedProxies.None;
+
     internal static KeyPages? FromEnvironment(string localUrl, NetworkListening? listening, out string? error) =>
         Parse(Environment.GetEnvironmentVariable(Variable), localUrl, listening, out error);
 

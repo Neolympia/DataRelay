@@ -260,6 +260,40 @@ public sealed class LostKeyApiTest : IAsyncDisposable
         Assert.Equal(AuditAction.StartedOver, Assert.Single(await _audit!.FindAsync(new AuditQuery(), Ct)).Action);
     }
 
+    // With the key's pages on the network, the local port still answers plain
+    // HTTP only to this computer: a request sent to another site's name, or
+    // passed on by a proxy that served its client in plain HTTP or that nobody
+    // declared, is refused, the page included, while a trusted proxy serving
+    // HTTPS passes. Risk: a page of another site that points its own name here
+    // answered as if it were ours, or the code typed in clear.
+    [Theory]
+    [InlineData("Host", "rebound.example", null, false)]
+    [InlineData("X-Forwarded-For", "192.0.2.7", null, false)]
+    [InlineData("X-Forwarded-For", "192.0.2.7", "http", true)]
+    [InlineData("X-Forwarded-For", "192.0.2.7", "https", false)]
+    public async Task OnTheNetwork_PlainHttpFromOutside_IsRefused(string header, string value, string? scheme, bool trusted)
+    {
+        _folder.KeepThenLose();
+        using var network = new KeyPageNetwork();
+        await StartAsync(_folder.Seal(), network.Endpoint, trusted ? TrustedLoopback() : null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, await PageAsync(header, value, scheme));
+        Assert.Equal(HttpStatusCode.OK, (await _client!.GetAsync("/api/access", Ct)).StatusCode);
+    }
+
+    // A trusted proxy that serves its clients over HTTPS reaches the key's
+    // pages when they are on the network. Risk: a plant behind a proxy whose
+    // key nobody can unlock or put back from there.
+    [Fact]
+    public async Task OnTheNetwork_ATrustedProxyServingHttps_Passes()
+    {
+        _folder.KeepThenLose();
+        using var network = new KeyPageNetwork();
+        await StartAsync(_folder.Seal(), network.Endpoint, TrustedLoopback());
+
+        Assert.Equal(HttpStatusCode.OK, await PageAsync("X-Forwarded-For", "192.0.2.7", "https"));
+    }
+
     // Putting the key back needs the code now in the file, and the code is
     // checked first: with a wrong one, an unreadable file is refused as a
     // wrong code, not as a damaged file, and nothing changes or is recorded.
@@ -659,16 +693,30 @@ public sealed class LostKeyApiTest : IAsyncDisposable
         _folder.Dispose();
     }
 
-    private async Task<WebApplication> StartAsync(DataSeal seal, HttpsEndpoint? network = null)
+    private async Task<WebApplication> StartAsync(DataSeal seal, HttpsEndpoint? network = null, TrustedProxies? proxies = null)
     {
         _audit = new AuditLog(Path.Combine(_folder.Data, "audit"), seal, TimeProvider.System);
         WebApplication app = StudioApp.BuildLostKey(
-            seal, StudioSeal.KeptIn(_folder.Stations, _folder.Secrets, _folder.Data, seal), _audit, _folder.Data, new Listening(LocalChannel.Of(_folder.Data), "http://127.0.0.1:0", network), CheapHashing.ForKeyCopy);
+            seal, StudioSeal.KeptIn(_folder.Stations, _folder.Secrets, _folder.Data, seal), _audit, _folder.Data, new Listening(LocalChannel.Of(_folder.Data), "http://127.0.0.1:0", network), CheapHashing.ForKeyCopy, proxies);
         _started.Add(app);
         await app.StartAsync(Ct);
         _client = new HttpClient { BaseAddress = new Uri(app.Urls.Single(url => url.StartsWith("http://127.0.0.1:", StringComparison.Ordinal))) };
         _client.DefaultRequestHeaders.Add(StudioRequestsOnly.Header, "1");
         return app;
+    }
+
+    private static TrustedProxies TrustedLoopback() => TrustedProxies.Parse("127.0.0.1", out _)!;
+
+    private async Task<HttpStatusCode> PageAsync(string header, string value, string? scheme)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/access");
+        request.Headers.Add(header, value);
+        if (scheme is not null)
+        {
+            request.Headers.Add("X-Forwarded-Proto", scheme);
+        }
+
+        return (await _client!.SendAsync(request, Ct)).StatusCode;
     }
 
     private static async Task<HttpResponseMessage> StartOverAsync(HttpClient client, string code, bool header = true)

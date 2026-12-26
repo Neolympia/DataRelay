@@ -49,7 +49,7 @@ public static class LockedStart
         StartupReport.WriteLocked(report, channel, place.DataDirectory, pages?.LocalUrl, network, code);
         using var unlock = new KeyUnlock(place.Seal, place.Keeper, place.Files.Slots, TimeProvider.System);
         using AuditLog audit = new(AuditLog.DirectoryIn(place.DataDirectory), place.Seal, TimeProvider.System);
-        WebApplication page = StudioApp.BuildLocked(unlock, place.Kept, audit, place.DataDirectory, new Listening(channel, pages?.LocalUrl, network), place.Files.KeyCopy);
+        WebApplication page = StudioApp.BuildLocked(unlock, place.Kept, audit, place.DataDirectory, new Listening(channel, pages?.LocalUrl, network), place.Files.KeyCopy, pages?.Proxies);
 
         Unlocked? unlocked;
         using (owner?.Follow(page))

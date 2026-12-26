@@ -137,7 +137,7 @@ return await ProcessExit.RunAsync(report, where, async exit =>
 
     var place = new StartPlace(command.ConfigurationPath, data, CommandLine.ProtocolsDirectory(), CommandLine.SecretsDirectory(), seal, keeper, PasswordFiles.FullCost);
     StartupReport.WriteChannel(report, channel);
-    switch (await KeyStart.RunAsync(place, aliases, channel, command.Web ? keyPages : null, exit.Owner, report))
+    switch (await KeyStart.RunAsync(place, aliases, channel, command.Web ? keyPages with { Proxies = proxies } : null, exit.Owner, report))
     {
         case KeyStart.Outcome.Refused refused:
             return exit.Refuse(refused.Why);

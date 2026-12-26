@@ -104,24 +104,7 @@ public static class StudioApp
             builder.Services.AddHsts(options => options.MaxAge = TimeSpan.FromDays(365));
         }
 
-        // Only the listed proxies are believed, and only for the client's
-        // address and scheme. The framework's own defaults trust loopback;
-        // they are cleared, so a proxy on this machine is trusted only when
-        // somebody says so.
-        builder.Services.Configure<ForwardedHeadersOptions>(options =>
-        {
-            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            options.KnownProxies.Clear();
-            options.KnownIPNetworks.Clear();
-            foreach (System.Net.IPNetwork network in proxies.Networks)
-            {
-                options.KnownIPNetworks.Add(network);
-            }
-
-            // A chain of trusted proxies is followed to its first untrusted
-            // hop, however long it is.
-            options.ForwardLimit = null;
-        });
+        Believe(builder.Services, proxies);
         builder.Services.AddSingleton(audit);
         builder.Services.AddKeyPasswords(startup.Seal, keeper, files.Slots, keyPasswordsFromNetwork);
         builder.Services.AddAuditCopy(dataDirectory, startup.Seal);
@@ -143,14 +126,7 @@ public static class StudioApp
         WebApplication app = builder.Build();
         app.Use(BrowserSafeguards.ApplyAsync);
 
-        if (proxies.Any)
-        {
-            app.Use(ThisComputer.MarkElsewhereAsync);
-            app.UseForwardedHeaders();
-        }
-
-        app.UseMiddleware<ForwardingGuard>();
-        app.UseMiddleware<EncryptedFromOutside>();
+        RefusePlainHttpFromOutside(app, proxies);
         app.UseMiddleware<AuditGuard>();
         app.UseMiddleware<MalformedGuard>();
         app.UseMiddleware<StudioRequestsOnly>();
@@ -205,10 +181,11 @@ public static class StudioApp
         AuditLog audit,
         string dataDirectory,
         Listening listening,
-        PasswordFile keyCopyFile)
+        PasswordFile keyCopyFile,
+        TrustedProxies? proxies = null)
     {
         ArgumentNullException.ThrowIfNull(seal);
-        return BuildKeyPage(seal, kept, audit, dataDirectory, listening, keyCopyFile, services => services.AnswerSystemd(), LostKeyEndpoints.Map);
+        return BuildKeyPage(seal, kept, audit, dataDirectory, listening, keyCopyFile, proxies ?? TrustedProxies.None, services => services.AnswerSystemd(), LostKeyEndpoints.Map);
     }
 
     // While the data key waits for an administrator's password: only the page
@@ -224,16 +201,18 @@ public static class StudioApp
         AuditLog audit,
         string dataDirectory,
         Listening listening,
-        PasswordFile keyCopyFile)
+        PasswordFile keyCopyFile,
+        TrustedProxies? proxies = null)
     {
         ArgumentNullException.ThrowIfNull(unlock);
-        return BuildKeyPage(unlock.Seal, kept, audit, dataDirectory, listening, keyCopyFile, services => services.AddSingleton(unlock), UnlockEndpoints.Map);
+        return BuildKeyPage(unlock.Seal, kept, audit, dataDirectory, listening, keyCopyFile, proxies ?? TrustedProxies.None, services => services.AddSingleton(unlock), UnlockEndpoints.Map);
     }
 
     // A page served while nothing can be read, and what a key copy needs to
     // put the key back. Without the network: the local port and the channel,
-    // and requests from this computer alone. With it: HTTPS there too, never
-    // plain HTTP, and the code or the password is what holds.
+    // and requests from this computer alone. With it: HTTPS there too, plain
+    // HTTP refused from outside as the studio refuses it, and the code or the
+    // password is what holds.
     private static WebApplication BuildKeyPage(
         DataSeal seal,
         IReadOnlyList<SealedFolder> kept,
@@ -241,6 +220,7 @@ public static class StudioApp
         string dataDirectory,
         Listening listening,
         PasswordFile keyCopyFile,
+        TrustedProxies proxies,
         Action<IServiceCollection> addServices,
         Action<WebApplication> mapEndpoints)
     {
@@ -254,6 +234,7 @@ public static class StudioApp
         builder.Services.ThrowOnMalformed();
         builder.Services.AddRequestLogs();
         addServices(builder.Services);
+        Believe(builder.Services, proxies);
         builder.Services.AddSingleton(audit);
         builder.Services.AddSingleton(provider => new LostKey(
             seal,
@@ -269,6 +250,10 @@ public static class StudioApp
         {
             app.Use(FromThisComputerOnlyAsync);
         }
+        else
+        {
+            RefusePlainHttpFromOutside(app, proxies);
+        }
 
         // No AuditGuard: every route here that records catches the log's
         // fault and says so in its answer, since the key is back or set aside
@@ -278,6 +263,41 @@ public static class StudioApp
         mapEndpoints(app);
         ServePage(app, listening);
         return app;
+    }
+
+    // Only the listed proxies are believed, and only for the client's address
+    // and scheme. The framework's own defaults trust loopback; they are
+    // cleared, so a proxy on this machine is trusted only when somebody says
+    // so.
+    private static void Believe(IServiceCollection services, TrustedProxies proxies)
+    {
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+            options.KnownProxies.Clear();
+            options.KnownIPNetworks.Clear();
+            foreach (System.Net.IPNetwork network in proxies.Networks)
+            {
+                options.KnownIPNetworks.Add(network);
+            }
+
+            // A chain of trusted proxies is followed to its first untrusted
+            // hop, however long it is.
+            options.ForwardLimit = null;
+        });
+    }
+
+    // After Believe, and before anything that answers.
+    private static void RefusePlainHttpFromOutside(WebApplication app, TrustedProxies proxies)
+    {
+        if (proxies.Any)
+        {
+            app.Use(ThisComputer.MarkElsewhereAsync);
+            app.UseForwardedHeaders();
+        }
+
+        app.UseMiddleware<ForwardingGuard>();
+        app.UseMiddleware<EncryptedFromOutside>();
     }
 
     // The page's files, where the page is served at all: without the web

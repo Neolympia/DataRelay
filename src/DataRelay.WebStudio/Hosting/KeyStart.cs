@@ -94,7 +94,7 @@ public static class KeyStart
             HttpsEndpoint? network = pages?.On(certificate, report);
 
             using AuditLog audit = new(AuditLog.DirectoryIn(place.Data), seal, TimeProvider.System);
-            await using WebApplication lostKey = StudioApp.BuildLostKey(seal, place.Kept, audit, place.Data, new Listening(channel, pages?.LocalUrl, network), place.Files.KeyCopy);
+            await using WebApplication lostKey = StudioApp.BuildLostKey(seal, place.Kept, audit, place.Data, new Listening(channel, pages?.LocalUrl, network), place.Files.KeyCopy, pages?.Proxies);
             using (owner?.Follow(lostKey))
             {
                 try
