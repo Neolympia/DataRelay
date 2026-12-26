@@ -37,43 +37,45 @@ public static class KeyPasswordEndpoints
     }
 
     private static async Task<IResult> TurnOnAsync(
-        PasswordRequest body, HttpContext context, KeyPasswords passwords, UserStore users, SignInThrottle throttle, AuditLog audit, CancellationToken ct)
+        PasswordRequest body, HttpContext context, KeyPasswords passwords, AdministratorSlots slots, UserStore users, SignInThrottle throttle, AuditLog audit, CancellationToken ct)
     {
-        (string? name, IResult? refused) = await WhyNotAsync(body, context, passwords, users, throttle, audit, wantOn: true);
+        (UserAccount? verified, IResult? refused) = await WhyNotAsync(body, context, passwords, users, throttle, audit, wantOn: true);
         if (refused is not null)
         {
             return refused;
         }
 
-        return await ChangeAsync(
-            new AuditRecord(AuditAction.KeyPasswordsOn, AuditActor.Of(context), name),
-            () => passwords.TurnOn(name!, new Secret(body.Password!)),
-            audit,
-            ct);
+        // An account changed meanwhile has lost its session too.
+        return await ChangeAsync(async () => await slots.TryTurnOnAsync(verified!, new Secret(body.Password!), AuditActor.Of(context), ct)
+            ? Results.Ok()
+            : Results.Unauthorized());
     }
 
     private static async Task<IResult> TurnOffAsync(
         PasswordRequest body, HttpContext context, KeyPasswords passwords, UserStore users, SignInThrottle throttle, AuditLog audit, CancellationToken ct)
     {
-        (string? _, IResult? refused) = await WhyNotAsync(body, context, passwords, users, throttle, audit, wantOn: false);
+        (UserAccount? _, IResult? refused) = await WhyNotAsync(body, context, passwords, users, throttle, audit, wantOn: false);
         if (refused is not null)
         {
             return refused;
         }
 
-        return await ChangeAsync(new AuditRecord(AuditAction.KeyPasswordsOff, AuditActor.Of(context)), passwords.TurnOff, audit, ct);
-    }
-
-    private static async Task<IResult> ChangeAsync(AuditRecord record, Action change, AuditLog audit, CancellationToken ct)
-    {
-        try
+        return await ChangeAsync(async () =>
         {
-            await audit.RecordAsync(record, () =>
+            await audit.RecordAsync(new AuditRecord(AuditAction.KeyPasswordsOff, AuditActor.Of(context)), () =>
             {
-                change();
+                passwords.TurnOff();
                 return Task.CompletedTask;
             }, ct);
             return Results.Ok();
+        });
+    }
+
+    private static async Task<IResult> ChangeAsync(Func<Task<IResult>> change)
+    {
+        try
+        {
+            return await change();
         }
         catch (InvalidOperationException e)
         {
@@ -86,8 +88,8 @@ public static class KeyPasswordEndpoints
         }
     }
 
-    // The name of whoever asks, with no refusal, when the change may go on.
-    private static async Task<(string? Name, IResult? Refusal)> WhyNotAsync(
+    // The account of whoever asks, with no refusal, when the change may go on.
+    private static async Task<(UserAccount? Verified, IResult? Refusal)> WhyNotAsync(
         PasswordRequest body, HttpContext context, KeyPasswords passwords, UserStore users, SignInThrottle throttle, AuditLog audit, bool wantOn)
     {
         if (passwords.WhyNotHere(context) is { } elsewhere)
@@ -102,8 +104,7 @@ public static class KeyPasswordEndpoints
         }
 
         string name = context.User.Identity!.Name!;
-        (UserAccount? _, IResult? wrong) = await PasswordCheck.VerifyAsync(
+        return await PasswordCheck.VerifyAsync(
             users, throttle, audit, context, name, body.Password ?? string.Empty, StatusCodes.Status403Forbidden);
-        return (name, wrong);
     }
 }

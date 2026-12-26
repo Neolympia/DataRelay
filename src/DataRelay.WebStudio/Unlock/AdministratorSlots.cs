@@ -43,6 +43,36 @@ public sealed class AdministratorSlots(KeyPasswords passwords, UserStore users, 
         }
     }
 
+    // The passwords turned on by who has just typed theirs again, under the
+    // turn and only for the account as it was verified: its slot is the first,
+    // and one of an account removed, or given another password, meanwhile
+    // would unlock the plant for the wrong person. False when it is no longer
+    // that account; a key that cannot be kept anew throws.
+    public async Task<bool> TryTurnOnAsync(UserAccount verified, Secret password, AuditActor by, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(verified);
+        ArgumentNullException.ThrowIfNull(password);
+        await _turn.WaitAsync(ct);
+        try
+        {
+            if (users.Find(verified.Name) is not { HoldsKeySlot: true } now || now.Stamp != verified.Stamp)
+            {
+                return false;
+            }
+
+            await audit.RecordAsync(new AuditRecord(AuditAction.KeyPasswordsOn, by, now.Name), () =>
+            {
+                passwords.TurnOn(now.Name, password);
+                return Task.CompletedTask;
+            }, ct);
+            return true;
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
     // The names among names that hold a slot, for the users' page; null when
     // the passwords are off or the key's file cannot be read just now.
     public IReadOnlySet<string>? HoldersAmong(IEnumerable<string> names)
