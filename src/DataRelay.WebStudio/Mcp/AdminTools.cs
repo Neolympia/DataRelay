@@ -41,7 +41,7 @@ public static class AdminTools
     }
 
     [McpServerTool(Name = "set_user_access", ReadOnly = false, Destructive = true, Idempotent = true, OpenWorld = false)]
-    [Description("Replaces an account's role and grants with those given; only an account below your own role, with a role below yours and grants that fit it. The account's open sessions and live channels end, and its keys act with the new role from the next request. A role below Administrator also takes away that person's slot of the data key, while the key is under passwords. The answer is the account, as list_users gives it.")]
+    [Description("Replaces an account's role and grants with those given; only an account below your own role, with a role below yours and grants that fit it. An account below Administrator never becomes an Administrator, an Owner or an Auditor: it is deleted and added again with that role. The account's open sessions and live channels end, and its keys act with the new role from the next request. A role below Administrator also takes away that person's slot of the data key, while the key is under passwords. The answer is the account, as list_users gives it.")]
     [Authorize(Policy = nameof(Capability.ManageUsers))]
     [Mirrors("PUT", "/api/users/{name}/access")]
     public static async Task<CallToolResult> SetUserAccess(

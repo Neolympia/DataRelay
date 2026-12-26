@@ -379,6 +379,68 @@ public sealed class UserStoreTest : IDisposable
         Assert.Null(users.Find("Eva"));
     }
 
+    // An account an administrator manages never becomes an administrator, an
+    // owner or an auditor, not even by an owner's hand: refused as
+    // users.roleNeedsNewAccount, for a person and for a service, and left as
+    // it is. Between roles only owners manage it moves freely, and down it
+    // always goes. Raised, it would keep the password or the keys the
+    // administrator who managed it set, and they would sign in as the owner
+    // it has become.
+    [Fact]
+    public async Task AnAccountAnAdministratorManages_NeverClimbsOutOfTheirReach()
+    {
+        using UserStore users = await OwnedAsync();
+        await users.AddAsync("Ida", "a long enough secret", Role.Integrator, [], By, Ct);
+        await users.AddServiceAsync("Mes", Role.Observer, [], By, Ct);
+        await users.AddAsync("Ada", "a long enough secret", Role.Administrator, [], By, Ct);
+        (string Name, Role Role)[] climbs = [("Ida", Role.Administrator), ("Ida", Role.Owner), ("Ida", Role.Auditor), ("Mes", Role.Administrator), ("Mes", Role.Auditor)];
+
+        foreach ((string name, Role role) in climbs)
+        {
+            UserAccount before = users.Find(name)!;
+            AccountRefusedException refused = await Assert.ThrowsAsync<AccountRefusedException>(() => users.SetAccessAsync(name, role, [], By, Ct));
+
+            Assert.Equal("users.roleNeedsNewAccount", refused.Code);
+            Assert.Equal(before, users.Find(name));
+        }
+
+        await users.SetAccessAsync("Ada", Role.Auditor, [], By, Ct);
+        await users.SetAccessAsync("Ada", Role.Owner, [], By, Ct);
+        await users.SetAccessAsync("Ada", Role.Integrator, [], By, Ct);
+        await users.SetAccessAsync("Ida", Role.Operator, [], By, Ct);
+    }
+
+    // The roles an account is offered are exactly those the change takes, for
+    // whoever asks: tried with every role held, by an owner and by an
+    // administrator, for a person and for a service. A role offered and then
+    // refused, or kept back though it could be given, would mislead the page
+    // and the terminal alike.
+    [Fact]
+    public async Task TheRolesOfferedForAnAccount_AreThoseTheChangeTakes()
+    {
+        using UserStore users = await OwnedAsync();
+        await users.AddAsync("Ada", "a long enough secret", Role.Administrator, [], By, Ct);
+        foreach (Role held in Enum.GetValues<Role>())
+        {
+            await users.AddAsync($"{held}-person", "a long enough secret", held, [], By, Ct);
+            if (RoleHierarchy.FitsService(held))
+            {
+                await users.AddServiceAsync($"{held}-service", held, [], By, Ct);
+            }
+        }
+
+        foreach (string actor in new[] { By.Name!, "Ada" })
+        {
+            foreach (UserAccount target in users.All)
+            {
+                Role[] taken = [.. Enum.GetValues<Role>().Where(role =>
+                    Record.Exception(() => users.AccessOrRefuse(target.Name, role, [], ActingAs(actor))) is null)];
+
+                Assert.Equal(taken, RoleHierarchy.RolesFor(users.Find(actor)!, target));
+            }
+        }
+    }
+
     // Owners manage one another, the one exception to managing only those
     // below: an owner names another, who may set the first one's password and
     // remove them. Otherwise an owner who left, or forgot their password,

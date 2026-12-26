@@ -39,7 +39,7 @@ public sealed class AccountRefusedException : Exception
     private int Status => Code switch
     {
         "users.notFound" or "users.keyNotFound" or "users.notAnOwner" => StatusCodes.Status404NotFound,
-        "users.nameTaken" or "access.setupAlreadyDone" => StatusCodes.Status409Conflict,
+        "users.nameTaken" or "users.roleNeedsNewAccount" or "access.setupAlreadyDone" => StatusCodes.Status409Conflict,
         "users.notManaged" or "users.roleNotYours" or "access.wrongCredentials" => StatusCodes.Status403Forbidden,
         _ => StatusCodes.Status400BadRequest
     };

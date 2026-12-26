@@ -287,7 +287,9 @@ public sealed class UserStore : IDisposable
     {
         IReadOnlyList<Grant> given = AccessOrRefuse(role, grants, user.IsService);
         GivenOrRefuse(actor, role);
-        return given;
+        return RoleHierarchy.MayBecome(user.Role, role)
+            ? given
+            : throw new AccountRefusedException("users.roleNeedsNewAccount", $"'{user.Name}' cannot become {role}: whoever managed the account may know its password or hold its keys. Remove it and add it again with that role.");
     }
 
     // Somebody else's password, set by whoever manages them. The log says

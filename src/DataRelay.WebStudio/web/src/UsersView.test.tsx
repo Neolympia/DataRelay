@@ -6,8 +6,8 @@ import type { OfferedRole } from "./roles";
 import type { Account } from "./users";
 import { UsersView } from "./UsersView";
 
-const ada: Account = { name: "ada", role: "Observer", grants: [], service: false, managed: true, keys: null, keySlot: null };
-const line3: Account = { name: "line-3", role: "Observer", grants: [], service: true, managed: true, keys: [], keySlot: null };
+const ada: Account = { name: "ada", role: "Observer", grants: [], service: false, managed: true, roles: ["Observer", "Operator"], keys: null, keySlot: null };
+const line3: Account = { name: "line-3", role: "Observer", grants: [], service: true, managed: true, roles: ["Observer", "Operator"], keys: [], keySlot: null };
 const offer: OfferedRole[] = [
   { role: "Observer", grants: ["TranslateLogs"], service: true },
   { role: "Operator", grants: ["TakeSnapshots", "ManageCertificates", "TranslateLogs"], service: true },
@@ -67,7 +67,7 @@ describe("UsersView", () => {
     serve({
       "GET /api/users": () =>
         json([
-          { ...ada, managed: false, role: "Owner", grants: [] },
+          { ...ada, managed: false, roles: [], role: "Owner", grants: [] },
           { ...ada, name: "bob", role: "Operator", grants: ["TakeSnapshots"] },
         ]),
     });
@@ -106,6 +106,26 @@ describe("UsersView", () => {
     await user.click(within(window).getByRole("button", { name: "Save role and permissions" }));
 
     await waitFor(() => expect(sent()).toEqual([{ role: "Operator", grants: ["TranslateLogs"] }]));
+  });
+
+  // Of the roles the person may give, an account's window shows only those the server says
+  // this account may take, and says how to get the others. Risk: a role chosen that the
+  // server refuses, or a person left wondering where the administrator went.
+  it("leaves out the roles an account cannot climb to, and says so", async () => {
+    serve({ "GET /api/users": () => json([ada, { ...ada, name: "root2", role: "Auditor", roles: ["Observer", "Operator", "Auditor"] }]) });
+    show(<UsersView me="root" offer={[...offer, { role: "Auditor", grants: [], service: true }]} switchesFourEyes={false} />);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole("button", { name: "ada" }));
+    const below = screen.getByRole("dialog", { name: "ada" });
+    expect(within(below).queryByLabelText(/^Auditor/)).toBeNull();
+    expect(within(below).getByText(/go only to a new account/)).toBeTruthy();
+    await user.click(within(below).getByRole("button", { name: "Close" }));
+
+    await user.click(screen.getByRole("button", { name: "root2" }));
+    const auditor = screen.getByRole("dialog", { name: "root2" });
+    expect(within(auditor).getByLabelText(/^Auditor/)).toBeTruthy();
+    expect(within(auditor).queryByText(/go only to a new account/)).toBeNull();
   });
 
   // A service account just made opens its own window, on the field of its

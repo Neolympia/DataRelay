@@ -56,7 +56,7 @@ public sealed class LiveChannelTest : IAsyncLifetime
     [Fact]
     public async Task LosingTheRightToSeeTheState_ClosesTheLiveChannel()
     {
-        (string key, _) = await NewKeyAsync("Mes");
+        (string key, _) = await NewKeyAsync("Mes", Role.Administrator);
         await using HubConnection channel = await OpenAsync(key);
         Task closed = ClosedAsync(channel);
 
@@ -155,9 +155,9 @@ public sealed class LiveChannelTest : IAsyncLifetime
         Assert.Equal(System.Net.WebSockets.WebSocketState.Open, socket.State);
     }
 
-    private async Task<(string Key, ApiKey Record)> NewKeyAsync(string name)
+    private async Task<(string Key, ApiKey Record)> NewKeyAsync(string name, Role role = Role.Observer)
     {
-        await Host.Users.AddServiceAsync(name, Role.Observer, [], By, Ct);
+        await Host.Users.AddServiceAsync(name, role, [], By, Ct);
         return await Host.Users.CreateKeyAsync(name, "test", By, Ct);
     }
 

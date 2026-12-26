@@ -651,6 +651,8 @@ const ja: Messages = {
   "users.notManaged": "管理できるのは、自分より下のロールのアカウントだけです。自分のアカウントは管理できません。",
   "users.notAnOwner": "そのアカウントはオーナーではありません。",
   "users.roleNotYours": "付与できるのは、自分より下のロールだけです。",
+  "users.roleNeedsNewAccount":
+    "管理者、オーナー、監査担当のロールは、ほかの人が設定していないパスワードまたはキーを持つ新しいアカウントにのみ付与できます。このアカウントを削除し、そのロールで作り直してください。",
   "users.grantDoesNotFit": "この権限はそのロールには付与できません。",
   "users.serviceTooHigh": "サービスアカウントは最高でも管理者、または監査担当です。",
   "users.actorGone": "あなたのアカウントはもう存在しません。",

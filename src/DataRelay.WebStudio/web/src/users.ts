@@ -11,6 +11,9 @@ export type Account = {
   // Whether the signed-in person may change this account, as the server says: never their
   // own, a peer's or one above them.
   managed: boolean;
+  // The roles the signed-in person may give this account, as the server says: fewer than
+  // a new account's, since one below the administrators never climbs to them.
+  roles: Role[];
   keys: ApiKeyInfo[] | null;
   // While the data key is under passwords: whether this person's password
   // unlocks it at a restart. Null while the passwords are off, and always for

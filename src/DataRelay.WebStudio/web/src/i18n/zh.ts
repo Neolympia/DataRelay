@@ -637,6 +637,7 @@ const zh: Messages = {
   "users.notManaged": "您只能管理角色低于您的账户，不能管理自己的账户。",
   "users.notAnOwner": "该账户不是所有者。",
   "users.roleNotYours": "您只能授予低于自己的角色。",
+  "users.roleNeedsNewAccount": "管理员、所有者和审计员角色只能授予新账户，其密码或密钥未经他人设置：请删除此账户，并以该角色重新创建。",
   "users.grantDoesNotFit": "此权限不能授予该角色。",
   "users.serviceTooHigh": "服务账户最高为管理员，或为审计员。",
   "users.actorGone": "您的账户已不存在。",

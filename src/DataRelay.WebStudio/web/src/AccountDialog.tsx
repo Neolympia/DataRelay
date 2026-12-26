@@ -14,12 +14,12 @@ import { useConfirm } from "./useConfirm";
 import { useRefusal } from "./useRefusal";
 import { accounts, keySlotMark, type Account } from "./users";
 import { Button } from "./Button";
-import { caption, note, windowForm, windowFrame, windowMiddle, windowTitle } from "./ui";
+import { caption, hint, note, windowForm, windowFrame, windowMiddle, windowTitle } from "./ui";
 
 type Props = { account: Account; offer: OfferedRole[]; fresh: boolean; onChange: () => void; onClose: () => void };
 
 // One account the person manages, everything that may change on it: its role and grants,
-// among those the person may give, then either a new password (a person) or its keys (a
+// among those the person may give this account, then either a new password (a person) or its keys (a
 // system), then its deletion. Changing the access or a password signs that account out at
 // once. The window stays open over the account as read again, and
 // a refusal is said inside it, where the change was asked for.
@@ -32,6 +32,7 @@ export function AccountDialog({ account, offer, fresh, onChange, onClose }: Prop
   const [saved, setSaved] = useState(false);
   const [ask, asking] = useConfirm();
 
+  const open = offer.filter(({ role }) => account.roles.includes(role));
   const mark = keySlotMark(account);
   const changed = access.role !== account.role || [...access.grants].sort().join() !== [...account.grants].sort().join();
 
@@ -71,7 +72,8 @@ export function AccountDialog({ account, offer, fresh, onChange, onClose }: Prop
         <ScrollBox className={windowMiddle}>
           <div className="space-y-10">
             <FormSection title={t("users.accessSection")} ruled={false}>
-              <AccessChoice offer={offer} value={access} onChange={setAccess} />
+              <AccessChoice offer={open} value={access} onChange={setAccess} />
+              {open.length < offer.length && <p className={hint}>{t("users.roleNeedsNewAccount")}</p>}
               <Button
                 type="button"
                 look="primary"

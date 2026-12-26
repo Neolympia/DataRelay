@@ -37,6 +37,24 @@ public static class RoleHierarchy
         return Gives(actor.Role, role);
     }
 
+    // An account keeps to the roles whose accounts everybody who managed it
+    // still manages: whoever manages an account may have set its password or
+    // hold its keys, so raised out of their reach it would carry their way in
+    // up with it. An administrator, an owner or an auditor made out of an
+    // account below them is therefore a new account.
+    public static bool MayBecome(Role held, Role role) =>
+        Enum.GetValues<Role>().All(manager => !Gives(manager, held) || Gives(manager, role));
+
+    // The roles the actor may give an account that is already there, its own
+    // included; none when they do not manage it.
+    public static IReadOnlyList<Role> RolesFor(UserAccount actor, UserAccount target)
+    {
+        ArgumentNullException.ThrowIfNull(target);
+        return Manages(actor, target)
+            ? [.. Enum.GetValues<Role>().Where(role => MayGive(actor, role) && MayBecome(target.Role, role) && (!target.IsService || FitsService(role)))]
+            : [];
+    }
+
     // Every role the actor may give, in the ladder's order, the auditor last,
     // each with the grants that fit it and add to it: the same rules as the
     // checks above, told to the page and the terminal before they ask.

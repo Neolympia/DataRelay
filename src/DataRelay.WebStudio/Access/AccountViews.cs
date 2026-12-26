@@ -10,8 +10,9 @@ public static class AccountViews
     // who holds a slot and gets it at their next sign-in, null for anybody
     // else, a service included, and for everybody while the passwords are
     // off. managed says whether the viewer may change the account
-    // (RoleHierarchy.Manages), false when the viewer is gone. Both said here,
-    // so the page and the terminal show the same.
+    // (RoleHierarchy.Manages), false when the viewer is gone, and roles which
+    // roles they may give it. All said here, so the page and the terminal
+    // show the same.
     public static IReadOnlyList<object> List(UserStore users, IAdministratorSlots slots, string? viewer)
     {
         ArgumentNullException.ThrowIfNull(users);
@@ -42,6 +43,7 @@ public static class AccountViews
             grants = user.Grants,
             service = user.IsService,
             managed = viewer is not null && RoleHierarchy.Manages(viewer, user),
+            roles = viewer is null ? [] : RoleHierarchy.RolesFor(viewer, user),
             keys = user.IsService
                 ? (user.Keys ?? []).Select(key => new { id = key.Id, label = key.Label, created = key.Created })
                 : null,

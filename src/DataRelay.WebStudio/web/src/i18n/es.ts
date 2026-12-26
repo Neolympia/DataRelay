@@ -662,6 +662,8 @@ const es: Messages = {
   "users.notManaged": "Solo gestiona cuentas con un rol inferior al suyo, nunca la suya.",
   "users.notAnOwner": "Esa cuenta no es de un propietario.",
   "users.roleNotYours": "Solo puede asignar roles inferiores al suyo.",
+  "users.roleNeedsNewAccount":
+    "Administrador, Propietario y Auditor solo se dan a una cuenta nueva, con una contraseña o claves que nadie más haya puesto: elimine esta cuenta y créela de nuevo con ese rol.",
   "users.grantDoesNotFit": "Este permiso no se puede dar a ese rol.",
   "users.serviceTooHigh": "Una cuenta de servicio es como máximo Administrador, o Auditor.",
   "users.actorGone": "Su cuenta ya no existe.",

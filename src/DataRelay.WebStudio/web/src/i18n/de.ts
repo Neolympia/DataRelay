@@ -677,6 +677,8 @@ const de: Messages = {
   "users.notManaged": "Sie verwalten nur Konten mit einer niedrigeren Rolle als Ihrer, nie Ihr eigenes.",
   "users.notAnOwner": "Dieses Konto ist kein Eigentümer.",
   "users.roleNotYours": "Sie können nur Rollen unterhalb Ihrer eigenen vergeben.",
+  "users.roleNeedsNewAccount":
+    "Administrator, Eigentümer und Auditor erhält nur ein neues Konto, mit einem Passwort oder Schlüsseln, die niemand sonst gesetzt hat: Löschen Sie dieses Konto und legen Sie es mit dieser Rolle neu an.",
   "users.grantDoesNotFit": "Diese Berechtigung kann dieser Rolle nicht gegeben werden.",
   "users.serviceTooHigh": "Ein Dienstkonto ist höchstens Administrator oder Auditor.",
   "users.actorGone": "Ihr Konto existiert nicht mehr.",

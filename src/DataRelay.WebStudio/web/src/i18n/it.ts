@@ -662,6 +662,8 @@ const it: Messages = {
   "users.notManaged": "Gestisci solo gli account con un ruolo inferiore al tuo, mai il tuo.",
   "users.notAnOwner": "Questo account non è un proprietario.",
   "users.roleNotYours": "Puoi assegnare solo ruoli inferiori al tuo.",
+  "users.roleNeedsNewAccount":
+    "Amministratore, Proprietario e Auditor si danno solo a un account nuovo, con una password o chiavi che nessun altro ha impostato: elimina questo account e ricrealo con quel ruolo.",
   "users.grantDoesNotFit": "Questo permesso non si può dare a quel ruolo.",
   "users.serviceTooHigh": "Un account di servizio è al massimo Amministratore, oppure Auditor.",
   "users.actorGone": "Il tuo account non esiste più.",

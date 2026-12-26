@@ -655,6 +655,8 @@ const en = {
   "users.notManaged": "You manage only accounts whose role is below yours, never your own.",
   "users.notAnOwner": "That account is not an owner.",
   "users.roleNotYours": "You can give only roles below your own.",
+  "users.roleNeedsNewAccount":
+    "Administrator, Owner and Auditor go only to a new account, with a password or keys nobody else has set: delete this account and add it again with that role.",
   "users.grantDoesNotFit": "This permission cannot be given to that role.",
   "users.serviceTooHigh": "A service account is at most an Administrator, or an Auditor.",
   "users.actorGone": "Your account no longer exists.",

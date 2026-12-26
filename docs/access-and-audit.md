@@ -48,6 +48,9 @@ terminal, the API or an AI):
 
 - whoever manages accounts reaches only those whose role is below their own,
   never a peer's nor their own, and gives only roles below their own;
+- an account below Administrator never becomes an Administrator, an Owner or an
+  Auditor: whoever managed it may know its password or hold its keys, so it is
+  removed and added again with that role;
 - owners are the exception: they name one another, set one another's password
   and remove one another, but never themselves, so there is always an owner;
 - only owners manage auditors, so the people the audit log checks do not

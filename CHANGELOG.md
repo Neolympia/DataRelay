@@ -115,6 +115,9 @@ not read; each such change is listed under **Changed** with what to do.
 - A database's connection string that asks for LocalDB, a user instance or a
   database file is refused when it is set, since SQL Server would run as
   DataRelay's own account. One set before keeps working until it is set again.
+- An account below Administrator can no longer be made an Administrator, an
+  Owner or an Auditor: whoever managed it may know its password or hold its
+  keys. Remove it and add it again with that role.
 - Long texts, large files, slow readers and many sign-ins at once can no
   longer stop DataRelay's page or take its memory.
 

@@ -2,7 +2,16 @@ import { describe, expect, it } from "vitest";
 import type { Role } from "./roles";
 import { keySlotMark, type Account } from "./users";
 
-const person = (role: Role, keySlot: boolean | null): Account => ({ name: "ada", role, grants: [], service: false, managed: true, keys: null, keySlot });
+const person = (role: Role, keySlot: boolean | null): Account => ({
+  name: "ada",
+  role,
+  grants: [],
+  service: false,
+  managed: true,
+  roles: [],
+  keys: null,
+  keySlot,
+});
 
 describe("keySlotMark", () => {
   // Rule: the mark follows what the server says of each person: true, their
@@ -17,6 +26,6 @@ describe("keySlotMark", () => {
     expect(keySlotMark(person("Observer", true))).toBe("users.keySlot");
     expect(keySlotMark(person("Owner", false))).toBe("users.keySlotComing");
     expect(keySlotMark(person("Administrator", null))).toBeNull();
-    expect(keySlotMark({ name: "svc", role: "Administrator", grants: [], service: true, managed: true, keys: [], keySlot: null })).toBeNull();
+    expect(keySlotMark({ name: "svc", role: "Administrator", grants: [], service: true, managed: true, roles: [], keys: [], keySlot: null })).toBeNull();
   });
 });

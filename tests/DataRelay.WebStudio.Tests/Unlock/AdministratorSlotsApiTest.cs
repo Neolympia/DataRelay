@@ -75,7 +75,8 @@ public sealed class AdministratorSlotsApiTest
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(admin, HttpMethod.Put, $"/api/users/{Lucia}/access", new { role = "Integrator" })).StatusCode);
         Assert.Equal(1, KeySlots.Count(await KeyFileAsync(host)));
 
-        await host.Users.SetAccessAsync(Lucia, Role.Administrator, [], By, Ct);
+        await host.Users.RemoveAsync(Lucia, By, Ct);
+        await host.Users.AddAsync(Lucia, Changed, Role.Administrator, [], By, Ct);
         await SignInAsync(host, Lucia, Changed);
         Assert.Equal(2, KeySlots.Count(await KeyFileAsync(host)));
         Assert.Equal(HttpStatusCode.OK, (await SendAsync(admin, HttpMethod.Delete, $"/api/users/{Lucia}")).StatusCode);

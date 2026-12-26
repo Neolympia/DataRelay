@@ -178,7 +178,7 @@ public sealed class UserManagementTest : AdminSessionTest
         HttpClient mario = await Host.SignedInAsync("Mario", "a long enough secret", Role.Observer);
         Assert.Equal(HttpStatusCode.OK, (await mario.GetAsync("/api/state", Ct)).StatusCode);
 
-        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/users/Mario/access") { Content = JsonContent.Create(new { role = "Auditor" }) };
+        using var request = new HttpRequestMessage(HttpMethod.Put, "/api/users/Mario/access") { Content = JsonContent.Create(new { role = "Operator" }) };
         HttpResponseMessage changed = await Admin.SendAsync(request, Ct);
 
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
