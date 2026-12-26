@@ -170,7 +170,18 @@ public sealed class KeySlots
 
     // Names compare without regard to case, as accounts do.
     private static string TagOf(byte[] namesKey, string name) =>
-        Convert.ToHexString(HMACSHA256.HashData(namesKey, Encoding.UTF8.GetBytes(name.Trim().ToUpperInvariant())));
+        Convert.ToHexString(HMACSHA256.HashData(namesKey, Encoding.UTF8.GetBytes(Folded(name.Trim()))));
+
+    // In capitals, but for a character the accounts' comparison tells apart
+    // from its capital (a long s from an S): two accounts must never share
+    // one slot.
+    private static string Folded(string name) =>
+        string.Concat(name.EnumerateRunes().Select(rune =>
+        {
+            string written = rune.ToString();
+            string capital = written.ToUpperInvariant();
+            return written.Equals(capital, StringComparison.OrdinalIgnoreCase) ? capital : written;
+        }));
 
     private static byte[] FileOf(IReadOnlyList<Slot> slots) => [.. HeaderBytes, .. JsonSerializer.SerializeToUtf8Bytes(new SlotsFile(slots))];
 

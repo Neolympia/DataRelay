@@ -55,6 +55,23 @@ public sealed class KeySlotsTest
         Assert.Null(Slots.Open(key, "Mario", MarioPassword));
     }
 
+    // Two names the accounts tell apart have a slot each, also when their
+    // capitals are the same: tried with a long s in place of an s. Risk: an
+    // administrator making an account of such a name, whose password then
+    // takes the place of an owner's slot.
+    [Fact]
+    public void NamesTheAccountsTellApart_NeverShareASlot()
+    {
+        byte[] key = RandomNumberGenerator.GetBytes(DataSeal.KeySize);
+        byte[] file = Slots.Put(null, key, "Rossi", MarioPassword);
+
+        byte[] both = Slots.Put(file, key, "Ro\u017f\u017fi", LuciaPassword);
+
+        Assert.False(KeySlots.Has(file, NamesKey(key), "Ro\u017f\u017fi"));
+        Assert.NotNull(Slots.Open(both, "Rossi", MarioPassword));
+        Assert.True(KeySlots.Has(file, NamesKey(key), "ROSSI"));
+    }
+
     // Writing a slot anew replaces that name's slot alone, whatever the
     // case it is written in: the old password stops opening, the new one
     // opens, every other slot opens as before, and a name is found only
