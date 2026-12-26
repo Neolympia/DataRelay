@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -91,7 +92,7 @@ internal sealed class StudioHost : IAsyncDisposable
     // probes join the catalog when the test brought none of its own. With
     // ipv6Loopback the plain port and the network side listen on ::1 instead
     // of 127.0.0.1.
-    public static async Task<StudioHost> StartAsync(Func<string, Task>? prepareStations = null, TrustedProxies? proxies = null, HttpsEndpoint? network = null, bool https = false, bool fullKeyCopyCost = false, bool fullSnapshotCost = false, IDataKeyKeeper? keeper = null, SlotKeeper? slotKeeper = null, bool keyPagesOnNetwork = false, PieceCatalog? catalog = null, bool web = true, IReadOnlyList<IDeviceProbe>? probes = null, bool ipv6Loopback = false)
+    public static async Task<StudioHost> StartAsync(Func<string, Task>? prepareStations = null, TrustedProxies? proxies = null, HttpsEndpoint? network = null, bool https = false, bool fullKeyCopyCost = false, bool fullSnapshotCost = false, IDataKeyKeeper? keeper = null, SlotKeeper? slotKeeper = null, bool keyPagesOnNetwork = false, PieceCatalog? catalog = null, bool web = true, IReadOnlyList<IDeviceProbe>? probes = null, bool ipv6Loopback = false, int port = 0)
     {
         var host = new StudioHost();
         if (ipv6Loopback)
@@ -135,7 +136,7 @@ internal sealed class StudioHost : IAsyncDisposable
             fullKeyCopyCost ? PasswordFiles.FullCost.KeyCopy : CheapHashing.ForKeyCopy,
             fullSnapshotCost ? PasswordFiles.FullCost.Snapshot : CheapHashing.Snapshot,
             CheapHashing.KeySlots);
-        host._app = StudioApp.BuildWeb(startup, host.Users, host.Audit, host._root, seal.PasswordFor(SelfSignedCertificate.KeyPasswordUse)!, new Listening(host.Channel, web ? host._plain + "0" : null, network), host.Protocols, slots, files, proxies, keyPagesOnNetwork);
+        host._app = StudioApp.BuildWeb(startup, host.Users, host.Audit, host._root, seal.PasswordFor(SelfSignedCertificate.KeyPasswordUse)!, new Listening(host.Channel, web ? host._plain + port.ToString(CultureInfo.InvariantCulture) : null, network), host.Protocols, slots, files, proxies, keyPagesOnNetwork);
         await host._app.StartAsync(Ct);
         return host;
     }

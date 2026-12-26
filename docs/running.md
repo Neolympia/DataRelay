@@ -111,6 +111,12 @@ and does not start.
 | `DATARELAY_TRUSTED_PROXIES` | The reverse proxies whose `X-Forwarded-For` is believed |
 | `DATARELAY_KEY_PAGES_ON_NETWORK` | The pages for a locked or lost data key served on the network too; off by default |
 
+If another program already holds the page's port, DataRelay starts all the same
+and its stations run: the log says which port (event 6031), and the page
+answers there within seconds of that program letting it go. Until then
+whatever answers at that address is not DataRelay, so type no password there;
+the commands still work, since they go through the local channel.
+
 ## On the network
 
 To open the studio to the network, say where to listen in `DATARELAY_LISTEN`:

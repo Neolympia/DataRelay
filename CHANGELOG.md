@@ -146,6 +146,9 @@ not read; each such change is listed under **Changed** with what to do.
   another in the audit log. An account whose name holds a `/` can now be
   changed and removed from the page and the terminal, and the audit log's page
   shows how somebody got in apart from their name.
+- A port the page needs, already held by another program, no longer keeps
+  DataRelay from starting: the stations run, the log says so (event 6031), and
+  the page answers as soon as the port is free.
 - With stations but no accounts DataRelay no longer takes itself for a new
   installation: the log says the accounts are missing, and making the first one
   on the page needs the code from the log on that PC too. An installation that

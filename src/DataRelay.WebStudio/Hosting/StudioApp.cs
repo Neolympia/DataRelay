@@ -23,6 +23,7 @@ using DataRelay.WebStudio.Snapshot;
 using DataRelay.WebStudio.StartOver;
 using DataRelay.WebStudio.Stations;
 using DataRelay.WebStudio.Unlock;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.Server.Kestrel.Https;
@@ -84,7 +85,7 @@ public static class StudioApp
 
         WebApplicationBuilder builder = WebApplication.CreateBuilder(HostOptions());
         builder.Logging.QuietPieces(startup.Catalog);
-        Listen(builder.WebHost, listening);
+        Listen(builder, listening);
 
         builder.Services.AddEngine(startup);
         builder.Services.NameEventLogEntries();
@@ -232,7 +233,7 @@ public static class StudioApp
         ArgumentNullException.ThrowIfNull(keyCopyFile);
 
         WebApplicationBuilder builder = WebApplication.CreateBuilder(HostOptions());
-        Listen(builder.WebHost, listening);
+        Listen(builder, listening);
         builder.Services.NameEventLogEntries();
         builder.Services.ThrowOnMalformed();
         builder.Services.AddRequestLogs();
@@ -355,10 +356,11 @@ public static class StudioApp
 
     // Everything Kestrel listens on is set here, so that nothing else - an
     // ASPNETCORE_URLS left in the environment, say - can open a port.
-    private static void Listen(IWebHostBuilder webHost, Listening listening)
+    private static void Listen(WebApplicationBuilder builder, Listening listening)
     {
-        listening.Channel.Prepare(webHost);
-        webHost.ConfigureKestrel(kestrel => Listen(kestrel, listening));
+        listening.Channel.Prepare(builder.WebHost);
+        builder.Services.AddSingleton<IConnectionListenerFactory, PatientPorts>();
+        builder.WebHost.ConfigureKestrel(kestrel => Listen(kestrel, listening));
     }
 
     private static void Listen(KestrelServerOptions kestrel, Listening listening)
