@@ -72,13 +72,15 @@ public sealed class AuditTail
         stream.Seek(from, SeekOrigin.Begin);
         byte[] bytes = new byte[Math.Min(waiting, MostBytes)];
         await stream.ReadExactlyAsync(bytes, ct);
-
         int end = Array.LastIndexOf(bytes, (byte)'\n');
-        if (end < 0 && bytes.Length < waiting)
+
+        // A single line longer than what is read at once is read on until its
+        // end, and not with everything after it.
+        while (end < 0 && bytes.Length < Math.Min(waiting, Array.MaxLength))
         {
-            // A single line longer than what is read at once.
-            Array.Resize(ref bytes, (int)waiting);
-            await stream.ReadExactlyAsync(bytes.AsMemory(MostBytes), ct);
+            int held = bytes.Length;
+            Array.Resize(ref bytes, (int)Math.Min(Math.Min(waiting, Array.MaxLength), held * 2L));
+            await stream.ReadExactlyAsync(bytes.AsMemory(held), ct);
             end = Array.LastIndexOf(bytes, (byte)'\n');
         }
 

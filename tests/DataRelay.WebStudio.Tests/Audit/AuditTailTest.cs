@@ -182,6 +182,31 @@ public sealed class AuditTailTest : IDisposable
         Assert.Equal(_clock.GetUtcNow(), line.Time);
     }
 
+    // A line longer than what is read at once comes whole, and does not bring
+    // with it all that was written after: that comes with the next readings.
+    // Risk: one very long entry making the copy hold the rest of the log in
+    // memory, however much it is.
+    [Fact]
+    public async Task ATail_ReadsALongLineToItsEnd_AndNotTheLogAfterIt()
+    {
+        string text = new('x', 1024 * 1024);
+        for (int entry = 0; entry < 8; entry++)
+        {
+            await _log.RecordAsync(new AuditRecord(AuditAction.StationApplied, Mario, "line1", Reason: text), Ct);
+        }
+
+        AuditTail tail = _log.NewTail();
+        IReadOnlyList<AuditLogLine> first = await tail.ReadAsync(Ct);
+        List<long> all = [.. first.Select(line => line.Sequence)];
+        while (await tail.ReadAsync(Ct) is { Count: > 0 } more)
+        {
+            all.AddRange(more.Select(line => line.Sequence));
+        }
+
+        Assert.InRange(first.Count, 1, 3);
+        Assert.Equal(Enumerable.Range(1, 8).Select(sequence => (long)sequence), all);
+    }
+
     private static async Task<IEnumerable<long>> SequencesAsync(AuditTail tail) =>
         (await tail.ReadAsync(Ct)).Select(line => line.Sequence);
 

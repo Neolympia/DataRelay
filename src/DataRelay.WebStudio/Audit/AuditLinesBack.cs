@@ -19,21 +19,21 @@ public static class AuditLinesBack
 
         long position = Math.Min(end, stream.Length);
 
-        // The bytes from position up to the start of the oldest line handed
-        // out: the end of a line whose start is not read yet.
-        byte[] pending = [];
+        // The end of a line whose start is not read yet, in the pieces it was
+        // read in, the last first: joined once, when the start is found, so a
+        // long line costs its length and not the square of it.
+        List<byte[]> pending = [];
         while (position > 0)
         {
             int size = (int)Math.Min(BlockSize, position);
             position -= size;
-            byte[] read = new byte[size + pending.Length];
+            byte[] read = new byte[size];
             stream.Position = position;
-            await stream.ReadExactlyAsync(read.AsMemory(0, size), ct);
-            pending.CopyTo(read, size);
+            await stream.ReadExactlyAsync(read, ct);
 
             List<(long Start, string Line)> lines = [];
-            int lineEnd = read.Length;
-            for (int at = read.Length - 1; at >= 0; at--)
+            int lineEnd = size;
+            for (int at = size - 1; at >= 0; at--)
             {
                 if (read[at] != '\n')
                 {
@@ -42,9 +42,9 @@ public static class AuditLinesBack
 
                 // A newline as the last byte ends the line handed out before,
                 // or the file: no line starts after it.
-                if (at + 1 < read.Length)
+                if (at + 1 < size || pending.Count > 0)
                 {
-                    lines.Add((position + at + 1, Encoding.UTF8.GetString(read, at + 1, lineEnd - at - 1)));
+                    lines.Add((position + at + 1, Joined(read.AsSpan(at + 1, lineEnd - at - 1), pending)));
                 }
 
                 lineEnd = at;
@@ -52,15 +52,35 @@ public static class AuditLinesBack
 
             if (position == 0 && lineEnd > 0)
             {
-                lines.Add((0, Encoding.UTF8.GetString(read, 0, lineEnd)));
+                lines.Add((0, Joined(read.AsSpan(0, lineEnd), pending)));
             }
 
-            int oldestStart = lines.Count > 0 ? (int)(lines[^1].Start - position) : read.Length;
-            pending = read[..oldestStart];
+            pending.Add(lineEnd == size ? read : read[..lineEnd]);
             if (lines.Count > 0)
             {
                 yield return lines;
             }
         }
+    }
+
+    // The start of a line and the pieces of its end, which it takes.
+    private static string Joined(ReadOnlySpan<byte> start, List<byte[]> pending)
+    {
+        if (pending.Count == 0)
+        {
+            return Encoding.UTF8.GetString(start);
+        }
+
+        byte[] line = new byte[start.Length + pending.Sum(piece => piece.Length)];
+        start.CopyTo(line);
+        int at = start.Length;
+        foreach (byte[] piece in Enumerable.Reverse(pending))
+        {
+            piece.CopyTo(line, at);
+            at += piece.Length;
+        }
+
+        pending.Clear();
+        return Encoding.UTF8.GetString(line);
     }
 }

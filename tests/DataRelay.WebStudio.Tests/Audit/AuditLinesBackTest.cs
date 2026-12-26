@@ -43,6 +43,23 @@ public sealed class AuditLinesBackTest
         Assert.True(stream.LowestRead >= content.Length - longLine.Length - (2 * AuditLinesBack.BlockSize));
     }
 
+    // A line costs what it holds, however many blocks it spans: what is
+    // allocated to read it stays within a few times its length. Risk: one very
+    // long entry making every reading of the log's page copy it again and
+    // again, for minutes.
+    [Fact]
+    public async Task ALongLine_IsNotCopiedAgainAtEveryBlock()
+    {
+        byte[] content = [.. Enumerable.Repeat((byte)'x', 200 * AuditLinesBack.BlockSize), (byte)'\n'];
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        List<(long Start, string Line)> lines = await ReadAsync(content, content.Length);
+        long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(content.Length - 1, Assert.Single(lines).Line.Length);
+        Assert.InRange(allocated, 1, 10L * content.Length);
+    }
+
     private static async Task<List<(long Start, string Line)>> ReadAsync(byte[] content, long end)
     {
         using var stream = new MemoryStream(content);

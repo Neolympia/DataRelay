@@ -23,6 +23,7 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
     public static string DirectoryIn(string dataDirectory) => Path.Combine(dataDirectory, "audit");
 
     private readonly SemaphoreSlim _writing = new(1, 1);
+    private readonly SemaphoreSlim _verifying = new(1, 1);
 
     // Where the chain ends, found on first use and again after any failed
     // write, since after one nobody knows what reached the disk.
@@ -30,7 +31,11 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
 
     private TaskCompletionSource _recorded = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public void Dispose() => _writing.Dispose();
+    public void Dispose()
+    {
+        _writing.Dispose();
+        _verifying.Dispose();
+    }
 
     // Completes when the next entry is on disk. Ask for it before reading, so
     // an entry written in between is never waited for.
@@ -207,8 +212,22 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
     // The files and their lengths are taken while holding the writer back,
     // so the newest line is never caught halfway and mistaken for a torn one;
     // the check itself, which opens every line, then runs while entries go
-    // on being written, and reads only up to those lengths.
+    // on being written, and reads only up to those lengths. One check at a
+    // time: each holds a month of the log in memory.
     public async Task<AuditVerification> VerifyAsync(CancellationToken ct)
+    {
+        await _verifying.WaitAsync(ct);
+        try
+        {
+            return await VerifyInTurnAsync(ct);
+        }
+        finally
+        {
+            _verifying.Release();
+        }
+    }
+
+    private async Task<AuditVerification> VerifyInTurnAsync(CancellationToken ct)
     {
         IReadOnlyList<(string File, long Length)> files;
         await _writing.WaitAsync(ct);
@@ -224,9 +243,10 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
         return await AuditVerifier.VerifyAsync(seal, files, ct);
     }
 
-    // The last whole entry, searching back from the newest file; a torn line
-    // at the end is stepped over, and the next entry starts on a line of its
-    // own.
+    // The last whole entry, searching back from the end of the newest file, a
+    // block at a time, so a start costs the same whatever the month holds; a
+    // torn line at the end is stepped over, and the next entry starts on a
+    // line of its own.
     private async Task<Tail> FindTailAsync()
     {
         IReadOnlyList<string> files = AuditFormat.Files(directory);
@@ -234,10 +254,10 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
 
         foreach (string file in files.Reverse())
         {
-            IReadOnlyList<string?> lines = await AuditFormat.ReadLinesAsync(seal, file, CancellationToken.None);
-            for (int index = lines.Count - 1; index >= 0; index--)
+            await using FileStream stream = AuditFormat.OpenToRead(file);
+            await foreach (IReadOnlyList<(long Start, string Line)> block in AuditLinesBack.ReadAsync(stream, long.MaxValue, CancellationToken.None))
             {
-                if (AuditFormat.Parse(lines[index]) is { } last)
+                if (AuditFormat.Open(seal, file, [.. block.Select(line => line.Line)]).Select(AuditFormat.Parse).FirstOrDefault(line => line is not null) is { } last)
                 {
                     return new Tail(last.Sequence, last.Hash, unterminated, file);
                 }
