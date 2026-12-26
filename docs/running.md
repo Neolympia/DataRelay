@@ -71,9 +71,9 @@ and do whatever the page does ([docs/command-line.md](command-line.md)):
   `--no-web`, and only the account DataRelay runs as and the system's
   administrators can open it; whoever does still signs in with a DataRelay
   account, except to create the first one or while the data key is locked or
-  will not open, when nobody can. It is found from the data folder: on Windows the pipe's name is
-  new at each start, and the file `channel\datarelay.pipe` says it, with the account
-  it belongs to;
+  will not open, when nobody can. It is found from the data folder: on
+  Windows the pipe's name is new at each start, and the file
+  `channel\datarelay.pipe` says it, with the account it belongs to;
 - the page answers in HTTP only on this PC (`http://localhost:5100`, or the
   port in `DATARELAY_PORT` when another program holds 5100); other computers
   reach it only when asked for and only over HTTPS (see below).

@@ -21,9 +21,8 @@ A command finds DataRelay on its **local channel**: a named pipe on Windows,
 and the socket `channel/datarelay.sock` in the data folder on Linux. The
 channel is found from the data folder (on Windows the file
 `channel\datarelay.pipe` names the pipe, whose name is new at each start), so
-a command has to be run with
-the same `DATARELAY_DATA` as the DataRelay it is meant for; two installations
-on the same computer never answer for each other. The channel is open in
+a command has to be run with the same `DATARELAY_DATA` as the DataRelay it is
+meant for; two installations on the same computer never answer for each other. The channel is open in
 every phase of the start, `--no-web` included, and only to the account
 DataRelay runs as and the system's administrators (`root` on Linux;
 `Administrators` and `SYSTEM` on Windows).

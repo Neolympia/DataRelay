@@ -1151,7 +1151,7 @@ const it: Messages = {
   "credentials.passwordMissing": "Inserisci la password dell'utente.",
   "credentials.valueUnencrypted": "La stringa di connessione disattiva la cifratura; DataRelay si connette ai database sempre con cifratura.",
   "credentials.valueRunsAsDataRelay":
-    "La stringa di connessione chiede LocalDB, un'istanza utente o un file di database, che girerebbero con l'account di DataRelay; indica un SQL Server che gira per conto suo.",
+    "La stringa di connessione chiede LocalDB, un'istanza utente o un file di database, che girerebbero con l'account di DataRelay; indica un server di database che gira per conto suo.",
   "credentials.providerUnknown": "Scegli il provider di database.",
   "credentials.nameInvalid": "Il nome può contenere solo lettere, cifre e trattini bassi.",
   "credentials.notFound": "Questo database non è più impostato.",

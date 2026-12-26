@@ -1084,7 +1084,7 @@ const zh: Messages = {
   "credentials.partsMissing": "请输入服务器和数据库。",
   "credentials.passwordMissing": "请输入用户的密码。",
   "credentials.valueUnencrypted": "连接字符串关闭了加密；DataRelay 始终以加密方式连接数据库。",
-  "credentials.valueRunsAsDataRelay": "连接字符串要求使用 LocalDB、用户实例或数据库文件，它们会以 DataRelay 自己的账户运行；请指定独立运行的 SQL Server。",
+  "credentials.valueRunsAsDataRelay": "连接字符串要求使用 LocalDB、用户实例或数据库文件，它们会以 DataRelay 自己的账户运行；请指定独立运行的数据库服务器。",
   "credentials.providerUnknown": "请选择数据库提供程序。",
   "credentials.nameInvalid": "名称只能包含字母、数字和下划线。",
   "credentials.notFound": "此数据库已不再设置。",
