@@ -39,7 +39,7 @@ public static class PasswordCheck
 
         try
         {
-            if (users.SignIn(name, password) is { } user)
+            if (await HashingTurns.OfThisComputer.RunAsync(() => users.SignIn(name, password), context.RequestAborted) is { } user)
             {
                 throttle.Succeeded(address, typed);
                 return (user, null);
