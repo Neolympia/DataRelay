@@ -49,11 +49,11 @@ public static class UserEndpoints
         app.MapPost("/api/access/password", async (OwnPassword body, HttpContext context, UserStore users, SignInThrottle throttle, AuditLog audit, IAdministratorSlots slots, CancellationToken ct) =>
             {
                 string name = context.User.Identity!.Name!;
-                (UserAccount? _, IResult? refusal) = await PasswordCheck.VerifyAsync(
+                (UserAccount? verified, IResult? refusal) = await PasswordCheck.VerifyAsync(
                     users, throttle, audit, context, name, body.Current ?? string.Empty, StatusCodes.Status403Forbidden);
-                if (refusal is not null)
+                if (verified is null)
                 {
-                    return refusal;
+                    return refusal!;
                 }
 
                 UserAccount? changed = null;
@@ -64,7 +64,7 @@ public static class UserEndpoints
                     UserStore.PasswordOrRefuse(body.Password);
                     return await slots.RewriteAroundAsync(name, new Secret(body.Password), async () =>
                     {
-                        changed = await users.SetOwnPasswordAsync(name, body.Password, AuditActor.Of(context), ct);
+                        changed = await users.SetOwnPasswordAsync(verified, body.Password, AuditActor.Of(context), ct);
                         return Reply.Done;
                     }, ct);
                 });

@@ -57,10 +57,29 @@ public sealed class UserStoreTest : IDisposable
         using UserStore users = await UserStore.OpenAsync(Folder, _audit, Ct);
 
         UserAccount added = await users.AddFirstAsync("Mario", "a long enough secret", By, Ct);
-        UserAccount changed = await users.SetOwnPasswordAsync("Mario", "another long secret", By, Ct);
+        UserAccount changed = await users.SetOwnPasswordAsync(added, "another long secret", By, Ct);
 
         Assert.StartsWith("pbkdf2-sha256$600000$", added.PasswordHash, StringComparison.Ordinal);
         Assert.StartsWith("pbkdf2-sha256$600000$", changed.PasswordHash, StringComparison.Ordinal);
+    }
+
+    // One's own password changes only on the account as it was when the
+    // current one was checked: with a password set by somebody else in
+    // between the change is refused as a wrong password is, and theirs stays.
+    // Risk: whoever learnt the old password, put out by an administrator who
+    // sets a new one, gets the account back with a request already under way.
+    [Fact]
+    public async Task OnesOwnPassword_DoesNotUndoOneSetMeanwhile()
+    {
+        using UserStore users = await UserStore.OpenAsync(Folder, _audit, CheapHashing.Iterations, Ct);
+        await users.AddFirstAsync(By.Name!, "the owner's long secret", By, Ct);
+        UserAccount verified = await users.AddAsync("Mario", "a secret somebody learnt", Role.Operator, [], By, Ct);
+        await users.SetPasswordAsync("Mario", "the one set by the owner", By, Ct);
+
+        AccountRefusedException refused = await Assert.ThrowsAsync<AccountRefusedException>(() => users.SetOwnPasswordAsync(verified, "the intruder's new one", By, Ct));
+
+        Assert.Equal("access.wrongCredentials", refused.Code);
+        Assert.NotNull(users.SignIn("Mario", "the one set by the owner"));
     }
 
     // A role the service does not know - a number, a misspelt name - would

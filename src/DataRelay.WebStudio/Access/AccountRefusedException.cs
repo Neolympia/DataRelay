@@ -40,7 +40,7 @@ public sealed class AccountRefusedException : Exception
     {
         "users.notFound" or "users.keyNotFound" or "users.notAnOwner" => StatusCodes.Status404NotFound,
         "users.nameTaken" or "access.setupAlreadyDone" => StatusCodes.Status409Conflict,
-        "users.notManaged" or "users.roleNotYours" => StatusCodes.Status403Forbidden,
+        "users.notManaged" or "users.roleNotYours" or "access.wrongCredentials" => StatusCodes.Status403Forbidden,
         _ => StatusCodes.Status400BadRequest
     };
 }

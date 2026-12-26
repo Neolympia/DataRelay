@@ -322,12 +322,22 @@ public sealed class UserStore : IDisposable
             ? throw new AccountRefusedException("users.servicesHaveNoPassword", "A service account has keys, not a password.")
             : user with { PasswordHash = PasswordHasher.Hash(password, _hashIterations), Stamp = NewStamp() };
 
-    // One's own password, which nobody manages: the caller has checked the
-    // current one.
-    public Task<UserAccount> SetOwnPasswordAsync(string name, string password, AuditActor by, CancellationToken ct)
+    // One's own password, which nobody manages: verified is the account the
+    // current one was just checked against. A password somebody else set
+    // meanwhile, to put whoever knew the old one out, is not undone by it: the
+    // change is refused as with a wrong current password.
+    public Task<UserAccount> SetOwnPasswordAsync(UserAccount verified, string password, AuditActor by, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(verified);
         PasswordOrRefuse(password);
-        return UpdateAsync(name, managedBy: null, (user, _) => WithPassword(user, password), user => new AuditRecord(AuditAction.PasswordChanged, by, user.Name), ct);
+        return UpdateAsync(
+            verified.Name,
+            managedBy: null,
+            (user, _) => user.Stamp == verified.Stamp
+                ? WithPassword(user, password)
+                : throw new AccountRefusedException("access.wrongCredentials", "Wrong name or password."),
+            user => new AuditRecord(AuditAction.PasswordChanged, by, user.Name),
+            ct);
     }
 
     // Only the interface's language: nothing about access, so the stamp and
