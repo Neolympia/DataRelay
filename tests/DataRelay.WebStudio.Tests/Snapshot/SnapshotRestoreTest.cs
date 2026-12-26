@@ -20,6 +20,7 @@ public sealed class SnapshotRestoreTest : IDisposable
     private readonly StationFolder _stations;
     private readonly SealedSecrets _credentials;
     private readonly SnapshotPlace _place;
+    private IReadOnlyCollection<string>? _slotsOf;
 
     public SnapshotRestoreTest()
     {
@@ -48,7 +49,7 @@ public sealed class SnapshotRestoreTest : IDisposable
 
     private AuditLog NewLog() => new(Path.Combine(_root, "audit"), _seal, TimeProvider.System);
 
-    private Task<RestoreOutcome> StartAsync() => SnapshotRestore.ApplyPendingAsync(_place, NewLog, TimeProvider.System, Ct);
+    private Task<RestoreOutcome> StartAsync() => SnapshotRestore.ApplyPendingAsync(_place, NewLog, names => _slotsOf = names, TimeProvider.System, Ct);
 
     private SealedFolder Online => StationFile.OnlineSealedIn(Path.Combine(_root, "stations"), _seal);
 
@@ -70,6 +71,28 @@ public sealed class SnapshotRestoreTest : IDisposable
         _credentials.Save("BEFOREDB", TestCredential.Of("the password before"));
         Access.Write(UserStore.FileName, Encoding.UTF8.GetBytes("before"));
         return content;
+    }
+
+    // A restore leaves the data key's slots only to the administrators and
+    // owners it leaves as they are: there now, with the same password. Tried
+    // with an owner unchanged, one whose password the restore puts back, one
+    // it demotes, one it brings back and one it removes. Risk: a slot left to
+    // somebody the restore took the power from, who would go on unlocking the
+    // plant with a password no account has any more.
+    [Fact]
+    public async Task ARestore_LeavesTheKeysSlots_OnlyToAdministratorsItLeavesAsTheyAre()
+    {
+        static byte[] Accounts(params (string Name, string Role, string Hash)[] accounts) => Encoding.UTF8.GetBytes(
+            "{\"schemaVersion\":1,\"users\":[" + string.Join(',', accounts.Select(account =>
+                $$"""{"name":"{{account.Name}}","role":"{{account.Role}}","grants":[],"passwordHash":"{{account.Hash}}","stamp":"s"}""")) + "]}");
+        Access.Write(UserStore.FileName, Accounts(("Ada", "Owner", "x"), ("Mario", "Administrator", "then"), ("Lino", "Integrator", "x"), ("Back", "Owner", "x")));
+        SnapshotContent content = _place.Folders.Collect("OLD-PC", DateTimeOffset.UnixEpoch);
+        Access.Write(UserStore.FileName, Accounts(("Ada", "Owner", "x"), ("Mario", "Administrator", "now"), ("Lino", "Administrator", "x"), ("Gone", "Administrator", "x")));
+        _place.Pending.Put(content, "Ada", Role.Owner, DateTimeOffset.UnixEpoch);
+
+        Assert.Equal(RestoreOutcome.Restored, await StartAsync());
+
+        Assert.Equal(["Ada"], _slotsOf);
     }
 
     // A start replaces the data folder with what the snapshot holds: its
@@ -144,7 +167,7 @@ public sealed class SnapshotRestoreTest : IDisposable
     {
         await _stations.WriteAsync("before", "{}", Ct);
 
-        RestoreOutcome outcome = await SnapshotRestore.ApplyPendingAsync(_place, () => throw new InvalidOperationException("Opened the log."), TimeProvider.System, Ct);
+        RestoreOutcome outcome = await SnapshotRestore.ApplyPendingAsync(_place, () => throw new InvalidOperationException("Opened the log."), _ => { }, TimeProvider.System, Ct);
 
         Assert.Equal(RestoreOutcome.NothingWaiting, outcome);
         Assert.Equal(["before"], _stations.Ids());

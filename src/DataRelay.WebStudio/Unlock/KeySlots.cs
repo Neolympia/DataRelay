@@ -97,6 +97,21 @@ public sealed class KeySlots
         return FileOf([.. slots.Where(slot => slot.Tag != tag)]);
     }
 
+    // The file with the slots of names alone, or as it was when none of them
+    // has one, or it would change nothing: the last slots are never taken
+    // away. Throws IOException for a file that does not read as slots.
+    public static byte[] Only(byte[] file, byte[] namesKey, IEnumerable<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(namesKey);
+        ArgumentNullException.ThrowIfNull(names);
+
+        HashSet<string> tags = [.. names.Select(name => TagOf(namesKey, name))];
+        IReadOnlyList<Slot> slots = SlotsToChange(file);
+        Slot[] kept = [.. slots.Where(slot => tags.Contains(slot.Tag))];
+        return kept.Length == 0 || kept.Length == slots.Count ? file : FileOf(kept);
+    }
+
     // namesKey is the key drawn for NamesUse.
     public static bool Has(byte[] file, byte[] namesKey, string name)
     {

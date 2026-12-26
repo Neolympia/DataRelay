@@ -65,18 +65,17 @@ public sealed class KeyPasswords(DataSeal seal, SlotKeeper keeper, KeySlots slot
     {
         ArgumentNullException.ThrowIfNull(name);
 
-        return Change((file, key) =>
-        {
-            byte[] namesKey = DataSeal.KeyWith(key, KeySlots.NamesUse);
-            try
-            {
-                return KeySlots.Without(file, namesKey, name);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(namesKey);
-            }
-        });
+        return Change((file, key) => WithNamesKey(key, namesKey => KeySlots.Without(file, namesKey, name)));
+    }
+
+    // The slots of names alone, when the passwords are on and one of them has
+    // one: a restore put in place changes many accounts at once. Throws as
+    // TakeAway when the key's file cannot be read or written.
+    public void KeepOnly(IReadOnlyCollection<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(names);
+
+        Change((file, key) => KeySlots.Carries(file) ? WithNamesKey(key, namesKey => KeySlots.Only(file, namesKey, names)) : file);
     }
 
     // The file put back as it was before change, while it is still the one
@@ -166,12 +165,14 @@ public sealed class KeyPasswords(DataSeal seal, SlotKeeper keeper, KeySlots slot
     internal static bool IsKeyFault(Exception e) =>
         e is IOException or UnauthorizedAccessException or CryptographicException or InvalidOperationException;
 
-    private static bool Has(byte[] file, byte[] key, string name)
+    private static bool Has(byte[] file, byte[] key, string name) => WithNamesKey(key, namesKey => KeySlots.Has(file, namesKey, name));
+
+    private static T WithNamesKey<T>(byte[] key, Func<byte[], T> work)
     {
         byte[] namesKey = DataSeal.KeyWith(key, KeySlots.NamesUse);
         try
         {
-            return KeySlots.Has(file, namesKey, name);
+            return work(namesKey);
         }
         finally
         {

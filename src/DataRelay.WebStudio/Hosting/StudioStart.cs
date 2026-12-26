@@ -7,6 +7,7 @@ using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.FirstStart;
 using DataRelay.WebStudio.Snapshot;
+using DataRelay.WebStudio.Unlock;
 
 namespace DataRelay.WebStudio.Hosting;
 
@@ -99,9 +100,10 @@ public static class StudioStart
     private static async Task<string?> RestoreAsync(StartPlace place, ILogger report)
     {
         var restorePlace = new SnapshotPlace(place.Data, place.Configuration, place.Protocols, place.Seal);
+        var slots = new KeyPasswords(place.Seal, place.Keeper, place.Files.Slots, fromNetwork: false);
         try
         {
-            RestoreOutcome restored = await SnapshotRestore.ApplyPendingAsync(restorePlace, () => new AuditLog(AuditLog.DirectoryIn(place.Data), place.Seal, TimeProvider.System), TimeProvider.System, CancellationToken.None);
+            RestoreOutcome restored = await SnapshotRestore.ApplyPendingAsync(restorePlace, () => new AuditLog(AuditLog.DirectoryIn(place.Data), place.Seal, TimeProvider.System), slots.KeepOnly, TimeProvider.System, CancellationToken.None);
             StartupReport.WriteRestore(report, restored);
             return null;
         }

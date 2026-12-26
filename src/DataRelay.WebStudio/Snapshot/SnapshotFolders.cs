@@ -93,7 +93,7 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
             throw new InvalidDataException("The snapshot holds what cannot be put in place, or no owner's account.");
         }
 
-        byte[]? accountsAfter = RoleHierarchy.RestoresEveryone(restorer) ? null : AccountsAfter(content, restorer);
+        byte[]? accountsAfter = RoleHierarchy.RestoresEveryone(restorer) ? null : UserStore.FileOf(AccountsAfter(content, restorer));
         IReadOnlySet<Capability> may = RoleCapabilities.Of(restorer, []);
         foreach (SnapshotPart part in parts.Where(part => part.Name switch
         {
@@ -121,27 +121,47 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         }
     }
 
+    // The accounts whose slot of the data key still holds after ReplaceWith:
+    // there now and after it, with the same password, and still of a role
+    // that holds one. Asked before ReplaceWith, which replaces the accounts
+    // of now; none when those will not open.
+    public IReadOnlyList<string> KeepingTheirSlot(SnapshotContent content, Role restorer)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        Dictionary<string, string?> now = (Current() ?? []).ToDictionary(account => account.Name, account => account.PasswordHash, StringComparer.OrdinalIgnoreCase);
+        IReadOnlyList<UserAccount> after = RoleHierarchy.RestoresEveryone(restorer) ? AccountsIn(content) : AccountsAfter(content, restorer);
+        return [.. after.Where(account => account.HoldsKeySlot && now.TryGetValue(account.Name, out string? hash) && hash == account.PasswordHash).Select(account => account.Name)];
+    }
+
     // The accounts of now the restorer may not give, then those of the
     // snapshot they may, but for a name already kept. Read before anything
     // is touched: accounts of now that will not open stop the restore whole.
-    private byte[] AccountsAfter(SnapshotContent content, Role restorer)
+    private IReadOnlyList<UserAccount> AccountsAfter(SnapshotContent content, Role restorer)
     {
-        (SealedState state, byte[]? now) = accounts.Open(UserStore.FileName);
-        IReadOnlyList<UserAccount> current = state == SealedState.Absent
-            ? []
-            : (now is null ? null : UserStore.AccountsIn(Encoding.UTF8.GetString(now)))
-                ?? throw new InvalidDataException("The accounts of now will not open, so a restore that keeps some of them cannot be done.");
-        SnapshotEntry users = content.Files.Single(file => file.Part == SnapshotPart.Accounts);
-        IReadOnlyList<UserAccount> then = UserStore.AccountsIn(Encoding.UTF8.GetString(accounts.Unseal(UserStore.FileName, users.Content)!))!;
+        IReadOnlyList<UserAccount> current = Current()
+            ?? throw new InvalidDataException("The accounts of now will not open, so a restore that keeps some of them cannot be done.");
 
         UserAccount[] kept = [.. current.Where(account => !RoleHierarchy.Restores(restorer, account.Role))];
-        return UserStore.FileOf(
+        return
         [
             .. kept,
-            .. then.Where(account => RoleHierarchy.Restores(restorer, account.Role)
+            .. AccountsIn(content).Where(account => RoleHierarchy.Restores(restorer, account.Role)
                 && !kept.Any(other => other.Name.Equals(account.Name, StringComparison.OrdinalIgnoreCase)))
-        ]);
+        ];
     }
+
+    // The accounts of now, none without a file; null when it will not open.
+    private IReadOnlyList<UserAccount>? Current()
+    {
+        (SealedState state, byte[]? now) = accounts.Open(UserStore.FileName);
+        return state == SealedState.Absent ? []
+            : now is null ? null
+            : UserStore.AccountsIn(Encoding.UTF8.GetString(now));
+    }
+
+    // Those of a snapshot that CanBeRestored.
+    private IReadOnlyList<UserAccount> AccountsIn(SnapshotContent content) =>
+        UserStore.AccountsIn(Encoding.UTF8.GetString(accounts.Unseal(UserStore.FileName, content.Files.Single(file => file.Part == SnapshotPart.Accounts).Content)!))!;
 
     // What tells whether the files a snapshot takes changed: their names,
     // sizes and times of writing, read without opening any of them, so the

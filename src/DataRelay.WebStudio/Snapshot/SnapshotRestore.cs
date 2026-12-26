@@ -11,12 +11,18 @@ namespace DataRelay.WebStudio.Snapshot;
 // the entry, since at this point nobody is signed in. Every session signed in
 // before it is closed: the accounts come back with their stamps of before,
 // which would reopen the sessions a password or role changed since had ended.
+// keepSlotsOf leaves the data key's slots to the accounts named alone: one
+// left to somebody the restore removes, demotes or gives another password
+// would go on unlocking the plant. It comes before the accounts change, which
+// tell whose slots those are, so a start cut short comes to the same names.
 public static class SnapshotRestore
 {
-    public static async Task<RestoreOutcome> ApplyPendingAsync(SnapshotPlace place, Func<AuditLog> openLog, TimeProvider clock, CancellationToken ct)
+    public static async Task<RestoreOutcome> ApplyPendingAsync(
+        SnapshotPlace place, Func<AuditLog> openLog, Action<IReadOnlyCollection<string>> keepSlotsOf, TimeProvider clock, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(place);
         ArgumentNullException.ThrowIfNull(openLog);
+        ArgumentNullException.ThrowIfNull(keepSlotsOf);
         ArgumentNullException.ThrowIfNull(clock);
 
         (SealedState state, PendingRestore.Waiting? waiting) = place.Pending.Read();
@@ -38,6 +44,7 @@ public static class SnapshotRestore
             () =>
             {
                 place.Sessions(clock).CloseAll();
+                keepSlotsOf(place.Folders.KeepingTheirSlot(content, waiting.Restorer));
                 place.Folders.ReplaceWith(content, waiting.Restorer);
                 place.Last.Save(place.Folders.Stamp(), clock.GetUtcNow());
                 place.Pending.Cancel();

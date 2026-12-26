@@ -77,6 +77,24 @@ public sealed class KeySlotsTest
         Assert.False(KeySlots.Has(rewritten, NamesKey(RandomNumberGenerator.GetBytes(DataSeal.KeySize)), "Lucia"));
     }
 
+    // Kept for some names alone, the file holds their slots, as they were,
+    // and no other; when none of them has one it stays as it was. Risk: a
+    // slot left to somebody no longer an administrator, or a file with no
+    // slot left, which nobody could ever unlock.
+    [Fact]
+    public void KeptForSomeNames_TheFileHoldsTheirSlotsAlone_AndNeverNone()
+    {
+        byte[] key = RandomNumberGenerator.GetBytes(DataSeal.KeySize);
+        byte[] file = Slots.Put(Slots.Put(null, key, "Mario", MarioPassword), key, "Lucia", LuciaPassword);
+
+        byte[] kept = KeySlots.Only(file, NamesKey(key), ["LUCIA", "Nobody"]);
+
+        Assert.Equal(1, KeySlots.Count(kept));
+        Assert.NotNull(Slots.Open(kept, "Lucia", LuciaPassword));
+        Assert.Equal(file, KeySlots.Only(file, NamesKey(key), ["Nobody"]));
+        Assert.Equal(file, KeySlots.Only(file, NamesKey(key), []));
+    }
+
     // The file names no administrator, as typed or in capitals, and says
     // what it is in its header. The key's file is read by whoever can read
     // the data folder, and the names of the people who can stop a plant are
