@@ -219,7 +219,10 @@ public sealed class SignInThrottle
     }
 
     // A file that is damaged or will not open must not keep anybody out for
-    // good, nor stop the service starting; it is simply started afresh.
+    // good, nor stop the service starting; it is simply started afresh. Two
+    // keys the table tells apart may come back as one, since a name typed
+    // with half a character is written with a stand-in for it: the stricter
+    // count is kept for both.
     private static Dictionary<string, Count> Load(SealedFolder folder)
     {
         if (folder.Open(FileName).Value is not { } content)
@@ -229,8 +232,13 @@ public sealed class SignInThrottle
 
         try
         {
-            Dictionary<string, Count> saved = JsonSerializer.Deserialize<Dictionary<string, Count>>(content, Json) ?? [];
-            return new Dictionary<string, Count>(saved, StringComparer.OrdinalIgnoreCase);
+            var counts = new Dictionary<string, Count>(StringComparer.OrdinalIgnoreCase);
+            foreach ((string key, Count count) in JsonSerializer.Deserialize<Dictionary<string, Count>>(content, Json) ?? [])
+            {
+                counts[key] = counts.TryGetValue(key, out Count? other) ? count.OrStricter(other) : count;
+            }
+
+            return counts;
         }
         catch (JsonException)
         {
@@ -271,6 +279,10 @@ public sealed class SignInThrottle
         public static readonly Count None = new(DateTimeOffset.MinValue, DateTimeOffset.MinValue);
 
         private static TimeSpan ForgetsOneIn => WrongPasswordWait.Longest;
+
+        public Count OrStricter(Count other) => new(
+            ForgottenAt > other.ForgottenAt ? ForgottenAt : other.ForgottenAt,
+            LockedUntil > other.LockedUntil ? LockedUntil : other.LockedUntil);
 
         public int Wrong(DateTimeOffset now) => ForgottenAt <= now ? 0 : (int)Math.Ceiling((ForgottenAt - now) / ForgetsOneIn);
 

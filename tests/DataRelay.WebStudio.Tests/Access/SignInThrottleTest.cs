@@ -289,6 +289,23 @@ public sealed class SignInThrottleTest : IDisposable
         Assert.Null(restarted.LockedFor(Guesser.ToString(), "mario"));
     }
 
+    // Names that differ only in half a character (a lone UTF-16 surrogate,
+    // which JSON cannot carry and writes as one stand-in) and in case are two
+    // counts while DataRelay runs and one in the file: at the next start the
+    // file is still read, and the stricter count holds for both. Risk: two
+    // wrong passwords for names made up on purpose, by anybody who reaches
+    // the page, leave a file that stops every later start.
+    [Fact]
+    public void NamesThatBecomeOneInTheFile_AreReadAsTheStricter()
+    {
+        Fail(Guesser, "mario\uD800", SignInThrottle.AllowedForNameFromAddress);
+        _throttle.Failed(Guesser.ToString(), "MARIO\uD801");
+
+        var restarted = new SignInThrottle(_clock, Folder);
+
+        Assert.Equal(TimeSpan.FromMinutes(1), restarted.LockedFor(Guesser.ToString(), "mario\uFFFD"));
+    }
+
     // IPv4 seen through an IPv6 socket counts as the same machine as the plain
     // IPv4 address. Risk: a guesser gets two counts, one for each form of the
     // same address.
