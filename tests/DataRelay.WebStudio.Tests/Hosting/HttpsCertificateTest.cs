@@ -220,6 +220,21 @@ public sealed class HttpsCertificateTest : IDisposable
         renewed.Dispose();
     }
 
+    // The full name the network gives is this machine's only when it is its
+    // name with a domain after it, in characters a certificate takes. Risk:
+    // whoever answers for the name on the network stopping the start with one
+    // that is none, or having the certificate name a machine of theirs.
+    [Theory]
+    [InlineData("press-pc.plant.example", true)]
+    [InlineData("PRESS-PC", true)]
+    [InlineData("press-pc.xn--a.example", false)]
+    [InlineData("press-pc..example", false)]
+    [InlineData("press-pc.pl ant", false)]
+    [InlineData("press-pc2.plant.example", false)]
+    [InlineData("other.example", false)]
+    public void AFullName_IsTakenOnlyWhenItIsThisMachines(string full, bool taken) =>
+        Assert.Equal(taken, SelfSignedCertificate.Names.IsNameOf(full, "press-pc"));
+
     // Only an address that lasts is named in the certificate: an IPv6
     // temporary address, a link-local one or one of Hyper-V's Default Switch
     // changes on its own, and would make a new certificate, with a new

@@ -153,7 +153,11 @@ public static class SelfSignedCertificate
             SortedSet<string> dns = new(StringComparer.OrdinalIgnoreCase) { "localhost", host, Environment.MachineName };
             try
             {
-                dns.Add(System.Net.Dns.GetHostEntry(host).HostName);
+                string full = System.Net.Dns.GetHostEntry(host).HostName;
+                if (IsNameOf(full, host))
+                {
+                    dns.Add(full);
+                }
             }
             catch (SocketException)
             {
@@ -168,6 +172,23 @@ public static class SelfSignedCertificate
                     .Select(unicast => unicast.Address)));
 
             return new Names(host, [.. dns], [.. addresses.Distinct()]);
+        }
+
+        // Whether a full name the network gives is this machine's: its own
+        // name with a domain after it, of characters a certificate takes. The
+        // answer may come from anybody on the network, and one that is no
+        // name must neither stop the start nor renew the certificate.
+        public static bool IsNameOf(string full, string host)
+        {
+            ArgumentNullException.ThrowIfNull(full);
+            ArgumentNullException.ThrowIfNull(host);
+
+            string bare = host.Split('.')[0];
+            return full.Length <= 253
+                && (full.Equals(bare, StringComparison.OrdinalIgnoreCase) || full.StartsWith(bare + ".", StringComparison.OrdinalIgnoreCase))
+                && full.Split('.').All(label => label.Length is > 0 and <= 63
+                    && label.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_')
+                    && !label.StartsWith("xn--", StringComparison.OrdinalIgnoreCase));
         }
 
         // Only an address that lasts is named, since one that changes on its
