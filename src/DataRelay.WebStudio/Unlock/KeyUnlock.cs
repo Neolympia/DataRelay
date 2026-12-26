@@ -75,7 +75,17 @@ public sealed class KeyUnlock(DataSeal seal, SlotKeeper keeper, KeySlots slots, 
             return UnlockOutcome.AlreadyUnlocked;
         }
 
-        KeySlots.Opened? opened = string.IsNullOrWhiteSpace(name) || password is null ? null : slots.Open(file, name, password);
+        byte[] kept;
+        try
+        {
+            kept = keeper.SlotsIn(file);
+        }
+        catch (Exception e) when (e is IOException or CryptographicException)
+        {
+            return UnlockOutcome.OutOfReach;
+        }
+
+        KeySlots.Opened? opened = string.IsNullOrWhiteSpace(name) || password is null ? null : slots.Open(kept, name, password);
         if (opened is null)
         {
             Failed();

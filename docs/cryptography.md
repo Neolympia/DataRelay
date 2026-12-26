@@ -32,7 +32,7 @@ A key drawn with HKDF gives away neither the data key nor another drawn key.
 | Audit log | Each line AES-256-GCM as above, carrying the SHA-256 hash of the entry before | Data key |
 | Data key, on Windows | DPAPI for the account DataRelay runs as | Windows' own |
 | Data key, on Linux | AES-256-GCM | The 32 bytes handed over at each start |
-| Data key, under the key passwords | AES-256-GCM, one slot for each administrator and owner | PBKDF2-SHA256 of the password, 600,000 iterations, 128-bit salt |
+| Data key, under the key passwords | AES-256-GCM, one slot for each administrator and owner, all of them under DPAPI or the handed-over key as above | PBKDF2-SHA256 of the password, 600,000 iterations, 128-bit salt |
 | Key copy | AES-256-GCM | PBKDF2-SHA256 of its own password, as above |
 | Snapshot | AES-256-GCM; under a password, a second layer like the key copy's | Data key, and the password if there is one |
 | Session cookie, in the browser | AES-256-CBC with HMAC-SHA256 | Session keys |
@@ -137,15 +137,16 @@ DataRelay, and its changelog says what to do.
 
 | Who has | DPAPI (Windows) | Key handed over (Linux) | Key passwords |
 | --- | --- | --- | --- |
-| A copy of the data folder, or a backup of it | Protected | Protected, if the handed-over key is not in the same backup | Protected as far as the administrators' passwords are hard to guess |
+| A copy of the data folder, or a backup of it | Protected | Protected, if the handed-over key is not in the same backup | As without them; together with the handed-over key, protected as far as the administrators' passwords are hard to guess |
 | The computer's whole disk, stolen | Not to be counted on without BitLocker | With systemd and the TPM, protected. With systemd and no TPM, or a container's secret in a file, not protected without an encrypted disk | Protected as far as the administrators' passwords are hard to guess |
 | Another account on the running computer, not an administrator | Protected | Protected; in a container, members of the `docker` group count as administrators | Protected |
 | An administrator of the running computer, or a program running as DataRelay's account | **Not protected** | **Not protected** | **Not protected** once unlocked: the key is in memory |
 
 - **The key passwords cost a person at every restart**: nothing runs until an
-  administrator unlocks the key. They can be guessed at leisure by whoever
-  has the file, and 600,000 iterations only slow that down, so a long
-  password is what protects. The weakest administrator's password counts.
+  administrator unlocks the key. Whoever has the file and can open what the
+  system protects, as with the whole disk, can guess them at leisure, and
+  600,000 iterations only slow that down, so a long password is what protects.
+  The weakest administrator's password counts.
 - **A key copy** opens an installation's data wherever it is: keep it away from
   the snapshot and the data folder, under a password not used elsewhere.
 - **The guides** say how to set up each way: [Windows](windows-service.md),

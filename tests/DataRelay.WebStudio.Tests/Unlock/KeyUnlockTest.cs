@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Common;
@@ -44,6 +45,50 @@ public sealed class KeyUnlockTest : IDisposable
         keeper.Forget();
 
         Assert.Throws<DataKeyLockedException>(() => keeper.Unprotect(slots));
+    }
+
+    // The slots are under the system's protection as well as under the
+    // passwords: a data folder copied away from what protects it on its own
+    // computer reads as a key that will not open, never as one waiting for a
+    // password, and its file shows no slot; where it belongs, the password
+    // opens it. Tried with a key handed over and with another in its place.
+    // Otherwise whoever copied the folder, or a backup of it, could try an
+    // administrator's passwords at leisure, and with one right hold every
+    // account, credential and station.
+    [Fact]
+    public void ACopyOfTheFolder_GivesNoPasswordToGuessAt()
+    {
+        string stations = LockedKey.StationsIn(_root);
+        Directory.CreateDirectory(stations);
+        SlotKeeper here = HandedOver("here");
+        DataSeal running = SealedUnder(here);
+        StationFile.SealedIn(stations, running).Write("line1", [1]);
+        new KeyPasswords(running, here, Slots, fromNetwork: false).TurnOn("Mario", Password);
+
+        SlotKeeper elsewhere = HandedOver("elsewhere");
+        Assert.Equal(DataKeyState.Unreadable, SealedUnder(elsewhere).KeyState);
+        using (var guessing = new KeyUnlock(SealedUnder(elsewhere), elsewhere, Slots, new ManualClock()))
+        {
+            Assert.Equal(UnlockOutcome.OutOfReach, guessing.TryUnlock("Mario", Password, UnlockWay.Page));
+        }
+
+        Assert.DoesNotContain("Slots", Encoding.Latin1.GetString(File.ReadAllBytes(running.KeyFile!)), StringComparison.Ordinal);
+
+        var restarted = new SlotKeeper(here.System);
+        DataSeal started = SealedUnder(restarted);
+        Assert.Equal(DataKeyState.Locked, started.KeyState);
+        using var unlock = new KeyUnlock(started, restarted, Slots, new ManualClock());
+        Assert.Equal(UnlockOutcome.Unlocked, unlock.TryUnlock("Mario", Password, UnlockWay.Page));
+        Assert.Equal(DataKeyState.Usable, started.KeyState);
+
+        DataSeal SealedUnder(SlotKeeper keeper) => new(Path.Combine(_root, "secrets"), keeper, stations);
+
+        SlotKeeper HandedOver(string name)
+        {
+            string folder = Directory.CreateDirectory(Path.Combine(_root, name)).FullName;
+            File.WriteAllBytes(Path.Combine(folder, HandedOverKeyKeeper.CredentialName), RandomNumberGenerator.GetBytes(DataSeal.KeySize));
+            return new SlotKeeper(new HandedOverKeyKeeper(folder));
+        }
     }
 
     // Each way an unlock can be refused is answered with its own code and

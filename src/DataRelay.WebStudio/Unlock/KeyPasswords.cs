@@ -21,8 +21,7 @@ public sealed class KeyPasswords(DataSeal seal, SlotKeeper keeper, KeySlots slot
     public IReadOnlySet<string>? HoldersAmong(IEnumerable<string> names)
     {
         ArgumentNullException.ThrowIfNull(names);
-        byte[] file = KeyFile.Read(seal) ?? throw new IOException("The data key's file could not be read.");
-        if (!KeySlots.Carries(file))
+        if (Slots() is not { } file)
         {
             return null;
         }
@@ -52,10 +51,21 @@ public sealed class KeyPasswords(DataSeal seal, SlotKeeper keeper, KeySlots slot
 
     // True when the file holds one slot alone. Throws IOException when the
     // key's file cannot be read.
-    public bool OneSlotLeft()
+    public bool OneSlotLeft() => Slots() is { } slots && KeySlots.Count(slots) == 1;
+
+    // Null when the passwords are off. Throws IOException when the key's file,
+    // or what protects it, cannot be read.
+    private byte[]? Slots()
     {
         byte[] file = KeyFile.Read(seal) ?? throw new IOException("The data key's file could not be read.");
-        return KeySlots.Count(file) == 1;
+        try
+        {
+            return KeySlots.Carries(file) ? keeper.SlotsIn(file) : null;
+        }
+        catch (CryptographicException e)
+        {
+            throw new IOException("The data key's slots do not open here.", e);
+        }
     }
 
     // name's slot taken away, when it has one. Throws LastSlotException for
@@ -89,10 +99,20 @@ public sealed class KeyPasswords(DataSeal seal, SlotKeeper keeper, KeySlots slot
             return;
         }
 
-        Change((file, _) => file.AsSpan().SequenceEqual(change.After) ? change.Before : file);
+        ChangeFile((file, _) => file.AsSpan().SequenceEqual(change.After) ? change.Before : file);
     }
 
-    private KeyFileChange Change(Func<byte[], byte[], byte[]> keep)
+    // keep is given the slots out of the system's protection, or the file as
+    // it is when it carries none, and gives back that very array to change
+    // nothing.
+    private KeyFileChange Change(Func<byte[], byte[], byte[]> keep) => ChangeFile((file, key) =>
+    {
+        byte[] slots = KeySlots.Carries(file) ? keeper.SlotsIn(file) : file;
+        byte[] kept = keep(slots, key);
+        return ReferenceEquals(kept, slots) ? file : keeper.FileOf(kept);
+    });
+
+    private KeyFileChange ChangeFile(Func<byte[], byte[], byte[]> keep)
     {
         byte[]? before = null;
         byte[]? after = null;
@@ -120,7 +140,7 @@ public sealed class KeyPasswords(DataSeal seal, SlotKeeper keeper, KeySlots slot
                 throw new InvalidOperationException("The data key is under passwords already.");
             }
 
-            byte[] file = slots.Put(null, key, name, password);
+            byte[] file = keeper.FileOf(slots.Put(null, key, name, password));
             keeper.Hold(key);
             return file;
         });

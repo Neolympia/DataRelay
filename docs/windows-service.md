@@ -416,7 +416,9 @@ Windows' protection.
 ### Who can unlock
 
 Each administrator has a slot of their own: the data key under their account's
-password. The administrator who turns the passwords on gets the first slot.
+password. The slots stay under Windows' protection too, so a copy of the data
+folder gives nobody a password to try: on another computer the key goes back
+from a [key copy](#the-key-copy). The administrator who turns the passwords on gets the first slot.
 Every other administrator gets one at their next sign-in, the only moment
 DataRelay knows their password. The **Users** page says who holds a slot and
 who gets one at their next sign-in. The audit log records each slot given or

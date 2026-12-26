@@ -51,6 +51,11 @@ not read; each such change is listed under **Changed** with what to do.
   yet: until then every station is offline. The same goes for a snapshot taken
   by an earlier version. Before updating, check that no station has changes
   saved and not applied, since applying puts those online too.
+- **With the key passwords on, turn them off before updating** and on again
+  after: DataRelay keeps them in another way, and does not read the old one.
+  Updated without that, it shows the page of a data key that will not open: put
+  the key back there from a key copy, or put the earlier version back and turn
+  them off.
 - What tells one text of a station's file from another, `version` until now, is
   called `stamp`: in what `GET` and `PUT /api/stations/{id}` answer, in the
   parameter `?stamp=…` of the save, and in the tools `read_station` and
@@ -134,6 +139,9 @@ not read; each such change is listed under **Changed** with what to do.
   an administrator could read the owners' accounts, or make a snapshot that made
   them one. The MCP tools `read_key_copy` and `export_key_copy` are gone, since
   no service account is an owner; `read_snapshot` still says when one is due.
+- The key passwords no longer replace the protection of Windows, or of the key
+  handed over on Linux, but add to it: whoever copies the data folder has no
+  password to guess at.
 - Long texts, large files, slow readers and many sign-ins at once can no
   longer stop DataRelay's page or take its memory.
 

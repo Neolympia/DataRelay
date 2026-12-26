@@ -7,6 +7,11 @@ namespace DataRelay.WebStudio.Unlock;
 // file says it is kept under: the choice is the file itself, so turning the
 // passwords on or off rewrites that file alone and needs no setting beside it.
 //
+// Under passwords the system's keeper still has its part: it protects the
+// slots as it would the key, so a copy of the data folder taken elsewhere
+// gives nobody a password to guess at. What follows the header in the key's
+// file is what the system's keeper made of the slots.
+//
 // Under passwords the key is held in memory once somebody unlocks it, for as
 // long as the process lives: it cannot be read from the disk again without a
 // password, and asking for one at every use would stop the plant. That is
@@ -43,8 +48,30 @@ public sealed class SlotKeeper(IDataKeyKeeper system) : IDataKeyKeeper
 
         lock (_holding)
         {
-            return _held?.ToArray() ?? throw new DataKeyLockedException();
+            if (_held is not null)
+            {
+                return _held.ToArray();
+            }
         }
+
+        // Slots the system's keeper does not open here are no locked key: no
+        // password would ever open one.
+        SlotsIn(protectedKey);
+        throw new DataKeyLockedException();
+    }
+
+    // The slots as KeySlots reads and writes them, out of the key's file and
+    // back into it. Throws as the system's keeper does.
+    public byte[] SlotsIn(byte[] file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        return [.. KeySlots.HeaderOf(file), .. system.Unprotect(KeySlots.BodyOf(file))];
+    }
+
+    public byte[] FileOf(byte[] slots)
+    {
+        ArgumentNullException.ThrowIfNull(slots);
+        return [.. KeySlots.HeaderOf(slots), .. system.Protect(KeySlots.BodyOf(slots))];
     }
 
     // The key a slot opened, kept from now on; the caller zeroes its own.

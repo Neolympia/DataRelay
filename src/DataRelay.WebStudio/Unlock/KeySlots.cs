@@ -19,9 +19,11 @@ namespace DataRelay.WebStudio.Unlock;
 //
 // The header is plain text, so the file tells its kind before any password is
 // asked, which is how the keeper knows it from the system's own protection.
+// On the disk what follows it is under that protection too (SlotKeeper); here
+// it is always as it was before.
 public sealed class KeySlots
 {
-    public const string Header = "DataRelay key slots 1\n";
+    public const string Header = "DataRelay key slots 2\n";
 
     public const string SlotHeader = "DataRelay key slot 1\n";
 
@@ -47,6 +49,11 @@ public sealed class KeySlots
     }
 
     public static bool Carries(ReadOnlySpan<byte> file) => file.StartsWith(HeaderBytes);
+
+    // The two parts of a file that carries slots.
+    internal static byte[] HeaderOf(byte[] file) => file[..HeaderBytes.Length];
+
+    internal static byte[] BodyOf(byte[] file) => file[HeaderBytes.Length..];
 
     // The file with the slot of name written anew under password, or added;
     // every other slot stays as it was. file is null for the first slot.
