@@ -29,8 +29,8 @@ test("the document says its language before its texts arrive", async ({ page }) 
   });
   await page.addInitScript(() => localStorage.setItem("datarelay.language", "it"));
 
-  // Not until it has loaded: Firefox counts the held file as part of the load.
-  await page.goto("/", { waitUntil: "commit" });
+  // Not "load", which Firefox holds back while a module is still coming.
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("html")).toHaveAttribute("lang", "it");
   await expect(page.getByRole("heading")).toHaveCount(0);
 
