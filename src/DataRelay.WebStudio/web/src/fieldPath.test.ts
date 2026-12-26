@@ -32,6 +32,14 @@ describe("describeField", () => {
     expect(describe("Transactions[0].Start.Event.Is")).toBe("Transaction Load › START › event › Event");
   });
 
+  // Rule: a member named as something every object answers to is shown by its
+  // name, like any other the page has no words for. Risk: a section or a
+  // transaction so named taking the audit page away from whoever reads it.
+  it("shows a member named like an object's own by its name", () => {
+    expect(describeField(inEnglish, "Plc.A.constructor", { path: "", node: undefined })).toContain("constructor");
+    expect(describeField(inEnglish, "Transactions[a].toString[b]", { path: "", node: station })).toContain("toString b");
+  });
+
   // Rule: without the file - a transaction gone from it, a refusal - a path
   // still reads in words: items counted from 1 and a step's kind taken from
   // the path itself. Risk: a finding about a transaction no longer in the

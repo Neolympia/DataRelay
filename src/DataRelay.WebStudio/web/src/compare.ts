@@ -5,10 +5,37 @@ export type Compared = { path: string; before: string | null; after: string | nu
 // One line of a value shown beside the other side's, and whether the other side has it.
 export type Line = { text: string; changed: boolean };
 
+// The most cells of the table the lines are compared on: a thousand lines
+// against as many, far past a station's field, take a moment.
+const mostCells = 1_000_000;
+
 // The lines of two values set side by side: those both have, in the order both
 // have them, are the same; every other line is a change. A longest common
-// subsequence over lines, few enough in a station's field for the square table.
+// subsequence over the lines between the start and the end both sides share.
+// Past mostCells those are all a change: nobody reads so many one by one, and
+// the text is somebody else's, who may make it as long as they like.
 export function lineDiff(before: string[], after: string[]): { before: Line[]; after: Line[] } {
+  const shorter = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < shorter && before[start] === after[start]) {
+    start++;
+  }
+  let end = 0;
+  while (end < shorter - start && before[before.length - 1 - end] === after[after.length - 1 - end]) {
+    end++;
+  }
+  const between = middleDiff(before.slice(start, before.length - end), after.slice(start, after.length - end));
+  const same = (text: string) => ({ text, changed: false });
+  const first = before.slice(0, start).map(same);
+  const last = before.slice(before.length - end).map(same);
+  return { before: [...first, ...between.before, ...last], after: [...first, ...between.after, ...last] };
+}
+
+function middleDiff(before: string[], after: string[]): { before: Line[]; after: Line[] } {
+  if (before.length * after.length > mostCells) {
+    const changed = (text: string) => ({ text, changed: true });
+    return { before: before.map(changed), after: after.map(changed) };
+  }
   const common = Array.from({ length: before.length + 1 }, () => new Array<number>(after.length + 1).fill(0));
   for (let i = before.length - 1; i >= 0; i--) {
     for (let j = after.length - 1; j >= 0; j--) {
@@ -92,13 +119,22 @@ export function inlineDiff(before: string, after: string): InlineDiff {
   };
 }
 
+// A character that is not seen, or that turns the reading order round.
+const unseen = /[\p{Cf}\p{Zl}\p{Zp}]/gu;
+
 // A value that is an object or a list, indented a key to a line, so it breaks between
-// keys rather than in the middle of a word; a single value stays as it came.
+// keys rather than in the middle of a word; a single value stays as it came. Characters
+// that are not seen stay the codes the server writes them as: two names that only differ
+// by one would otherwise read the same to whoever approves the change.
 export function indented(json: string): string | null {
   try {
     const value: unknown = JSON.parse(json);
-    return typeof value === "object" && value !== null ? JSON.stringify(value, null, 2) : null;
+    return typeof value === "object" && value !== null ? JSON.stringify(value, null, 2).replace(unseen, escaped) : null;
   } catch {
     return null;
   }
+}
+
+function escaped(character: string): string {
+  return Array.from({ length: character.length }, (_, at) => `\\u${character.charCodeAt(at).toString(16).toUpperCase().padStart(4, "0")}`).join("");
 }

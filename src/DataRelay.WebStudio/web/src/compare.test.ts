@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inlineDiff, lineDiff, unifiedLines } from "./compare";
+import { indented, inlineDiff, lineDiff, unifiedLines } from "./compare";
 
 describe("lineDiff", () => {
   // Rule: of two values set side by side, a line both have, in the order both
@@ -30,6 +30,36 @@ describe("unifiedLines", () => {
     ]);
     expect(told([], ["a", "b"])).toEqual(["added a", "added b"]);
     expect(told(["a", "b"], [])).toEqual(["removed a", "removed b"]);
+  });
+});
+
+describe("lineDiff", () => {
+  // Rule: however many lines two values have, they are compared in a moment:
+  // the lines both start and end with are the same, and past what anybody
+  // reads the others are all a change. Tried with a hundred thousand lines a
+  // side that share the first and the last. Risk: one long saved text taking
+  // down the audit page of whoever opens it.
+  it("never compares every line with every other", () => {
+    const lines = (word: string) => ["first", ...Array.from({ length: 100_000 }, (_, at) => `${word}${at}`), "last"];
+
+    const { before, after } = lineDiff(lines("a"), lines("b"));
+
+    for (const side of [before, after]) {
+      expect(side).toHaveLength(100_002);
+      expect(side[0]).toEqual({ text: "first", changed: false });
+      expect(side[100_001]).toEqual({ text: "last", changed: false });
+      expect(side.slice(1, -1).every((line) => line.changed)).toBe(true);
+    }
+  });
+});
+
+describe("indented", () => {
+  // Rule: a character that is not seen, or that turns the reading order
+  // round, is shown as its code, and every other stays as it is. Tried with a
+  // space of no width, a mark that turns the order, and letters outside
+  // ASCII. Risk: a second person approving a name that reads as another.
+  it("shows what cannot be seen as its code", () => {
+    expect(indented('{"as":"spe\\u200Bed\\u202E","from":"velocità 速度"}')).toBe('{\n  "as": "spe\\u200Bed\\u202E",\n  "from": "velocità 速度"\n}');
   });
 });
 

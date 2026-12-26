@@ -136,10 +136,10 @@ export function describeField(t: Translate, path: string, base: FieldBase, withi
     } else if (token.index === null && parameterTypes.has(`${parent}.${token.name}`)) {
       text = pieces.parameterType === null ? t("prog.form.parameterType") : pieceText(t, pieces.parameterType);
     } else if (token.index === null) {
-      const key: Key | undefined = withinParent[`${parent}.${token.name}`] ?? (fieldLabels as Record<string, Key>)[token.name];
+      const key = labelIn(withinParent, `${parent}.${token.name}`) ?? labelIn(fieldLabels, token.name);
       text = key === undefined ? token.name : t(key);
     } else {
-      const key = (itemLabels as Record<string, Key>)[token.name];
+      const key = labelIn(itemLabels, token.name);
       const item = /^\d+$/.test(token.index) ? (nameOf(node) ?? String(Number(token.index) + 1)) : token.index;
       text = key === undefined ? `${token.name} ${item}` : t(key, { item });
       if (token.name === "Steps") {
@@ -177,6 +177,12 @@ export function useFieldPieces(): FieldPieces {
   return useMemo(() => ({ sections: sectionLabels(known), parameterType }), [known, parameterType]);
 }
 
+// The label written for a name, and none for a name every object answers to
+// ("constructor"): a path holds names somebody else chose.
+function labelIn(labels: Readonly<Record<string, Key>>, name: string): Key | undefined {
+  return Object.hasOwn(labels, name) ? labels[name] : undefined;
+}
+
 // Each member with its index, if any, and where it ends in the path.
 function tokensOf(path: string): Token[] | null {
   const tokens: Token[] = [];
@@ -204,7 +210,7 @@ function member(node: unknown, name: string): unknown {
     return undefined;
   }
   const key = name.charAt(0).toLowerCase() + name.slice(1);
-  return (node as Record<string, unknown>)[key];
+  return Object.hasOwn(node, key) ? (node as Record<string, unknown>)[key] : undefined;
 }
 
 // The comparison names an item of a list whose items have names by its
@@ -229,5 +235,5 @@ function blockOf(step: Step | undefined, next: string | undefined): Key | null {
   if (summary.kind !== "unknown") {
     return blockTexts[summary.kind];
   }
-  return next !== undefined && kinds.has(next) ? (fieldLabels as Record<string, Key>)[next] : null;
+  return next !== undefined && kinds.has(next) ? (labelIn(fieldLabels, next) ?? null) : null;
 }
