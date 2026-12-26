@@ -93,5 +93,20 @@ public sealed class ReplacedFileTests : IDisposable
         }
     }
 
+    // On Unix a file written for the first time is its owner's alone. Risk:
+    // the data key, or the accounts, readable by every account of a computer
+    // where DataRelay is started by hand, with the usual umask.
+    [Fact]
+    public void Write_MakesANewFileItsOwnersAlone()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows files take their folder's permissions.");
+        if (!OperatingSystem.IsWindows())
+        {
+            ReplacedFile.Write(File, [1]);
+
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, System.IO.File.GetUnixFileMode(File));
+        }
+    }
+
     public void Dispose() => Directory.Delete(_root, recursive: true);
 }

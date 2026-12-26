@@ -81,9 +81,11 @@ public static class ReplacedFile
                 Share = FileShare.None,
                 Options = FileOptions.WriteThrough
             };
-            if (!OperatingSystem.IsWindows() && File.Exists(file))
+            if (!OperatingSystem.IsWindows())
             {
-                options.UnixCreateMode = File.GetUnixFileMode(file);
+                // A new one is its account's alone, whatever the umask of
+                // whoever started DataRelay.
+                options.UnixCreateMode = File.Exists(file) ? File.GetUnixFileMode(file) : UnixFileMode.UserRead | UnixFileMode.UserWrite;
             }
 
             using var stream = new FileStream(pending, options);
