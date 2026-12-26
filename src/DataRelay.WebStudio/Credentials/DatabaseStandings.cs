@@ -94,6 +94,13 @@ public sealed class DatabaseStandings(SealedSecrets secrets, PieceCatalog catalo
         {
             return new ConnectionAnswer(ConnectionStanding.Unreachable);
         }
+        catch (ArgumentException)
+        {
+            // A driver may refuse, as it opens it, a connection its own format
+            // took: that credential does not answer, and the others still do.
+            // The reason is left out, since it may quote the connection.
+            return new ConnectionAnswer(ConnectionStanding.Unreachable);
+        }
     }
 
     private sealed class Asking

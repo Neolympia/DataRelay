@@ -66,6 +66,25 @@ public sealed class DatabaseStandingsTest : IDisposable
         Assert.Equal(ConnectionStanding.Online, Assert.Single(await _standings.ListAsync(Ct)).Standing);
     }
 
+    // A connection its driver refuses as it opens it is out of reach, alone:
+    // the others keep their answers, and the refusal's words, which may quote
+    // the connection, are not shown. Risk: one credential saved with a value
+    // the driver does not take leaving the page with no database at all.
+    [Fact]
+    public async Task AConnectionItsDriverRefuses_IsUnreachable_AndTheOthersAnswer()
+    {
+        _secrets.Save("OTHERDB", TestCredential.Of("sql02;Plant;dr;first"));
+        _check.Answering = (connection, _) => connection.Reveal().StartsWith("sql01", StringComparison.Ordinal)
+            ? throw new ArgumentException("Invalid value: first.")
+            : Task.FromResult(new ConnectionAnswer(ConnectionStanding.Online));
+
+        IReadOnlyList<DatabaseStanding> standings = await _standings.ListAsync(Ct);
+
+        DatabaseStanding refused = Assert.Single(standings, standing => standing.Name == "PLANTDB");
+        Assert.Equal((ConnectionStanding.Unreachable, null), (refused.Standing, refused.Detail));
+        Assert.Equal(ConnectionStanding.Online, Assert.Single(standings, standing => standing.Name == "OTHERDB").Standing);
+    }
+
     // A database that does not answer within the wait is out of reach, and
     // does not hold back the others' answers past it. Risk: a page that waits
     // without end on one server switched off.
