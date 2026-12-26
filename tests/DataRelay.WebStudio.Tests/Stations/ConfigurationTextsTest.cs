@@ -347,6 +347,14 @@ public sealed partial class ConfigurationTextsTest
             File.Delete(Path.Combine(DraftFolder.DirectoryIn(directory), "eyes.sealed"));
             errors.AddRange((await editor.ApproveAsync("eyes", await StampAsync(), second, Ct)).Errors);
 
+            // A file last saved with a key, whoever approves it.
+            using (JsonDocument body = JsonDocument.Parse(StationConfigJson.Serialize(TestStation.Config("Eighth"))))
+            {
+                await editor.SaveAsync("keyed", body.RootElement, null, By with { Via = AuditActor.Key("0a1b") }, Ct);
+            }
+
+            errors.AddRange((await editor.ApproveAsync("keyed", (await overview.CompareAsync("keyed", Ct))!.Stamp, second, Ct)).Errors);
+
             // A computer that has nothing to keep the data key with.
             using StationEditor keyless = Editor(new StationFolder(directory, new DataSeal(Path.Combine(directory, "keys"), null)), new OneSecret(TestStation.Credential));
             errors.AddRange((await keyless.CreateAsync("Linea9", null, TestStation.Controller, null, By, Ct)).Errors);

@@ -172,9 +172,9 @@ public sealed class AdministratorSlotsApiTest
 
     // A change that took a slot away and is then refused by the accounts puts
     // the slot back as it was: tried with a role change to no role at all. A
-    // removal of a name that differs from the account's by a trailing space
-    // finds no account and takes no slot. A refused change that still took the
-    // slot would leave an administrator unable to unlock for nothing.
+    // removal of a name no account has takes no slot. A refused change that
+    // still took the slot would leave an administrator unable to unlock for
+    // nothing.
     [Fact]
     public async Task ARefusedChange_LeavesTheSlot()
     {
@@ -183,12 +183,28 @@ public sealed class AdministratorSlotsApiTest
         byte[] before = await KeyFileAsync(host);
 
         HttpResponseMessage noRole = await SendAsync(admin, HttpMethod.Put, $"/api/users/{Lucia}/access", new { });
-        HttpResponseMessage spaced = await SendAsync(admin, HttpMethod.Delete, $"/api/users/{Lucia}%20");
+        HttpResponseMessage nobody = await SendAsync(admin, HttpMethod.Delete, $"/api/users/{Lucia}x");
 
         Assert.False(noRole.IsSuccessStatusCode);
-        Assert.False(spaced.IsSuccessStatusCode);
+        Assert.False(nobody.IsSuccessStatusCode);
         Assert.Equal(before, await KeyFileAsync(host));
         Assert.NotNull(CheapHashing.KeySlots.Open(before, Lucia, new Secret(LuciaPassword)));
+    }
+
+    // A name written another way finds the account and its slot alike: a
+    // removal with a trailing space takes both. An account gone whose slot
+    // stayed would go on opening the data key.
+    [Fact]
+    public async Task ARemovalByANameWrittenAnotherWay_TakesTheSlotToo()
+    {
+        await using StudioHost host = await StudioHost.StartAsync(slotKeeper: new SlotKeeper(new PlainKeyKeeper()));
+        HttpClient admin = await TwoSlotsAsync(host);
+
+        HttpResponseMessage spaced = await SendAsync(admin, HttpMethod.Delete, $"/api/users/{Lucia}%20");
+
+        Assert.True(spaced.IsSuccessStatusCode);
+        Assert.Null(host.Users.Find(Lucia));
+        Assert.Null(CheapHashing.KeySlots.Open(await KeyFileAsync(host), Lucia, new Secret(LuciaPassword)));
     }
 
     // A change to somebody the person does not manage is refused before the
