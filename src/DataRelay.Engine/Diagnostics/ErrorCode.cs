@@ -22,6 +22,7 @@ public enum ErrorCode
     TriggerValueIncomparable = 40002,
     PacketKeyMissing = 40003,
     PacketNotJson = 40004,
+    PacketTooLarge = 40005,
 
     ReadTimeout = 50001,
     ExecuteTimeout = 50002,

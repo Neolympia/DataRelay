@@ -326,6 +326,7 @@ old one is never reused. `ErrorMessage` holds
 | `40002` | `TriggerValueIncomparable` | The trigger value cannot be compared with its condition. |
 | `40003` | `PacketKeyMissing` | A packet from the stored procedure lacks a value a tag needs. |
 | `40004` | `PacketNotJson` | The stored procedure returned a packet that is not a JSON object. |
+| `40005` | `PacketTooLarge` | The stored procedure returned a packet that is too large. |
 | `50001` | `ReadTimeout` | Reading the input tags took too long. |
 | `50002` | `ExecuteTimeout` | The stored procedure took too long. |
 | `50003` | `WriteTimeout` | Writing to the PLC took too long. |

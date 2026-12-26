@@ -228,6 +228,22 @@ public sealed class PacketJsonTests
         Assert.Equal(ErrorCode.PacketNotJson, error.Error.Code);
     }
 
+    // A returned packet is read up to its longest length and refused past it
+    // before it is parsed, with its own code: tried at the limit and one
+    // character over, with a text that is no JSON. Risk: one station's database
+    // taking the memory of the process that runs them all.
+    [Fact]
+    public void APacketPastTheLongest_IsRefusedBeforeItIsRead()
+    {
+        string longest = $$"""{"A": "{{new string('x', PacketJson.MaxReturned - 9)}}"}""";
+        Assert.Equal(PacketJson.MaxReturned, longest.Length);
+        Assert.Equal(longest, PacketJson.ReadObject(longest, "@Esito").Text);
+
+        TransactionException error = Assert.Throws<TransactionException>(() => PacketJson.ReadObject(new string('x', PacketJson.MaxReturned + 1), "@Esito"));
+
+        Assert.Equal(ErrorCode.PacketTooLarge, error.Error.Code);
+    }
+
     // A whole number is taken into a whole tag however JSON writes it: with
     // zeros after the point, as SQL Server writes a decimal, or with an
     // exponent, as it writes a float. Risk: a procedure whose value is right

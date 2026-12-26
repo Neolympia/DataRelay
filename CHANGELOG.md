@@ -146,6 +146,10 @@ not read; each such change is listed under **Changed** with what to do.
   another in the audit log. An account whose name holds a `/` can now be
   changed and removed from the page and the terminal, and the audit log's page
   shows how somebody got in apart from their name.
+- A packet a stored procedure returns holds at most 4 MB (about two million
+  characters): past that the run ends with the new code `40005`,
+  `PacketTooLarge`, and one station's database can no longer take the memory of
+  all of them.
 - A transaction's name in a list of changes stands between quotes, and so do
   a station's and a procedure's in the audit log's details: a transaction
   called `1`, or a station whose name ends in "approved by", could be read as

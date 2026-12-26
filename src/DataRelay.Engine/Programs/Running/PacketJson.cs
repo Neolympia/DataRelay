@@ -26,6 +26,12 @@ public static class PacketJson
     // packet only ever goes to a database as a parameter.
     private static readonly JsonWriterOptions WriterOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
+    // The longest packet taken back, in characters: 4 MB, two bytes for
+    // each, far past any real one. A database client reads the whole value whatever size it
+    // is asked for, and reading it as JSON takes several times as much again;
+    // the process that would run out of memory serves every station.
+    internal const int MaxReturned = 2 * 1024 * 1024;
+
     public static string Write(IReadOnlyList<PacketValue> values)
     {
         ArgumentNullException.ThrowIfNull(values);
@@ -57,12 +63,17 @@ public static class PacketJson
             throw Error(ErrorCode.PacketNotJson, $"{shownParameter} came back empty.");
         }
 
+        if (text.Length > MaxReturned)
+        {
+            throw Error(ErrorCode.PacketTooLarge, string.Create(CultureInfo.InvariantCulture, $"{shownParameter} holds {text.Length} characters; at most {MaxReturned} are taken. Return only what the tags need."));
+        }
+
         try
         {
-            using JsonDocument document = JsonDocument.Parse(text);
-            return document.RootElement.ValueKind == JsonValueKind.Object
-                ? new ReturnedPacket(text, document.RootElement)
-                : throw Error(ErrorCode.PacketNotJson, $"{shownParameter} holds a JSON {document.RootElement.ValueKind}, not an object.");
+            JsonElement root = JsonElement.Parse(text);
+            return root.ValueKind == JsonValueKind.Object
+                ? new ReturnedPacket(text, root)
+                : throw Error(ErrorCode.PacketNotJson, $"{shownParameter} holds a JSON {root.ValueKind}, not an object.");
         }
         catch (JsonException ex)
         {
@@ -278,6 +289,8 @@ public static class PacketJson
 // A packet a procedure returned: its text, handed on as it is to a later
 // procedure, and its values indexed by key once, so that feeding thousands of
 // tags from it costs one lookup each rather than a walk through the object.
+// The values stay parts of root, which has to outlive them: one document for
+// the whole packet, never one of its own for each.
 // A key repeated in another case keeps its first value, as JSON readers do.
 internal sealed class ReturnedPacket
 {
@@ -287,7 +300,7 @@ internal sealed class ReturnedPacket
         Dictionary<string, JsonElement> values = new(StringComparer.OrdinalIgnoreCase);
         foreach (JsonProperty property in root.EnumerateObject())
         {
-            values.TryAdd(property.Name, property.Value.Clone());
+            values.TryAdd(property.Name, property.Value);
         }
 
         Values = values;

@@ -41,8 +41,9 @@ or precision as the procedure declares them (`nvarchar(64)`,
 `decimal(10,2)`, `varbinary(max)`). SQL Server accepts at most 2100
 parameters per procedure: past a few, a packet goes in one parameter.
 
-- A packet goes into and comes back from an `nvarchar(max)` parameter. An
-  array of bytes goes to a `varbinary`.
+- A packet goes into and comes back from an `nvarchar(max)` parameter; one
+  that comes back holds at most 4 MB (`DATALENGTH`), or the run ends with
+  `PacketTooLarge`. An array of bytes goes to a `varbinary`.
 - With a [Siemens](siemens.md) controller, the unsigned types SQL Server
   lacks go into a type one step wider: `UInt` and `Word` into `INT`, `UDInt`
   and `DWord` into `BIGINT`, `ULInt` and `LWord` into `DECIMAL(20,0)`;

@@ -81,6 +81,9 @@
   <data name="PacketNotJson" xml:space="preserve">
     <value>The stored procedure returned a packet that is not a JSON object. {0}</value>
   </data>
+  <data name="PacketTooLarge" xml:space="preserve">
+    <value>The stored procedure returned a packet that is too large. {0}</value>
+  </data>
   <data name="ReadTimeout" xml:space="preserve">
     <value>Reading the input tags took too long. {0}</value>
   </data>
