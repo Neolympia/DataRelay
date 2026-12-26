@@ -1,7 +1,6 @@
 using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
-using System.Security.AccessControl;
 using System.Security.Principal;
 using DataRelay.WebStudio.Common;
 
@@ -9,11 +8,11 @@ namespace DataRelay.WebStudio.Commands;
 
 // Opens the local channel of a data folder for a command, and makes sure what
 // answers there is DataRelay before anything is sent, a password above all.
-// On Windows pipes share one namespace on the machine, and any account may
-// make a pipe of the channel's name while DataRelay is not running: the
-// pipe's owner tells who made it. On Unix the socket's place is the proof:
-// it lives in a folder of the data folder, so only whoever may write the data
-// folder, DataRelay's own account or root, can have put it there.
+// The channel's place is the proof: it lives in a folder of the data folder,
+// so only whoever may write there, DataRelay's own account or an
+// administrator, can have put it there. On Windows that place is a file, and
+// the pipe it names has to belong to the account the file says: a pipe made
+// under a name DataRelay used before does not.
 public static class ChannelConnector
 {
     // How long to wait for a free instance of the pipe while DataRelay
@@ -43,17 +42,19 @@ public static class ChannelConnector
     [SupportedOSPlatform("windows")]
     private static async Task<Stream> PipeAsync(ChannelAddress address, CancellationToken cancel)
     {
+        ChannelPipe named = Named(address);
+
         // A pipe that does not exist would be waited for until the timeout.
-        if (!Directory.EnumerateFiles(@"\\.\pipe\").Any(pipe => Path.GetFileName(pipe).Equals(address.Name, StringComparison.OrdinalIgnoreCase)))
+        if (!Directory.EnumerateFiles(@"\\.\pipe\").Any(pipe => Path.GetFileName(pipe).Equals(named.Name, StringComparison.OrdinalIgnoreCase)))
         {
             throw NotRunning(address);
         }
 
-        var pipe = new NamedPipeClientStream(".", address.Name, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
+        var pipe = new NamedPipeClientStream(".", named.Name, PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
         try
         {
             await ConnectAsync(pipe, address, cancel);
-            CheckOwner(pipe, address);
+            CheckOwner(pipe, named.Owner, address);
             return pipe;
         }
         catch
@@ -84,8 +85,27 @@ public static class ChannelConnector
         }
     }
 
+    // What the running DataRelay says its pipe is; none running when nothing
+    // was ever said there.
     [SupportedOSPlatform("windows")]
-    private static void CheckOwner(NamedPipeClientStream pipe, ChannelAddress address)
+    private static ChannelPipe Named(ChannelAddress address)
+    {
+        try
+        {
+            return ChannelPipe.Read(address.Place) ?? throw NotRunning(address);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            throw Closed(address);
+        }
+        catch (IOException)
+        {
+            throw NotRunning(address);
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void CheckOwner(NamedPipeClientStream pipe, SecurityIdentifier expected, ChannelAddress address)
     {
         SecurityIdentifier? owner;
         try
@@ -97,61 +117,22 @@ public static class ChannelConnector
             throw Stranger(address, "an account that does not let this one read who owns it");
         }
 
-        if (owner is null)
+        if (owner != expected)
         {
-            throw Stranger(address, "nobody");
-        }
-
-        using WindowsIdentity self = WindowsIdentity.GetCurrent();
-        if (!Trusted(owner, self.User, DataFolderOwner(address.DataDirectory)))
-        {
-            throw Stranger(address, WindowsAccount.Name(owner));
-        }
-    }
-
-    // The owners a pipe of DataRelay's may have: the system's administrators,
-    // LocalSystem, a service's own account, which only an administrator
-    // makes (a virtual account, NT SERVICE\..., included), the owner of the data
-    // folder, which is DataRelay's own account wherever it runs as one, and
-    // this command's account, which sends nothing it does not already have.
-    // LocalService and NetworkService are not among them: many services of
-    // lesser trust share them, and any could make the pipe while DataRelay
-    // is stopped. The owner Windows gives the pipe under a real service is
-    // not yet confirmed.
-    [SupportedOSPlatform("windows")]
-    public static bool Trusted(SecurityIdentifier owner, SecurityIdentifier? self, SecurityIdentifier? dataFolderOwner)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        return owner.IsWellKnown(WellKnownSidType.BuiltinAdministratorsSid)
-            || owner.IsWellKnown(WellKnownSidType.LocalSystemSid)
-            || owner.Value.StartsWith("S-1-5-80-", StringComparison.Ordinal)
-            || owner == self
-            || owner == dataFolderOwner;
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static SecurityIdentifier? DataFolderOwner(string dataDirectory)
-    {
-        try
-        {
-            return new DirectoryInfo(dataDirectory).GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier)) as SecurityIdentifier;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return null;
+            throw Stranger(address, owner is null ? "nobody" : WindowsAccount.Name(owner));
         }
     }
 
     private static CommandException Stranger(ChannelAddress address, string owner) => new(
         ExitCode.Unreachable,
-        $"{address.Description} belongs to {owner}, neither DataRelay's account nor an administrator: nothing was sent to it.");
+        $"{address.Description} belongs to {owner}, not to DataRelay's account: nothing was sent to it.");
 
     private static async Task<Stream> SocketAsync(ChannelAddress address, CancellationToken cancel)
     {
         Socket? socket = new(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
         try
         {
-            await socket.ConnectAsync(new UnixDomainSocketEndPoint(address.Name), cancel);
+            await socket.ConnectAsync(new UnixDomainSocketEndPoint(address.Place), cancel);
             var stream = new NetworkStream(socket, ownsSocket: true);
             socket = null;
             return stream;

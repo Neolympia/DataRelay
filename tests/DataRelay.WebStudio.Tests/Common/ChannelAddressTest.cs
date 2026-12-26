@@ -5,19 +5,19 @@ namespace DataRelay.WebStudio.Tests.Common;
 
 public sealed class ChannelAddressTest
 {
-    // What the logs and the messages say to find the local channel is its
-    // full address as the system writes it: on Windows the pipe's path,
-    // \\.\pipe\ and its name; elsewhere the socket's path, inside the folder
-    // of its own. Risk: a reader told the name of a pipe without where pipes
-    // live, or told of a pipe on a system that has a socket.
+    // What the logs and the messages say to find the local channel is a full
+    // path inside the channel's folder: elsewhere the socket's, on Windows
+    // that of the file that names the pipe, whose own name changes at every
+    // start. Risk: a reader told the name of a pipe that is no longer there,
+    // or told of a pipe on a system that has a socket.
     [Fact]
-    public void TheDescription_IsTheFullAddressOfThisSystemsChannel()
+    public void TheDescription_IsWhereThisSystemsChannelIsFound()
     {
         ChannelAddress address = ChannelAddress.Of(Path.GetTempPath());
 
         string expected = OperatingSystem.IsWindows()
-            ? $@"the named pipe \\.\pipe\{address.Name}"
-            : $"the socket {Path.Combine(address.Folder!, "datarelay.sock")}";
+            ? $"the named pipe that {Path.Combine(address.Folder, "datarelay.pipe")} names"
+            : $"the socket {Path.Combine(address.Folder, "datarelay.sock")}";
         Assert.Equal(expected, address.Description);
     }
 }

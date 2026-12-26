@@ -19,7 +19,9 @@ its log.
 
 A command finds DataRelay on its **local channel**: a named pipe on Windows,
 and the socket `channel/datarelay.sock` in the data folder on Linux. The
-channel's name comes from the data folder, so a command has to be run with
+channel is found from the data folder (on Windows the file
+`channel\datarelay.pipe` names the pipe, whose name is new at each start), so
+a command has to be run with
 the same `DATARELAY_DATA` as the DataRelay it is meant for; two installations
 on the same computer never answer for each other. The channel is open in
 every phase of the start, `--no-web` included, and only to the account
@@ -33,9 +35,9 @@ DataRelay runs as and the system's administrators (`root` on Linux;
 | systemd service | With `sudo`, or as the service's account with `systemd-run --uid=datarelay` ([linux-service.md](linux-service.md)) |
 | Container | `docker compose exec datarelay /app/DataRelay <command>`, or a second container of the same service with `docker compose run --rm datarelay <command>`, which reaches the socket on the shared data volume ([container.md](container.md)) |
 
-No DataRelay answering on the channel, or something answering that is
-neither DataRelay's account nor an administrator, ends the command with
-exit code 4 before anything is asked.
+No DataRelay answering on the channel, or on Windows a pipe that does not
+belong to DataRelay's account, ends the command with exit code 4 before
+anything is asked.
 
 ## Signing in
 
@@ -185,7 +187,7 @@ alike.
 | `1` | `Fault` | A fault nothing foresaw, or one the system put in the way of what was done. |
 | `2` | `Refused` | What was given was wrong: the command line, an answer, a key file, or a file to read or write. For DataRelay itself, the start was refused. |
 | `3` | `StartAgain` | A restore at the first start is in place and wants the start that puts it to use. |
-| `4` | `Unreachable` | No DataRelay answers on the local channel of the data folder, or what answers is not DataRelay's account nor an administrator. |
+| `4` | `Unreachable` | No DataRelay answers on the local channel of the data folder, or the pipe that answers is not DataRelay's account's. |
 | `5` | `NotSignedIn` | A wrong name, password or key, or too many wrong answers. |
 | `6` | `Forbidden` | The account's role and permissions do not allow it. |
 | `7` | `Declined` | DataRelay refused, and said why; or a station was imported under a name another station already uses. |

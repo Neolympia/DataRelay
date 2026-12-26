@@ -45,12 +45,12 @@ public sealed class LocalChannelTest : IDisposable
     // one, spelt differently or not: a command finds the DataRelay of the
     // folder it is given, and two installations on one machine never meet.
     [Fact]
-    public void TheName_ComesFromTheDataFolder()
+    public void ThePlace_ComesFromTheDataFolder()
     {
         string other = Path.Combine(_data, "other");
 
-        Assert.Equal(LocalChannel.Of(_data).Name, LocalChannel.Of(_data + Path.DirectorySeparatorChar).Name);
-        Assert.NotEqual(LocalChannel.Of(_data).Name, LocalChannel.Of(other).Name);
+        Assert.Equal(LocalChannel.Of(_data).Address.Place, LocalChannel.Of(_data + Path.DirectorySeparatorChar).Address.Place);
+        Assert.NotEqual(LocalChannel.Of(_data).Address.Place, LocalChannel.Of(other).Address.Place);
     }
 
     // On Windows the pipe admits the account DataRelay runs as, the system's
@@ -75,23 +75,53 @@ public sealed class LocalChannelTest : IDisposable
         Assert.Equal([$"{new SecurityIdentifier(WellKnownSidType.NetworkSid, null).Value}:{PipeAccessRights.ReadWrite}"], denied);
     }
 
-    // On Windows a pipe of the channel's name already open in another
-    // process stops the start rather than being joined: said before the
-    // start as a refusal naming the pipe, and refused by the bind all the
-    // same when it came meanwhile. A process that took the name first would
-    // otherwise be answered beside DataRelay, and read what the terminal's
-    // commands send; a fault in place of a refusal would have a service
-    // manager start DataRelay again and again.
+    // On Windows the pipe's name is new each time DataRelay listens, and the
+    // channel's file says the one in use and who owns it, so a pipe somebody
+    // else holds, under any name used before, neither stops a start nor is
+    // answered in DataRelay's place. A name that could be foreseen could be
+    // taken by any account of the computer, which would keep the plant
+    // stopped, or read the passwords the terminal's commands send.
     [Fact]
-    public async Task OnWindows_APipeAlreadyTaken_StopsTheStart()
+    [SupportedOSPlatform("windows")]
+    public async Task OnWindows_ThePipesName_IsNewEachTime_AndNoOtherPipeStandsInItsWay()
     {
         Assert.SkipWhen(!OperatingSystem.IsWindows(), "A named pipe is Windows' channel.");
         LocalChannel channel = LocalChannel.Of(_data);
-        Assert.Null(channel.WhyNotUsable());
-        await using var squatter = new NamedPipeServerStream(channel.Name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances);
+        await using (await BareAsync(channel))
+        {
+        }
 
-        Assert.Contains(channel.Description, channel.WhyNotUsable(), StringComparison.Ordinal);
-        await Assert.ThrowsAsync<IOException>(() => BareAsync(channel));
+        ChannelPipe before = ChannelPipe.Read(channel.Address.Place)!;
+        await using var squatter = new NamedPipeServerStream(before.Name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances);
+
+        Assert.Null(channel.WhyNotUsable());
+        await using WebApplication app = await BareAsync(channel);
+        using HttpClient client = ChannelClient.For(channel);
+
+        Assert.NotEqual(before.Name, ChannelPipe.Read(channel.Address.Place)!.Name);
+        Assert.StartsWith("local channel", await client.GetStringAsync("/", Ct), StringComparison.Ordinal);
+    }
+
+    // On Windows the pipe belongs to the account DataRelay runs as, whatever
+    // owner Windows would have given it, and the file says that account: the
+    // commands send nothing to a pipe of another owner. Left to Windows, an
+    // administrator's pipe belongs to the whole group, and every command
+    // would take DataRelay's own pipe for a stranger's.
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public async Task OnWindows_ThePipe_BelongsToTheAccountItsFileSays()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "A named pipe is Windows' channel.");
+        LocalChannel channel = LocalChannel.Of(_data);
+        await using WebApplication app = await BareAsync(channel);
+        using WindowsIdentity self = WindowsIdentity.GetCurrent();
+        ChannelPipe said = ChannelPipe.Read(channel.Address.Place)!;
+
+        await using var client = new NamedPipeClientStream(".", said.Name, PipeDirection.InOut);
+        await client.ConnectAsync(TimeSpan.FromSeconds(10), Ct);
+
+        Assert.Equal(self.User, said.Owner);
+        Assert.Equal(self.User, client.GetAccessControl().GetOwner(typeof(SecurityIdentifier)));
     }
 
     // On Linux the socket lives in a folder only DataRelay's account can
@@ -105,10 +135,10 @@ public sealed class LocalChannelTest : IDisposable
     {
         Assert.SkipWhen(!OperatingSystem.IsLinux(), "A socket is the channel on Linux.");
         LocalChannel channel = LocalChannel.Of(_data);
-        string folder = Path.GetDirectoryName(channel.Name)!;
+        string folder = Path.GetDirectoryName(channel.Address.Place)!;
         Directory.CreateDirectory(folder);
         File.SetUnixFileMode(folder, (UnixFileMode)0b111_111_111);
-        LeaveSocketBehind(channel.Name);
+        LeaveSocketBehind(channel.Address.Place);
 
         await using WebApplication app = await BareAsync(channel);
         using HttpClient client = ChannelClient.For(channel);
@@ -128,7 +158,7 @@ public sealed class LocalChannelTest : IDisposable
         LocalChannel channel = LocalChannel.Of(_data);
         await using WebApplication first = await BareAsync(channel);
 
-        Assert.Contains(channel.Name, channel.WhyNotUsable(), StringComparison.Ordinal);
+        Assert.Contains(channel.Address.Place, channel.WhyNotUsable(), StringComparison.Ordinal);
         await Assert.ThrowsAsync<IOException>(() => BareAsync(channel));
         using HttpClient client = ChannelClient.For(channel);
         Assert.StartsWith("local channel", await client.GetStringAsync("/", Ct), StringComparison.Ordinal);
@@ -136,7 +166,7 @@ public sealed class LocalChannelTest : IDisposable
 
     // A data folder whose socket path would not fit a socket's address is
     // said at once, naming the path, rather than failing deep in the start;
-    // Windows' pipe name never grows with the folder.
+    // the name of Windows' pipe never grows with the folder.
     [Fact]
     public void ASocketPathTooLong_IsSaid()
     {
@@ -148,7 +178,7 @@ public sealed class LocalChannelTest : IDisposable
         }
         else
         {
-            Assert.Contains(channel.Name, channel.WhyNotUsable(), StringComparison.Ordinal);
+            Assert.Contains(channel.Address.Place, channel.WhyNotUsable(), StringComparison.Ordinal);
         }
     }
 
@@ -206,7 +236,7 @@ public sealed class LocalChannelTest : IDisposable
     [SupportedOSPlatform("windows")]
     private static (HashSet<string> Admitted, HashSet<string> Denied) Rules(LocalChannel channel)
     {
-        using var client = new NamedPipeClientStream(".", channel.Name, PipeDirection.InOut);
+        using var client = new NamedPipeClientStream(".", ChannelPipe.Read(channel.Address.Place)!.Name, PipeDirection.InOut);
         client.Connect(TimeSpan.FromSeconds(10));
         PipeAccessRule[] rules = [.. client.GetAccessControl()
             .GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))

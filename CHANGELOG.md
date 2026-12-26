@@ -112,6 +112,9 @@ not read; each such change is listed under **Changed** with what to do.
   say how to close a data folder made on another drive.
 - Restoring a snapshot at the first start through the API takes the one-time
   code in the `X-DataRelay-Setup-Code` header, no longer in the body.
+- On Windows no other account can keep DataRelay from starting, or be sent a
+  password typed at the terminal, by taking the name of its local channel
+  first: the name is new at each start, and the data folder says it.
 - On Windows a data or stations folder that DataRelay makes is closed to the
   computer's other accounts, and a start on one they can open warns in the log
   with the command that closes it (event 6028).

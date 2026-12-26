@@ -32,39 +32,31 @@ public sealed class LocalChannel
 
     public ChannelAddress Address { get; }
 
-    public string Name => Address.Name;
-
     public string Description => Address.Description;
 
     public static LocalChannel Of(string dataDirectory) => new(ChannelAddress.Of(dataDirectory));
 
     // Null when the channel can be opened here; why not otherwise, which
     // stops the start: without the channel no command could reach DataRelay,
-    // and a channel something else already answers on would be answered
-    // beside DataRelay. Said here, before anything starts, so a service
-    // manager reads a refusal rather than a fault to restart on; the bind
-    // itself refuses a channel taken meanwhile all the same.
+    // and a socket something else already answers on would be answered beside
+    // DataRelay. Said here, before anything starts, so a service manager
+    // reads a refusal rather than a fault to restart on; the bind itself
+    // refuses a socket taken meanwhile all the same. On Windows nothing can
+    // stand in the way: the pipe's name is new at each start.
     public string? WhyNotUsable()
-    {
-        if (Address.Folder is not null && Encoding.UTF8.GetByteCount(Name) > LongestSocketPath)
-        {
-            return $"The local channel's socket would be {Name}, longer than the {LongestSocketPath.ToString(CultureInfo.InvariantCulture)} bytes a socket's path may hold: give DataRelay a data folder with a shorter path.";
-        }
-
-        return Taken() ? $"Another process already answers on the local channel, {Description}: stop it, then start DataRelay again." : null;
-    }
-
-    // On Windows a pipe of the name exists, whoever made it: looked up in the
-    // list of pipes, which neither connects to it nor misses one whose
-    // instances are all busy. On Unix something answers on the socket.
-    private bool Taken()
     {
         if (OperatingSystem.IsWindows())
         {
-            return Directory.EnumerateFiles(@"\\.\pipe\").Any(pipe => Path.GetFileName(pipe).Equals(Name, StringComparison.OrdinalIgnoreCase));
+            return null;
         }
 
-        return File.Exists(Name) && Answers(Name);
+        string socket = Address.Place;
+        if (Encoding.UTF8.GetByteCount(socket) > LongestSocketPath)
+        {
+            return $"The local channel's socket would be {socket}, longer than the {LongestSocketPath.ToString(CultureInfo.InvariantCulture)} bytes a socket's path may hold: give DataRelay a data folder with a shorter path.";
+        }
+
+        return File.Exists(socket) && Answers(socket) ? $"Another process already answers on the local channel, {Description}: stop it, then start DataRelay again." : null;
     }
 
     [UnsupportedOSPlatform("windows")]
@@ -99,20 +91,22 @@ public sealed class LocalChannel
         }
     }
 
-    // On Windows Kestrel opens the pipe's first instance as the first of its
-    // name, so a process that took the name before DataRelay stops the start
-    // rather than being answered beside it.
+    // The file is written before the pipe is there, so nobody finds the pipe
+    // of a name the file does not say yet; until then a command finds no
+    // DataRelay, as with none running.
     public void ListenOn(KestrelServerOptions kestrel)
     {
         ArgumentNullException.ThrowIfNull(kestrel);
         if (OperatingSystem.IsWindows())
         {
-            kestrel.ListenNamedPipe(Name, Mark);
+            var pipe = ChannelPipe.New();
+            pipe.Write(Address.Place);
+            kestrel.ListenNamedPipe(pipe.Name, Mark);
             return;
         }
 
         PrepareFolder();
-        kestrel.ListenUnixSocket(Name, Mark);
+        kestrel.ListenUnixSocket(Address.Place, Mark);
     }
 
     // The socket lives in a folder of its own that only this account can
@@ -126,19 +120,19 @@ public sealed class LocalChannel
     private void PrepareFolder()
     {
         const UnixFileMode OwnerOnly = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
-        Directory.CreateDirectory(Address.Folder!, OwnerOnly);
-        File.SetUnixFileMode(Address.Folder!, OwnerOnly);
-        if (!File.Exists(Name))
+        Directory.CreateDirectory(Address.Folder, OwnerOnly);
+        File.SetUnixFileMode(Address.Folder, OwnerOnly);
+        if (!File.Exists(Address.Place))
         {
             return;
         }
 
-        if (Answers(Name))
+        if (Answers(Address.Place))
         {
-            throw new IOException($"Something already answers on the local channel at {Name}.");
+            throw new IOException($"Something already answers on the local channel at {Address.Place}.");
         }
 
-        File.Delete(Name);
+        File.Delete(Address.Place);
     }
 
     // Every connection of the channel says so, with the account at its other
@@ -234,13 +228,15 @@ public sealed class LocalChannel
     // channel counts as this computer: a client through the network carries
     // NETWORK. Denied reading and writing only, so DataRelay started from
     // such a session (SSH, remoting) still opens its own pipe's further
-    // instances.
+    // instances. The owner is set, not left to Windows, since the commands
+    // compare it with the one the channel's file says.
     [SupportedOSPlatform("windows")]
     private static PipeSecurity PipeAccess()
     {
         var security = new PipeSecurity();
         security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.ReadWrite, AccessControlType.Deny));
         using WindowsIdentity self = WindowsIdentity.GetCurrent();
+        security.SetOwner(self.User!);
         security.AddAccessRule(new PipeAccessRule(self.User!, PipeAccessRights.FullControl, AccessControlType.Allow));
         security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow));
         security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow));
