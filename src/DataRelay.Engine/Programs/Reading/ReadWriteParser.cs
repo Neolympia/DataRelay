@@ -27,7 +27,8 @@ internal static class ReadWriteParser
                 continue;
             }
 
-            string name = FieldRules.Required(config.As, $"{at}.As", errors);
+            // Without the blanks around it, as whatever names it below is read.
+            string name = FieldRules.Required(config.As, $"{at}.As", errors).Trim();
             PlcTag? tag = ProgramTags.Parse(config.Address, config.Type, config.MaxLength, config.Elements, config.Start, plc, at, errors);
             if (tag is not null && name.Length > 0)
             {
@@ -131,8 +132,7 @@ internal static class ReadWriteParser
             return new FromData(key);
         }
 
-        Datum? datum = packet.Contents.FirstOrDefault(candidate => candidate.Name.Equals(key, StringComparison.OrdinalIgnoreCase));
-        if (datum is null)
+        if (!packet.Contents.TryGetValue(key, out Datum? datum))
         {
             errors.Add(new ConfigurationError(
                 $"{path}.From",

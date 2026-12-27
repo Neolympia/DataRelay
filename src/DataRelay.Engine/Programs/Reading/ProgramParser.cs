@@ -119,7 +119,7 @@ public static class ProgramParser
             return variables;
         }
 
-        FieldRules.ReportDuplicates(configs.Select(variable => variable?.Name ?? string.Empty), path, ProgramCodes.DuplicateVariableName, "variable name", errors);
+        FieldRules.ReportDuplicates(configs.Select(variable => variable?.Name?.Trim() ?? string.Empty), path, ProgramCodes.DuplicateVariableName, "variable name", errors);
         for (int i = 0; i < configs.Count; i++)
         {
             string at = $"{path}[{i}]";
@@ -129,7 +129,7 @@ public static class ProgramParser
             }
 
             int before = errors.Total;
-            string name = FieldRules.Required(config.Name, $"{at}.Name", errors);
+            string name = FieldRules.Required(config.Name, $"{at}.Name", errors).Trim();
             PlcType? type = ProgramTags.ParseType(config.Type, plc, $"{at}.Type", errors);
             if (type is not null)
             {
@@ -221,7 +221,7 @@ public static class ProgramParser
     private static SetStep? ParseSet(SetStepConfig set, string path, DataScope scope, ErrorList errors)
     {
         int before = errors.Total;
-        string name = FieldRules.Required(set.Variable, $"{path}.Variable", errors);
+        string name = FieldRules.Required(set.Variable, $"{path}.Variable", errors).Trim();
         if (name.Length == 0)
         {
             return null;

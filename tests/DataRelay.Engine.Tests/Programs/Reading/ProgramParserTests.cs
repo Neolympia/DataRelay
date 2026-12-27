@@ -630,6 +630,25 @@ public sealed class ProgramParserTests
         Assert.DoesNotContain(result.Warnings, warning => warning.Message.Contains("never used", StringComparison.Ordinal));
     }
 
+    // A name is the same with or without blanks around it, where it is given
+    // and where it is used: a tag read, a variable declared, a variable set
+    // and a packet's key. Risk: a value no block below can name, or two
+    // variables that look the same to whoever reads the station.
+    [Fact]
+    public void ANameWithBlanksAroundIt_IsThatName()
+    {
+        StepConfig read = new(Read: new ReadStepConfig("Dati", [new ReadTagConfig(" Pezzo ", Node("Pezzo"), "Count")]));
+        StepConfig write = new(Write: new WriteStepConfig(null, [new WriteTagConfig(Node("Uscita"), "Count", From: "Pezzo")], FromPacket: "Dati"));
+        StepConfig set = new(Set: new SetStepConfig(" Esito ", Value: "true"));
+
+        ProgramParseResult result = Parse(Valid() with { Variables = [new VariableConfig("Esito ", "Flag")], Steps = [read, write, set] });
+
+        Assert.True(result.Succeeded, string.Join("; ", result.Errors));
+        Assert.Equal("Esito", Assert.Single(result.Program.Variables).Name);
+        Assert.Equal(new FromData("Pezzo"), Assert.Single(Assert.IsType<WriteStep>(result.Program.Steps[1]).Tags).Source);
+        AssertRejected(Valid() with { Variables = [new VariableConfig("Esito", "Flag"), new VariableConfig(" Esito", "Flag")] }, "$.Variables");
+    }
+
     // A packet can be used only if a block above makes it, by a named read or
     // a procedure's output; a name no block makes would give the procedure
     // nothing at run time.

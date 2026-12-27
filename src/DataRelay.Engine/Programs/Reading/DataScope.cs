@@ -32,6 +32,7 @@ internal sealed class DataScope
 
     // A packet from a read knows what it holds; one a procedure returns holds
     // whatever the procedure put in it, known only as the run goes.
+    // Two of its tags may fill one variable, which it then holds once.
     public void AddPacket(string name, IReadOnlyList<Datum>? contents, string path, ErrorList errors)
     {
         if (_packets.TryGetValue(name, out Packet? existing))
@@ -44,7 +45,10 @@ internal sealed class DataScope
             return;
         }
 
-        _packets[name] = new Packet(name, contents, path);
+        _packets[name] = new Packet(
+            name,
+            contents?.DistinctBy(datum => datum.Name, StringComparer.OrdinalIgnoreCase).ToDictionary(datum => datum.Name, StringComparer.OrdinalIgnoreCase),
+            path);
     }
 
     // Using a packet uses every datum in it: they all reach the procedure.
@@ -61,9 +65,12 @@ internal sealed class DataScope
             return null;
         }
 
-        foreach (Datum datum in found.Contents ?? [])
+        if (found.Contents is { } contents)
         {
-            datum.Used = true;
+            foreach (Datum datum in contents.Values)
+            {
+                datum.Used = true;
+            }
         }
 
         return found;
@@ -115,7 +122,7 @@ internal sealed class DataScope
 }
 
 // Contents is null for a packet whose keys only the procedure knows.
-internal sealed record Packet(string Name, IReadOnlyList<Datum>? Contents, string Path);
+internal sealed record Packet(string Name, Dictionary<string, Datum>? Contents, string Path);
 
 // A name a block above gives a value, at Path; a procedure's output whose
 // type was not read has no shape.
