@@ -966,6 +966,7 @@ const es: Messages = {
   "audit.via.mcp": "clave de API {id} vía MCP",
   "audit.field.destination": "Destino",
   "audit.field.trustedCertificates": "Certificados de confianza",
+  "audit.field.otherSettings": "Otras opciones de la conexión",
   "audit.via.dataRelay": "el propio DataRelay",
   "audit.via.startOverCode": "con el código para empezar de cero",
   "audit.via.terminal": "desde un terminal",

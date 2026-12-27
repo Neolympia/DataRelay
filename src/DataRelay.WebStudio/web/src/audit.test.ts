@@ -92,6 +92,17 @@ describe("changeField", () => {
     expect(changeField(inEnglish, "AuditCopyChanged", "trustedCertificates", noFieldPieces)).toBe("Trusted certificates");
     expect(changeField(inEnglish, "AccountCreated", "destination", noFieldPieces)).toBe("destination");
   });
+
+  // Rule: a credential set or removed names what it connects to in the words
+  // of the form that sets it, and only under those two actions. Tried with
+  // the server, what the form does not show, and "server" under another
+  // action. Risk: an auditor who cannot tell that a line now writes to
+  // another server.
+  it("names the fields of a change of a credential", () => {
+    expect(changeField(inEnglish, "CredentialSet", "server", noFieldPieces)).toBe("Server");
+    expect(changeField(inEnglish, "CredentialRemoved", "otherSettings", noFieldPieces)).toBe("Other options of the connection");
+    expect(changeField(inEnglish, "AccountCreated", "server", noFieldPieces)).toBe("server");
+  });
 });
 
 describe("changeValue", () => {

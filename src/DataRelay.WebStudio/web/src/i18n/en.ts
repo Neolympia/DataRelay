@@ -950,6 +950,7 @@ const en = {
   "audit.via.mcp": "API key {id} via MCP",
   "audit.field.destination": "Destination",
   "audit.field.trustedCertificates": "Trusted certificates",
+  "audit.field.otherSettings": "Other options of the connection",
   "audit.via.dataRelay": "DataRelay itself",
   "audit.via.startOverCode": "with the start-over code",
   "audit.via.terminal": "from a terminal",

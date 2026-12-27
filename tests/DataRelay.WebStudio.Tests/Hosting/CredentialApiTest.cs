@@ -117,6 +117,34 @@ public sealed class CredentialApiTest : IAsyncLifetime
         }
     }
 
+    // The entry of a credential set or removed says which server, database and
+    // login it opened before and opens now, field by field; one that only
+    // changes the password lists none, and no password is in any. Tried with
+    // a new credential, another server, another password alone and the
+    // removal. Risk: a line's data sent to another server, with an entry that
+    // says only that a credential was set.
+    [Fact]
+    public async Task WhereACredentialConnects_IsInTheLog_BeforeAndAfter()
+    {
+        await SetAsync(Integrator, "PlantDb", Value);
+        await SetAsync(Integrator, "PlantDb", "sql66;Plant;dr;UnaPasswordRiconoscibile");
+        await SetAsync(Integrator, "PlantDb", "sql66;Plant;dr;UnAltraPassword");
+        await RemoveAsync(Integrator, "PlantDb");
+
+        AuditEntry[] entries = [.. (await Host.Audit.FindAsync(new AuditQuery(Actor: IntegratorName), Ct))
+            .Where(entry => entry.Action is AuditAction.CredentialSet or AuditAction.CredentialRemoved)
+            .OrderBy(entry => entry.Sequence)];
+
+        Assert.Equal(4, entries.Length);
+        Assert.Contains(new AuditChange("server", null, "sql01"), entries[0].Changes!);
+        Assert.Contains(new AuditChange("database", null, "Plant"), entries[0].Changes!);
+        Assert.Contains(new AuditChange("login", null, "dr"), entries[0].Changes!);
+        Assert.Equal([new AuditChange("server", "sql01", "sql66")], entries[1].Changes!);
+        Assert.Null(entries[2].Changes);
+        Assert.Contains(new AuditChange("server", "sql66", null), entries[3].Changes!);
+        Assert.DoesNotContain("Password", string.Concat(entries.SelectMany(entry => entry.Changes ?? []).Select(change => change.Before + change.After)), StringComparison.Ordinal);
+    }
+
     // A database filled in by its parts is kept as the connection its provider
     // makes of them, a login left out meaning the account DataRelay runs as,
     // and the list tells the parts back without the password; parts missing,

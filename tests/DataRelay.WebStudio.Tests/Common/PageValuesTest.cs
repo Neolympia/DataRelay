@@ -39,7 +39,8 @@ public sealed partial class PageValuesTest
             ("AuditAction", "audit.ts", ["auditActions"], Names<AuditAction>()),
             ("AuditProblemKind", "audit.ts", ["AuditProblemKind"], Names<AuditProblemKind>()),
             ("AuditActor.Via", "audit.ts", ["plainVias"], [.. Constants(typeof(AuditActor)).Where(via => via != AuditActor.Nobody)]),
-            ("AuditCopyChanged fields", "audit.ts", ["auditCopyFields"], AuditCopyFields()),
+            ("AuditCopyChanged fields", "audit.ts", ["auditCopyFields"], FieldsOf("AuditCopy", "AuditCopyChanges.cs")),
+            ("CredentialSet fields", "audit.ts", ["credentialFields"], FieldsOf("Credentials", "CredentialChanges.cs")),
             ("AuditCopyState", Path.Combine("auditCopy", "auditCopy.ts"), ["AuditCopyState"], Names<AuditCopyState>()),
             ("AuditCopyProblem", Path.Combine("auditCopy", "auditCopy.ts"), ["AuditCopyProblem"], Names<AuditCopyProblem>()),
             ("ValueFamily", "useFinding.ts", ["familyTexts"], Names<ValueFamily>()),
@@ -76,11 +77,11 @@ public sealed partial class PageValuesTest
             .Where(field => field.IsLiteral && field.FieldType == typeof(string))
             .Select(field => (string)field.GetRawConstantValue()!);
 
-    // The fields the audit copy's change names: each is the first argument
-    // of an AuditChange in the service that records it.
-    private static string[] AuditCopyFields()
+    // The fields a service's changes name: each is the first argument of an
+    // AuditChange in its source.
+    private static string[] FieldsOf(string module, string file)
     {
-        string source = File.ReadAllText(Path.Combine(Repository.Root(), "src", "DataRelay.WebStudio", "AuditCopy", "AuditCopyChanges.cs"));
+        string source = File.ReadAllText(Path.Combine(Repository.Root(), "src", "DataRelay.WebStudio", module, file));
         return [.. AuditChangeField().Matches(source).Select(match => match.Groups["field"].Value)];
     }
 

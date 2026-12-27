@@ -264,6 +264,24 @@ function isAuditCopyField(field: string): field is AuditCopyField {
   return (auditCopyFields as readonly string[]).includes(field);
 }
 
+// The fields a credential's change records (CredentialChanges), in the words
+// of the form that sets them.
+const credentialFields = ["server", "database", "login", "trustCertificate", "otherSettings"] as const;
+
+type CredentialField = (typeof credentialFields)[number];
+
+const credentialFieldTexts: Record<CredentialField, Key> = {
+  server: "databases.server",
+  database: "databases.database",
+  login: "databases.login",
+  trustCertificate: "databases.trust",
+  otherSettings: "audit.field.otherSettings",
+};
+
+function isCredentialField(field: string): field is CredentialField {
+  return (credentialFields as readonly string[]).includes(field);
+}
+
 const stationActions: ReadonlySet<AuditAction> = new Set(["StationSaved", "StationDeleted", "StationApplied"]);
 
 // The field a change is about, in the reader's words: a station's fields as
@@ -281,6 +299,9 @@ export function changeField(t: Translate, action: AuditAction, field: string, pi
   }
   if (action === "AuditCopyChanged" && isAuditCopyField(field)) {
     return t(auditCopyFieldTexts[field]);
+  }
+  if ((action === "CredentialSet" || action === "CredentialRemoved") && isCredentialField(field)) {
+    return t(credentialFieldTexts[field]);
   }
   const key = /^Keys\[(.*)\]$/.exec(field);
   return key === null ? field : t("audit.field.key", { id: key[1] });

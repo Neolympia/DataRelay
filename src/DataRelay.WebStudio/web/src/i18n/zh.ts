@@ -907,6 +907,7 @@ const zh: Messages = {
   "audit.via.mcp": "经 MCP 的 API 密钥 {id}",
   "audit.field.destination": "目标",
   "audit.field.trustedCertificates": "受信任的证书",
+  "audit.field.otherSettings": "连接的其他选项",
   "audit.via.dataRelay": "DataRelay 自身",
   "audit.via.startOverCode": "使用从头开始代码",
   "audit.via.terminal": "通过终端",
