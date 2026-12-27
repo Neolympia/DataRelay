@@ -15,12 +15,15 @@ export type Insert = (item: Browsed, receiver: () => Receive | null, gather?: Ga
 
 export const InsertContext = createContext<Insert | null>(null);
 
-// The node travels as JSON under a type of its own, which no other page or
-// program drops; as plain text it is its id, for any other field to take.
+// The node stays here while it is dragged: what travels under a type of its own
+// is only a mark drawn for this drag, since another page could drop anything
+// under that type. As plain text it is its id, for any other field to take.
 const nodeType = "application/x-datarelay-plc-node";
+let dragged: { mark: string; item: Browsed } | null = null;
 
 export function dragNode(event: DragEvent, item: Browsed) {
-  event.dataTransfer.setData(nodeType, JSON.stringify(item));
+  dragged = { mark: crypto.randomUUID(), item };
+  event.dataTransfer.setData(nodeType, dragged.mark);
   event.dataTransfer.setData("text/plain", item.node.address);
   event.dataTransfer.effectAllowed = "copy";
 }
@@ -55,13 +58,15 @@ export function useNodeDrop(receive: Receive, gather?: Gather) {
       }
     },
     onDrop: (event: DragEvent) => {
-      const text = event.dataTransfer.getData(nodeType);
-      if (text === "") {
+      const mark = event.dataTransfer.getData(nodeType);
+      if (dragged === null || mark !== dragged.mark) {
         return;
       }
+      const { item } = dragged;
+      dragged = null;
       event.preventDefault();
       event.stopPropagation();
-      insert(JSON.parse(text) as Browsed, () => (mounted.current ? latest.current : null), gather);
+      insert(item, () => (mounted.current ? latest.current : null), gather);
     },
   };
 }
