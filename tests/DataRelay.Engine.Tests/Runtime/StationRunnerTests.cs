@@ -426,6 +426,76 @@ public sealed class StationRunnerTests : IDisposable
         await StopAsync(run);
     }
 
+    // A PLC that accepts the connection and keeps silent gives its turn at the
+    // gate back while the attempt still waits for it, and a stop still ends
+    // the attempt. Risk: as many such PLCs as there are turns keeping every
+    // other station from connecting.
+    [Fact]
+    public async Task ConnectingToASilentPlc_GivesTheTurnBack_WhileItWaits()
+    {
+        bool waiting = false;
+        _plcs.ConnectHold = async ct =>
+        {
+            waiting = true;
+            await Task.Delay(Timeout.Infinite, ct);
+        };
+        Task run = Start(TestTransaction.CreateStation(TestTransaction.Create()), waits: new StationWaits { ConnectTurn = TimeSpan.FromMilliseconds(300) });
+
+        await Eventually.TrueAsync(() => waiting);
+        Assert.Equal(15, _connectGate.CurrentCount);
+        await Eventually.TrueAsync(() => _connectGate.CurrentCount == 16);
+
+        Assert.Equal((StationStatus.Connecting, 0), (_state.Snapshot().Stations.Single().Status, _plcs.Attempts));
+        await StopAsync(run);
+    }
+
+    // A change to a station whose PLC keeps its session and does not answer
+    // the arming is made all the same, after a wait with an end: the arming
+    // is given up, the station says why, and starts over with the change.
+    // Risk: one slow PLC holding this change, and behind it every change to
+    // every other station, for as long as it likes.
+    [Fact]
+    public async Task Revise_WhileThePlcDoesNotAnswerTheArming_IsMadeAllTheSame()
+    {
+        _plcs.WatchesHeld = 1;
+        var log = new RecordingLogger();
+        Task run = Start(
+            TestTransaction.CreateStation(TestTransaction.Create()),
+            loggers: _loggers = new LogsTo(log),
+            waits: new StationWaits { ArmingPatience = TimeSpan.FromMilliseconds(100) });
+        await WaitForConnectionAsync();
+        Station revised = TestTransaction.CreateStation(TestTransaction.Create(executeTimeoutMs: 3_000));
+
+        await _runners[0].ReviseAsync(revised).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        Assert.Same(revised, _runners[0].Station);
+        await Eventually.TrueAsync(() => _plcs.Sessions.Count == 2 && _plcs.Sessions[1].WatchCount == 1);
+        Assert.True(_plcs.Sessions[0].IsDisposed);
+        Assert.Contains(log.Messages, message => message.Contains("took too long to answer", StringComparison.Ordinal));
+        await StopAsync(run);
+    }
+
+    // A change that the PLC at work does not answer ends too, and the station
+    // starts over on a fresh session, which arms the changed set. Risk: the
+    // same as for a station still being armed, at the moment a change is most
+    // often made.
+    [Fact]
+    public async Task Revise_WhileThePlcStopsAnswering_StartsOverOnAFreshSession()
+    {
+        Task run = Start(
+            TestTransaction.CreateStation(TestTransaction.Create()),
+            waits: new StationWaits { RevisionArming = TimeSpan.FromMilliseconds(100) });
+        await WaitForConnectionAsync();
+        await Eventually.TrueAsync(() => _plcs.Sessions[0].WatchCount == 1);
+        _plcs.Sessions[0].WatchHold = ct => Task.Delay(Timeout.Infinite, ct);
+
+        await _runners[0].ReviseAsync(TestTransaction.CreateStation(TestTransaction.Create(executeTimeoutMs: 3_000)))
+            .WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        await Eventually.TrueAsync(() => _plcs.Sessions.Count == 2 && _plcs.Sessions[1].WatchCount == 1);
+        await StopAsync(run);
+    }
+
     // The wait before each new attempt doubles while a connection comes to
     // nothing and starts over once a session has been armed: a station whose
     // sessions fail twice before arming waits the initial time, then twice it,
@@ -484,7 +554,7 @@ public sealed class StationRunnerTests : IDisposable
     private Task Start(TransactionProgram transaction, TimeSpan? backoff = null, ILoggerFactory? loggers = null) =>
         Start(TestTransaction.CreateStation(transaction), backoff, loggers);
 
-    private Task Start(Station station, TimeSpan? backoff = null, ILoggerFactory? loggers = null)
+    private Task Start(Station station, TimeSpan? backoff = null, ILoggerFactory? loggers = null, StationWaits? waits = null)
     {
         _state = new EngineState([station]);
         var runner = new StationRunner(
@@ -494,7 +564,7 @@ public sealed class StationRunnerTests : IDisposable
             _state,
             _connectGate,
             loggers ?? NullLoggerFactory.Instance,
-            backoff ?? Backoff);
+            (waits ?? new StationWaits()) with { Backoff = backoff ?? Backoff });
         _runners.Add(runner);
         return runner.RunAsync(_stopping.Token);
     }

@@ -7,10 +7,8 @@ namespace DataRelay.Protocols.OpcUa;
 // Finds a text's declared length, which OPC UA does not expose for a text
 // at the top of a container, in a session of its own: the dialect of the PLC's
 // controller says how the PLC refuses a write too long for it.
-internal sealed class OpcUaLengthProbe(OpcUaClient client, OpcUaDialects dialects) : IPlcLengthProbe
+internal sealed class OpcUaLengthProbe(BrowseCalls calls, OpcUaDialects dialects) : IPlcLengthProbe
 {
-    private readonly BrowseCalls _calls = new(client);
-
     public TimeSpan Wait => BrowseCalls.Wait;
 
     public Task<PlcBrowse> StringLengthAsync(PlcLink plc, string address, Action probing, CancellationToken ct)
@@ -21,7 +19,7 @@ internal sealed class OpcUaLengthProbe(OpcUaClient client, OpcUaDialects dialect
 
         IOpcUaDialect dialect = dialects.For(plc.Controller);
         return BrowseCalls.TryParse(dialect, address, out ExpandedNodeId wanted)
-            ? _calls.InSessionAsync(plc, wanted, (session, node, token) => StringLengthOfAsync(dialect, session, node!.Value, probing, token), ct)
+            ? calls.InSessionAsync(plc, wanted, (session, node, token) => StringLengthOfAsync(dialect, session, node!.Value, probing, token), ct)
             : Task.FromResult<PlcBrowse>(new PlcNodeUnknown());
     }
 

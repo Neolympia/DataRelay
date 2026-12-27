@@ -20,7 +20,7 @@ public sealed class StationSupervisorTests : IAsyncDisposable
     public StationSupervisorTests()
     {
         _executors = new FixedExecutors(_executor);
-        _supervisor = new StationSupervisor(_plcs, _executors, _state, NullLoggerFactory.Instance, Backoff);
+        _supervisor = new StationSupervisor(_plcs, _executors, _state, NullLoggerFactory.Instance, new StationWaits { Backoff = Backoff });
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;

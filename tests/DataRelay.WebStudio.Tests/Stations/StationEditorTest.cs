@@ -34,7 +34,7 @@ public sealed class StationEditorTest : IAsyncDisposable
 
     public StationEditorTest()
     {
-        _supervisor = new StationSupervisor(new UnreachablePlc(), new NoDatabase(), new EngineState([]), NullLoggerFactory.Instance, TimeSpan.FromSeconds(10));
+        _supervisor = new StationSupervisor(new UnreachablePlc(), new NoDatabase(), new EngineState([]), NullLoggerFactory.Instance, new StationWaits { Backoff = TimeSpan.FromSeconds(10) });
         _audit = new AuditLog(Path.Combine(_directory, "audit"), TestSeal.In(_directory), TimeProvider.System);
         StationFolder folder = TestStationFolder.In(_directory);
         var online = new OnlineStations(new Dictionary<string, StationSource>());

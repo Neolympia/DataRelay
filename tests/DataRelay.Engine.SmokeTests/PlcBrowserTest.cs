@@ -22,7 +22,7 @@ public sealed class PlcBrowserTest(S7PlcFixture plc) : IClassFixture<S7PlcFixtur
 
     private async Task<PlcChildren> ChildrenAsync(string? node, CancellationToken ct)
     {
-        var browser = new OpcUaPlcBrowser(await plc.CreateTrustingClientAsync(ct), S7PlcFixture.Dialects);
+        var browser = new OpcUaPlcBrowser(new BrowseCalls(await plc.CreateTrustingClientAsync(ct)), S7PlcFixture.Dialects);
         PlcBrowse browse = await browser.ChildrenAsync(Link(), node, ProgramParser.MaxTags, ct);
         return Assert.IsType<PlcChildren>(browse);
     }
@@ -206,7 +206,7 @@ public sealed class PlcBrowserTest(S7PlcFixture plc) : IClassFixture<S7PlcFixtur
     {
         plc.SkipWhenAbsent();
         CancellationToken ct = TestContext.Current.CancellationToken;
-        var browser = new OpcUaPlcBrowser(await plc.CreateTrustingClientAsync(ct), S7PlcFixture.Dialects);
+        var browser = new OpcUaPlcBrowser(new BrowseCalls(await plc.CreateTrustingClientAsync(ct)), S7PlcFixture.Dialects);
 
         Assert.IsType<PlcNodeUnknown>(await browser.ChildrenAsync(Link(), Member("Nope"), ProgramParser.MaxTags, ct));
         Assert.IsType<PlcNodeUnknown>(await browser.ChildrenAsync(Link(), "not a node", ProgramParser.MaxTags, ct));
@@ -220,7 +220,7 @@ public sealed class PlcBrowserTest(S7PlcFixture plc) : IClassFixture<S7PlcFixtur
     {
         plc.SkipWhenAbsent();
         CancellationToken ct = TestContext.Current.CancellationToken;
-        var browser = new OpcUaPlcBrowser(await plc.CreateTrustingClientAsync(ct), S7PlcFixture.Dialects);
+        var browser = new OpcUaPlcBrowser(new BrowseCalls(await plc.CreateTrustingClientAsync(ct)), S7PlcFixture.Dialects);
         using var stopped = CancellationTokenSource.CreateLinkedTokenSource(ct);
         await stopped.CancelAsync();
 
@@ -234,7 +234,7 @@ public sealed class PlcBrowserTest(S7PlcFixture plc) : IClassFixture<S7PlcFixtur
     {
         plc.SkipWhenAbsent();
         CancellationToken ct = TestContext.Current.CancellationToken;
-        var browser = new OpcUaPlcBrowser(await plc.CreateClientAsync(trustServer: false, ct), S7PlcFixture.Dialects);
+        var browser = new OpcUaPlcBrowser(new BrowseCalls(await plc.CreateClientAsync(trustServer: false, ct)), S7PlcFixture.Dialects);
 
         Assert.IsType<PlcUnreachable>(await browser.ChildrenAsync(Link(), null, ProgramParser.MaxTags, ct));
     }
@@ -247,7 +247,7 @@ public sealed class PlcBrowserTest(S7PlcFixture plc) : IClassFixture<S7PlcFixtur
     {
         plc.SkipWhenAbsent();
         CancellationToken ct = TestContext.Current.CancellationToken;
-        var browser = new OpcUaPlcBrowser(await plc.CreateTrustingClientAsync(ct), S7PlcFixture.Dialects);
+        var browser = new OpcUaPlcBrowser(new BrowseCalls(await plc.CreateTrustingClientAsync(ct)), S7PlcFixture.Dialects);
         var closed = new UriBuilder(plc.EndpointUrl) { Port = 4841 }.Uri.ToString();
 
         Assert.True(await browser.IsReachableAsync(Link(), ct));
@@ -262,7 +262,7 @@ public sealed class PlcBrowserTest(S7PlcFixture plc) : IClassFixture<S7PlcFixtur
     {
         plc.SkipWhenAbsent();
         CancellationToken ct = TestContext.Current.CancellationToken;
-        var browser = new OpcUaPlcBrowser(await plc.CreateTrustingClientAsync(ct), S7PlcFixture.Dialects);
+        var browser = new OpcUaPlcBrowser(new BrowseCalls(await plc.CreateTrustingClientAsync(ct)), S7PlcFixture.Dialects);
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(ct);
         wait.CancelAfter(TimeSpan.FromSeconds(1));
 
@@ -292,7 +292,7 @@ public sealed class PlcBrowserTest(S7PlcFixture plc) : IClassFixture<S7PlcFixtur
         Assert.Equal(StatusCodes.Good, set.Results[0].Code);
 
         int sent = 0;
-        PlcBrowse found = await new OpcUaLengthProbe(client, S7PlcFixture.Dialects).StringLengthAsync(Link(), node.ToString(), () => sent++, ct);
+        PlcBrowse found = await new OpcUaLengthProbe(new BrowseCalls(client), S7PlcFixture.Dialects).StringLengthAsync(Link(), node.ToString(), () => sent++, ct);
 
         Assert.Equal(new PlcStringLength(declared, probes), found);
         Assert.Equal(probes, sent);
@@ -310,7 +310,7 @@ public sealed class PlcBrowserTest(S7PlcFixture plc) : IClassFixture<S7PlcFixtur
     {
         plc.SkipWhenAbsent();
         CancellationToken ct = TestContext.Current.CancellationToken;
-        var probe = new OpcUaLengthProbe(await plc.CreateTrustingClientAsync(ct), S7PlcFixture.Dialects);
+        var probe = new OpcUaLengthProbe(new BrowseCalls(await plc.CreateTrustingClientAsync(ct)), S7PlcFixture.Dialects);
 
         int sent = 0;
 

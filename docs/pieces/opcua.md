@@ -133,7 +133,8 @@ TCP connection to the endpoint's port, asked again every 10 s while the
 panel is open. A PLC it reaches opens one level at a time, each with a short
 session of its own that goes through the same certificate checks as the
 station's. On an S7-1500 the levels are its data blocks, a data block's
-members, and the elements of structures and arrays.
+members, and the elements of structures and arrays. At most two such sessions
+are open on one PLC at a time, whoever asks; the others wait their turn.
 
 ## The Siemens bridge: an S7-1500's server
 

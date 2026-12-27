@@ -21,8 +21,10 @@ namespace DataRelay.Engine.Runtime;
 // ninety-nine.
 internal sealed partial class StationRunner : IDisposable
 {
-    private static readonly TimeSpan DefaultInitialBackoff = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan MaxBackoff = TimeSpan.FromSeconds(30);
+
+    // Shown as the station's reason, in English as the protocols' are.
+    private const string SlowToArm = "The PLC took too long to answer while the station was being armed, and a change to the station was waiting.";
 
     private readonly IPlcSessionFactory _plcFactory;
     private readonly IStationExecutors _executors;
@@ -30,7 +32,7 @@ internal sealed partial class StationRunner : IDisposable
     private readonly SemaphoreSlim _connectGate;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<StationRunner> _logger;
-    private readonly TimeSpan _initialBackoff;
+    private readonly StationWaits _waits;
 
     // Made before the first connection and kept across reconnections: a
     // credential changed while the station runs takes effect when somebody
@@ -57,6 +59,10 @@ internal sealed partial class StationRunner : IDisposable
 
     private Station _station;
     private Serving? _serving;
+
+    // Set while the station arms the transactions of a new session, holding
+    // _changes; cancelled by a change that has waited long enough.
+    private volatile CancellationTokenSource? _arming;
     private CancellationToken _stopping;
 
     public StationRunner(
@@ -66,7 +72,7 @@ internal sealed partial class StationRunner : IDisposable
         EngineState state,
         SemaphoreSlim connectGate,
         ILoggerFactory loggerFactory,
-        TimeSpan? initialBackoff = null)
+        StationWaits? waits = null)
     {
         ArgumentNullException.ThrowIfNull(station);
         ArgumentNullException.ThrowIfNull(plcFactory);
@@ -82,7 +88,7 @@ internal sealed partial class StationRunner : IDisposable
         _connectGate = connectGate;
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<StationRunner>();
-        _initialBackoff = initialBackoff ?? DefaultInitialBackoff;
+        _waits = waits ?? new StationWaits();
     }
 
     public string Name => _station.Name;
@@ -104,7 +110,7 @@ internal sealed partial class StationRunner : IDisposable
     public async Task RunAsync(CancellationToken stopping)
     {
         _stopping = stopping;
-        TimeSpan backoff = _initialBackoff;
+        TimeSpan backoff = _waits.Backoff;
 
         while (!stopping.IsCancellationRequested)
         {
@@ -139,7 +145,7 @@ internal sealed partial class StationRunner : IDisposable
                 bool armed = await ServeAsync(session, executor, stopping);
                 if (armed)
                 {
-                    backoff = _initialBackoff;
+                    backoff = _waits.Backoff;
                     Volatile.Write(ref _retry, NewRetry());
                 }
             }
@@ -202,7 +208,10 @@ internal sealed partial class StationRunner : IDisposable
     }
 
     // The gate staggers connections across stations: 256 certificate
-    // handshakes at once would peg the CPU for nothing.
+    // handshakes at once would peg the CPU for nothing. The turn is given back
+    // when the attempt ends or has lasted ConnectTurn: past it the attempt is
+    // waiting for the PLC, not working here, and a few that accept a
+    // connection and keep silent would leave the other stations no turn.
     [SuppressMessage(
         "Design",
         "CA1031:Do not catch general exception types",
@@ -220,8 +229,19 @@ internal sealed partial class StationRunner : IDisposable
 
         try
         {
-            _observer.Connecting();
-            return await _plcFactory.ConnectAsync(_station.Plc, stopping);
+            Task<IPlcSession> connecting;
+            try
+            {
+                _observer.Connecting();
+                connecting = _plcFactory.ConnectAsync(_station.Plc, stopping);
+                await ((Task)connecting).WaitAsync(_waits.ConnectTurn, CancellationToken.None).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            }
+            finally
+            {
+                _connectGate.Release();
+            }
+
+            return await connecting;
         }
         catch (TransactionException ex)
         {
@@ -238,10 +258,6 @@ internal sealed partial class StationRunner : IDisposable
             Log.ConnectCrashed(_logger, ex, Name);
             _observer.Disconnected(ex.Message);
             return null;
-        }
-        finally
-        {
-            _connectGate.Release();
         }
     }
 
@@ -276,7 +292,7 @@ internal sealed partial class StationRunner : IDisposable
     {
         ArgumentNullException.ThrowIfNull(revised);
 
-        await _changes.WaitAsync(CancellationToken.None);
+        await TakeTurnToChangeAsync();
         try
         {
             TransactionRevision revision = TransactionRevision.Between(_station, revised);
@@ -309,9 +325,11 @@ internal sealed partial class StationRunner : IDisposable
 
             try
             {
+                using var arming = CancellationTokenSource.CreateLinkedTokenSource(_stopping);
+                arming.CancelAfter(_waits.RevisionArming);
                 foreach (TransactionProgram transaction in revised.Transactions.Where(t => !keep.Contains(t.Name)))
                 {
-                    await ArmAsync(serving, transaction);
+                    await ArmAsync(serving, transaction, arming.Token);
                 }
 
                 Log.Revised(_logger, Name, restarted.Count, keep.Count);
@@ -321,6 +339,13 @@ internal sealed partial class StationRunner : IDisposable
                 // The session is failing under us. Starting over arms the
                 // whole revised set on a fresh one.
                 Log.ArmFailed(_logger, Name, ex.Error.Detail);
+                serving.Faulted.TrySetResult();
+            }
+            catch (OperationCanceledException)
+            {
+                // Too slow for whoever waits for the change, and with them
+                // everybody changing another station.
+                Log.ArmFailed(_logger, Name, SlowToArm);
                 serving.Faulted.TrySetResult();
             }
             catch (Exception ex)
@@ -333,6 +358,31 @@ internal sealed partial class StationRunner : IDisposable
         {
             _changes.Release();
         }
+    }
+
+    // A change waits for a station being armed only so long: every change to
+    // any other station waits behind it, and a PLC that keeps its session
+    // alive but answers slowly could take minutes for each transaction.
+    private async Task TakeTurnToChangeAsync()
+    {
+        if (await _changes.WaitAsync(_waits.ArmingPatience, CancellationToken.None))
+        {
+            return;
+        }
+
+        try
+        {
+            if (_arming is { } arming)
+            {
+                await arming.CancelAsync();
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // Armed in the meantime.
+        }
+
+        await _changes.WaitAsync(CancellationToken.None);
     }
 
     // Arms every transaction and then waits for whichever comes first: the
@@ -363,9 +413,11 @@ internal sealed partial class StationRunner : IDisposable
             await _changes.WaitAsync(stopping);
             try
             {
+                using var arming = CancellationTokenSource.CreateLinkedTokenSource(stopping);
+                _arming = arming;
                 foreach (TransactionProgram transaction in _station.Transactions)
                 {
-                    await ArmAsync(serving, transaction);
+                    await ArmAsync(serving, transaction, arming.Token);
                 }
 
                 _serving = serving;
@@ -375,6 +427,7 @@ internal sealed partial class StationRunner : IDisposable
             }
             finally
             {
+                _arming = null;
                 _changes.Release();
             }
 
@@ -397,9 +450,15 @@ internal sealed partial class StationRunner : IDisposable
             _observer.Disconnected(ex.Error.Detail);
             return false;
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
         {
             return armed;
+        }
+        catch (OperationCanceledException)
+        {
+            Log.ArmFailed(_logger, Name, SlowToArm);
+            _observer.Disconnected(SlowToArm);
+            return false;
         }
         catch (Exception ex)
         {
@@ -446,7 +505,7 @@ internal sealed partial class StationRunner : IDisposable
     // A session already over arms nothing more: one whose certificate is no
     // longer trusted still answers, and would start runs for a PLC just
     // refused.
-    private async Task ArmAsync(Serving serving, TransactionProgram transaction)
+    private async Task ArmAsync(Serving serving, TransactionProgram transaction, CancellationToken ct)
     {
         if (serving.Session.SessionLost is { IsCompleted: true } lost)
         {
@@ -461,7 +520,7 @@ internal sealed partial class StationRunner : IDisposable
         };
 
         serving.Runners[transaction.Name] = runner;
-        await runner.ArmAsync(_stopping);
+        await runner.ArmAsync(ct);
     }
 
     // What belongs to one connection: the session, what its runners share,
@@ -498,7 +557,7 @@ internal sealed partial class StationRunner : IDisposable
         }
 
         Volatile.Write(ref _retry, NewRetry());
-        return _initialBackoff;
+        return _waits.Backoff;
     }
 
     private static TaskCompletionSource NewRetry() => new(TaskCreationOptions.RunContinuationsAsynchronously);

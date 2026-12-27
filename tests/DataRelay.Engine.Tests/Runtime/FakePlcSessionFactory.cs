@@ -33,6 +33,14 @@ public sealed class FakePlcSessionFactory : IPlcSessionFactory
     // answer all the same, as one whose PLC is no longer trusted does.
     public int LostAtOnce { get; set; }
 
+    // The first sessions handed out never answer a watch, only give it up when
+    // it is cancelled.
+    public int WatchesHeld { get; set; }
+
+    // Every attempt to connect waits for this before it is counted as done,
+    // as with whoever accepts a connection and keeps silent.
+    public Func<CancellationToken, Task>? ConnectHold { get; set; }
+
     public const string LostReason = "The PLC's certificate is no longer trusted.";
 
     // The most sessions ever open at once, counted as each new one connects.
@@ -55,8 +63,13 @@ public sealed class FakePlcSessionFactory : IPlcSessionFactory
         }
     }
 
-    public Task<IPlcSession> ConnectAsync(PlcLink plc, CancellationToken ct)
+    public async Task<IPlcSession> ConnectAsync(PlcLink plc, CancellationToken ct)
     {
+        if (ConnectHold is { } hold)
+        {
+            await hold(ct);
+        }
+
         lock (_gate)
         {
             Attempts++;
@@ -76,6 +89,11 @@ public sealed class FakePlcSessionFactory : IPlcSessionFactory
                 WatchFailure = _sessions.Count < WatchFailures ? new TransactionError(ErrorCode.PlcReadFailed, "No such tag.") : null,
                 WatchCrash = _sessions.Count < WatchCrashes ? new InvalidOperationException("Nobody translated this one.") : null
             };
+            if (_sessions.Count < WatchesHeld)
+            {
+                session.WatchHold = held => Task.Delay(Timeout.Infinite, held);
+            }
+
             if (_sessions.Count < LostAtOnce)
             {
                 session.DropConnection(LostReason);
@@ -84,7 +102,7 @@ public sealed class FakePlcSessionFactory : IPlcSessionFactory
             _sessions.Add(session);
             MostOpenAtOnce = Math.Max(MostOpenAtOnce, _sessions.Count(open => !open.IsDisposed));
             Connected.Release();
-            return Task.FromResult<IPlcSession>(session);
+            return session;
         }
     }
 }

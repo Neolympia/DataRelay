@@ -19,7 +19,7 @@ public sealed partial class StationSupervisor : IAsyncDisposable
     private readonly EngineState _state;
     private readonly ILoggerFactory _loggerFactory;
     private readonly ILogger<StationSupervisor> _logger;
-    private readonly TimeSpan? _initialBackoff;
+    private readonly StationWaits _waits;
 
     // Shared by every station, whenever it was started: the point is to
     // stagger connections across the whole process.
@@ -41,7 +41,7 @@ public sealed partial class StationSupervisor : IAsyncDisposable
         IStationExecutors executors,
         EngineState state,
         ILoggerFactory loggerFactory,
-        TimeSpan? initialBackoff = null)
+        StationWaits? waits = null)
     {
         ArgumentNullException.ThrowIfNull(plcFactory);
         ArgumentNullException.ThrowIfNull(executors);
@@ -53,7 +53,7 @@ public sealed partial class StationSupervisor : IAsyncDisposable
         _state = state;
         _loggerFactory = loggerFactory;
         _logger = loggerFactory.CreateLogger<StationSupervisor>();
-        _initialBackoff = initialBackoff;
+        _waits = waits ?? new StationWaits();
         _stopAll = new Lazy<Task>(StopForGoodAsync);
     }
 
@@ -239,7 +239,7 @@ public sealed partial class StationSupervisor : IAsyncDisposable
     private void Start(Station station)
     {
 #pragma warning disable CA2000 // Owned by _running from here on; Running.StopAsync disposes both
-        var runner = new StationRunner(station, _plcFactory, _executors, _state, _connectGate, _loggerFactory, _initialBackoff);
+        var runner = new StationRunner(station, _plcFactory, _executors, _state, _connectGate, _loggerFactory, _waits);
         var stop = new CancellationTokenSource();
 #pragma warning restore CA2000
         var running = new Running(runner, stop, runner.RunAsync(stop.Token));

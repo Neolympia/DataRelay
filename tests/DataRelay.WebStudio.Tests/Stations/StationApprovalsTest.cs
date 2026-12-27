@@ -37,7 +37,7 @@ public sealed class StationApprovalsTest : IAsyncDisposable
 
     public StationApprovalsTest()
     {
-        _supervisor = new StationSupervisor(new UnreachablePlc(), new NoDatabase(), new EngineState([]), NullLoggerFactory.Instance, TimeSpan.FromSeconds(10));
+        _supervisor = new StationSupervisor(new UnreachablePlc(), new NoDatabase(), new EngineState([]), NullLoggerFactory.Instance, new StationWaits { Backoff = TimeSpan.FromSeconds(10) });
         _audit = new AuditLog(Path.Combine(_directory, "audit"), TestSeal.In(_directory), TimeProvider.System);
         _folder = TestStationFolder.In(_directory);
         _fourEyes = TestStationFolder.FourEyesIn(_directory);

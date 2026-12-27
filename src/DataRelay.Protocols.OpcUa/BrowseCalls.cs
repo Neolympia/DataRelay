@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using DataRelay.Engine.Diagnostics;
 using DataRelay.Engine.Pieces;
 using Opc.Ua;
@@ -7,7 +8,8 @@ namespace DataRelay.Protocols.OpcUa;
 
 // A session of its own for each look at a PLC, the browser's or the length
 // probe's, opened as a station's is (the PLC's certificate has to be
-// trusted) and closed once the answer is read.
+// trusted) and closed once the answer is read. One is made for the whole
+// client, since it holds the turns every look at a PLC takes.
 internal sealed class BrowseCalls(OpcUaClient client)
 {
     // The statuses of a server that has no node at the address asked for.
@@ -18,6 +20,14 @@ internal sealed class BrowseCalls(OpcUaClient client)
     // busy CPU checks certificates slowly; not yet measured on a controller
     // in service.
     public static readonly TimeSpan Wait = TimeSpan.FromSeconds(10);
+
+    // The sessions open for a look at one PLC, however many people, keys and
+    // panels ask at once: a controller has a few, which its HMI and SCADA need
+    // too. Whoever finds none free waits, within the time of their own look.
+    public const int MostSessions = 2;
+
+    // By the server's address: two stations may name the same PLC.
+    private readonly ConcurrentDictionary<string, SemaphoreSlim> _turns = new(StringComparer.OrdinalIgnoreCase);
 
     public static bool TryParse(IOpcUaDialect dialect, string address, out ExpandedNodeId parsed)
     {
@@ -39,6 +49,8 @@ internal sealed class BrowseCalls(OpcUaClient client)
     public async Task<PlcBrowse> InSessionAsync(
         PlcLink plc, ExpandedNodeId? wanted, Func<ISession, NodeId?, CancellationToken, Task<PlcBrowse>> read, CancellationToken ct)
     {
+        SemaphoreSlim turns = _turns.GetOrAdd(OpcUaClient.Over(plc).Endpoint.Authority, _ => new SemaphoreSlim(MostSessions));
+        await turns.WaitAsync(ct);
         try
         {
             await using BrowseSession browse = await client.OpenBrowseAsync(plc, ct);
@@ -47,6 +59,10 @@ internal sealed class BrowseCalls(OpcUaClient client)
         catch (TransactionException ex)
         {
             return new PlcUnreachable(ex.Error.Detail);
+        }
+        finally
+        {
+            turns.Release();
         }
     }
 

@@ -237,7 +237,7 @@ public sealed partial class ConfigurationTextsTest
     private static async Task<List<ConfigurationError>> EditsAsync()
     {
         string directory = Directory.CreateTempSubdirectory("datarelay-texts-").FullName;
-        var supervisor = new StationSupervisor(new UnreachablePlc(), new NoDatabase(), new EngineState([]), NullLoggerFactory.Instance, TimeSpan.FromSeconds(10));
+        var supervisor = new StationSupervisor(new UnreachablePlc(), new NoDatabase(), new EngineState([]), NullLoggerFactory.Instance, new StationWaits { Backoff = TimeSpan.FromSeconds(10) });
         var audit = new AuditLog(Path.Combine(directory, "audit"), TestSeal.In(directory), TimeProvider.System);
         try
         {

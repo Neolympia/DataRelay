@@ -38,7 +38,10 @@ internal sealed class BrowseSession(ISession session) : IWithdrawable, IAsyncDis
         _lost.TrySetResult();
         try
         {
-            await session.CloseAsync(CancellationToken.None);
+            // Waited for no longer than a station's: the look's turn is held
+            // until the close ends.
+            using var bounded = new CancellationTokenSource(OpcUaPlcSession.CloseWait);
+            await session.CloseAsync((int)OpcUaPlcSession.CloseWait.TotalMilliseconds, closeChannel: true, bounded.Token);
         }
         catch (Exception)
         {

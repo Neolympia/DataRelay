@@ -54,6 +54,10 @@ public sealed class FakePlcSession : IPlcSession
     // Thrown when a watch is closed, before it lets go, as a bug would.
     public Exception? UnwatchCrash { get; set; }
 
+    // Awaited by every watch before it is made, with the watch's token, as a
+    // PLC that keeps its session and takes its time to answer.
+    public Func<CancellationToken, Task>? WatchHold { get; set; }
+
     // Awaited by every read before it answers, with the read's token.
     public Func<CancellationToken, Task>? ReadHold { get; set; }
 
@@ -166,12 +170,17 @@ public sealed class FakePlcSession : IPlcSession
         }
     }
 
-    public Task<IAsyncDisposable> WatchAsync(
+    public async Task<IAsyncDisposable> WatchAsync(
         PlcTag tag,
         int? readEveryMs,
         WatchedValueHandler onValue,
         CancellationToken ct)
     {
+        if (WatchHold is { } hold)
+        {
+            await hold(ct);
+        }
+
         object? current;
         TransactionError? unreadable;
         if (WatchFailure is not null)
@@ -201,7 +210,7 @@ public sealed class FakePlcSession : IPlcSession
         }
 
         onValue(current, unreadable, isFirst: true);
-        return Task.FromResult<IAsyncDisposable>(new Watch(() =>
+        return new Watch(() =>
         {
             if (UnwatchCrash is not null)
             {
@@ -212,7 +221,7 @@ public sealed class FakePlcSession : IPlcSession
             {
                 _watches.Remove(entry);
             }
-        }));
+        });
     }
 
     // Every list a read was asked for, as passed: the real session prepares

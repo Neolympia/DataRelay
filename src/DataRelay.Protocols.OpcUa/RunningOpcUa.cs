@@ -11,14 +11,15 @@ namespace DataRelay.Protocols.OpcUa;
 internal sealed class RunningOpcUa(IPlcProtocol protocol, OpcUaClient client, OpcUaDialects dialects, ILogger<PlcCertificateStores> logger) : IRunningProtocol, IPlcSessionFactory, IDisposable
 {
     private readonly PlcCertificateStores _certificates = new(client, logger);
+    private readonly BrowseCalls _looks = new(client);
 
     public IPlcProtocol Protocol => protocol;
 
     public IPlcSessionFactory Sessions => this;
 
-    public IPlcBrowser Browser { get; } = new OpcUaPlcBrowser(client, dialects);
+    public IPlcBrowser Browser => field ??= new OpcUaPlcBrowser(_looks, dialects);
 
-    public IPlcLengthProbe LengthProbe { get; } = new OpcUaLengthProbe(client, dialects);
+    public IPlcLengthProbe LengthProbe => field ??= new OpcUaLengthProbe(_looks, dialects);
 
     public IPlcCertificates Certificates => _certificates;
 

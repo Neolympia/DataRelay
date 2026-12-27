@@ -106,8 +106,9 @@ not read; each such change is listed under **Changed** with what to do.
 - An administrator that a restored snapshot removes, demotes or gives another
   password can no longer unlock the data key at a restart.
 - A PLC whose certificate stops being trusted while its station connects
-  starts no more runs, and one that stops answering no longer holds up the
-  changes to the stations.
+  starts no more runs, and one that stops answering, or answers slowly while
+  it is being connected or changed, no longer holds up the other stations and
+  the changes to them. Browsing a PLC opens at most two sessions on it at once.
 - An authority's certificate is taken for the issuer of a PLC's only when its
   key signed it, and an authority alone is no longer listed as a PLC.
 - Behind a trusted proxy, a request counts as this computer's only when every
