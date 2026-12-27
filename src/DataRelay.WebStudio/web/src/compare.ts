@@ -122,14 +122,19 @@ export function inlineDiff(before: string, after: string): InlineDiff {
 // A character that is not seen, or that turns the reading order round.
 const unseen = /[\p{Cf}\p{Zl}\p{Zp}]/gu;
 
+// A value with the characters that are not seen written as their codes: two names that
+// only differ by one would otherwise read the same to whoever approves or audits a change.
+export function visible(value: string): string {
+  return value.replace(unseen, escaped);
+}
+
 // A value that is an object or a list, indented a key to a line, so it breaks between
-// keys rather than in the middle of a word; a single value stays as it came. Characters
-// that are not seen stay the codes the server writes them as: two names that only differ
-// by one would otherwise read the same to whoever approves the change.
+// keys rather than in the middle of a word; null for a single value, which stays on its
+// line.
 export function indented(json: string): string | null {
   try {
     const value: unknown = JSON.parse(json);
-    return typeof value === "object" && value !== null ? JSON.stringify(value, null, 2).replace(unseen, escaped) : null;
+    return typeof value === "object" && value !== null ? visible(JSON.stringify(value, null, 2)) : null;
   } catch {
     return null;
   }

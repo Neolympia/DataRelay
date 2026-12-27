@@ -1,4 +1,4 @@
-import { indented, inlineDiff, unifiedLines, type UnifiedLine } from "./compare";
+import { indented, inlineDiff, unifiedLines, type UnifiedLine, visible } from "./compare";
 import { useI18n } from "./i18n";
 import { ScrollBox } from "./ScrollBox";
 
@@ -8,7 +8,7 @@ export type ShownChange = { field: string; name: string; before: string | null; 
 // The longest value written inside a row; a longer one is counted there and read under it.
 const longestInRow = 200;
 
-const linesOf = (value: string | null) => (value === null ? [] : (indented(value) ?? value).split("\n"));
+const linesOf = (value: string | null) => (value === null ? [] : (indented(value) ?? visible(value)).split("\n"));
 
 export function isLong({ before, after }: ShownChange): boolean {
   return [before, after].some((value) => value !== null && (value.length > longestInRow || linesOf(value).length > 1));
@@ -36,8 +36,10 @@ export function ChangeInRow({ change }: { change: ShownChange }) {
 }
 
 // A screen reader hears each side whole: the pieces of one, out of their value, mean nothing.
-function Words({ change: { before, after } }: { change: ShownChange }) {
+function Words({ change }: { change: ShownChange }) {
   const { t } = useI18n();
+  const before = change.before === null ? null : visible(change.before);
+  const after = change.after === null ? null : visible(change.after);
   if (before === null && after === null) {
     return <span className="text-text-dim">—</span>;
   }

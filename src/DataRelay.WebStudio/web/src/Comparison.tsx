@@ -1,4 +1,4 @@
-import { indented, lineDiff, type Compared, type Line } from "./compare";
+import { indented, lineDiff, type Compared, type Line, visible } from "./compare";
 import { useFieldPath } from "./fieldPath";
 import { useI18n } from "./i18n";
 import { ScrollBox } from "./ScrollBox";
@@ -99,7 +99,7 @@ function Value({ json, lines }: { json: string | null; lines: Line[] | null }) {
           ))}
         </pre>
       ) : shown === null ? (
-        <span className="break-all">{json}</span>
+        <span className="break-all">{visible(json)}</span>
       ) : (
         <pre className="whitespace-pre-wrap break-words">{shown}</pre>
       )}
