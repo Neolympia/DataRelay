@@ -149,8 +149,9 @@ public sealed class OpcUaProtocol : IPlcProtocol
 
     private static readonly IReadOnlyList<string> KeptFolders = [.. KeysOfAnotherPassword.OwnFolders, "trusted", "issuer"];
 
-    // The longest name DNS holds (RFC 1035).
-    private const int LongestHost = 255;
+    // The longest name DNS holds, as it is written: RFC 1035's 255 bytes count
+    // two that are not.
+    private const int LongestHost = 253;
 
     private static Uri? ParseEndpoint(string? url, string field, ErrorList errors)
     {

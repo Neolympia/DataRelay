@@ -310,7 +310,7 @@ public sealed class OpcUaProtocolTests
     [InlineData("opc.wss://plc.local/", OpcUaCodes.EndpointScheme)]
     [InlineData("opc.tcp:///press", OpcUaCodes.EndpointHost)]
     [InlineData("opc.tcp://10.0.0.5:4840@elsewhere.example:4840", OpcUaCodes.EndpointHost)]
-    [InlineData("opc.tcp://" + SixtyThree + "." + SixtyThree + "." + SixtyThree + "." + SixtyThree + ".a:4840", OpcUaCodes.EndpointHost)]
+    [InlineData("opc.tcp://" + SixtyThree + "." + SixtyThree + "." + SixtyThree + "." + SixtyThree + ":4840", OpcUaCodes.EndpointHost)]
     [InlineData("opc.tcp://[fe80::1%eth0]:4840", OpcUaCodes.EndpointZone)]
     [InlineData("opc.tcp://[fe80::1%25eth0]:4840", OpcUaCodes.EndpointZone)]
     public void AnEndpointThatCannotConnect_IsRefusedAtItsField(string url, string code)
@@ -323,8 +323,7 @@ public sealed class OpcUaProtocolTests
         Assert.Equal(("Plc.OpcUa.EndpointUrl", code), (refusal.Path, refusal.Code));
     }
 
-    // The longest label of a host's name; four and a letter are past the
-    // longest name.
+    // The longest label of a host's name; four are past the longest name.
     private const string SixtyThree = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk";
 
     // Of a protocol's folder a snapshot keeps what the engine's identity and
