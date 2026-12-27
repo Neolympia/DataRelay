@@ -123,6 +123,14 @@ internal sealed partial class PlcCertificateStores : IPlcCertificates, IDisposab
             // The validator sees a store change at the next connection, so the
             // station's next attempt is refused already.
             int closed = _client.Use.Withdraw(plc.Thumbprint);
+            using (CertificateCollection still = await ReadAsync(Security.TrustedPeerCertificates, ct))
+            {
+                if (still.Any(certificate => Is(certificate, thumbprint)))
+                {
+                    throw new IOException("The PLC's certificate could not be taken out of the trusted ones: its file may be in use, or not DataRelay's to delete.");
+                }
+            }
+
             Log.Distrusted(_logger, plc.Subject, plc.Thumbprint, closed);
             return true;
         }

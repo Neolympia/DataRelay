@@ -214,6 +214,27 @@ public sealed class PlcCertificateStoresTests : IAsyncLifetime
         Assert.Equal(CertificateStanding.Trusted, Assert.Single(listed, certificate => certificate.Thumbprint == other.Thumbprint).Standing);
     }
 
+    // Trust that could not be taken away is an error, never a PLC said to be
+    // distrusted. Tried with the certificate's file held open, which only
+    // Windows then refuses to delete. Risk: a person who reads that the PLC
+    // is out while it connects again at the next attempt.
+    [Fact]
+    public async Task Distrust_ThatCouldNotDeleteTheCertificate_Fails()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Only Windows refuses to delete a file that is open.");
+        Certificate plc = Plc("Line1");
+        await RefuseAsync(plc);
+        await _stores.TrustAsync(plc.Thumbprint, Ct);
+        string file = Assert.Single(Directory.GetFiles(Path.Combine(_root, "trusted", "certs")));
+
+        await using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            await Assert.ThrowsAnyAsync<IOException>(() => _stores.DistrustAsync(plc.Thumbprint, Ct));
+        }
+
+        Assert.True(await _stores.DistrustAsync(plc.Thumbprint, Ct));
+    }
+
     // Discarding a refused PLC removes it with the authorities that came
     // with it, unless another refused PLC still needs one of them to be
     // trusted later. Tried with two PLCs of one authority, discarding one and
