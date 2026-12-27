@@ -45,6 +45,21 @@ public sealed class PatientPortsTest
         await host.DisposeAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(10), Ct);
     }
 
+    // On Linux a port DataRelay's account may not open stops the start with
+    // the reason, and is not waited for. Risk: a page that never answers, on a
+    // port nobody else holds, while the log says that somebody does.
+    [Fact]
+    public async Task APortTheAccountMayNotOpen_IsNotWaitedFor()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "Windows, and root, may open every port.");
+        Assert.SkipWhen(File.ReadAllText("/proc/sys/net/ipv4/ip_unprivileged_port_start").Trim() != "1024", "Here every account may open the low ports.");
+        var ports = new PatientPorts(Options.Create(new SocketTransportOptions()), NullLoggerFactory.Instance, NullLogger<PatientPorts>.Instance);
+
+        SocketException refused = await Assert.ThrowsAsync<SocketException>(async () => await ports.BindAsync(new IPEndPoint(IPAddress.Loopback, 443), Ct));
+
+        Assert.Equal(SocketError.AccessDenied, refused.SocketErrorCode);
+    }
+
     // Once the page's port is open no other program opens it too, not even on
     // one address alone. Tried with the port open on this computer's address
     // and on every address. Risk: on Windows any account's program answering

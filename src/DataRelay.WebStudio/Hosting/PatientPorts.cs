@@ -71,9 +71,11 @@ public sealed partial class PatientPorts(IOptions<SocketTransportOptions> option
     }
 
     // Windows says access denied of a port held for one program alone, or
-    // set apart by the system.
+    // set apart by the system. Elsewhere it is a port DataRelay's account may
+    // not open: a mistake of the installation no wait puts right.
     private static bool IsHeld(Exception exception) =>
-        exception is AddressInUseException or SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse or SocketError.AccessDenied };
+        exception is AddressInUseException or SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse }
+        || (OperatingSystem.IsWindows() && exception is SocketException { SocketErrorCode: SocketError.AccessDenied });
 
     // A port somebody else holds: nobody is accepted until it is free.
     private sealed class Waiting(IPEndPoint endpoint, SocketTransportFactory sockets, ILogger logger) : IConnectionListener
