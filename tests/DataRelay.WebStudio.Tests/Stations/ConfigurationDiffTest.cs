@@ -206,6 +206,28 @@ public sealed class ConfigurationDiffTest
             ConfigurationDiff.Compare(written, changed, TestCatalog.Instance).Select(difference => difference.Path).Order(StringComparer.Ordinal));
     }
 
+    // Differences whose paths would together be longer than eight million
+    // characters are told as one, the two files whole, at the path of the
+    // whole file. Tried with one name of a hundred thousand characters over a
+    // few hundred steps, all different. Risk: a saved file within its size
+    // whose comparison takes more memory than there is, and stops every
+    // station with it.
+    [Fact]
+    public void DifferencesUnderAVeryLongName_AreToldAsOne()
+    {
+        StationConfig config = TestStation.Config();
+        TransactionConfig transaction = config.Transactions![0]! with { Name = new string('n', 100_000) };
+        StepConfig[] steps = [.. Enumerable.Repeat(transaction.Steps![0], 300)];
+        string online = StationConfigJson.Serialize(config with { Transactions = [transaction with { Steps = steps }] });
+        string offline = StationConfigJson.Serialize(config with { Transactions = [transaction with { Steps = [.. steps.Select(_ => transaction.Steps[1])] }] });
+
+        ConfigurationDifference difference = Assert.Single(ConfigurationDiff.Compare(online, offline, TestCatalog.Instance));
+
+        Assert.Equal("$", difference.Path);
+        Assert.NotNull(difference.Online);
+        Assert.NotNull(difference.Offline);
+    }
+
     // A broken file can still be compared: whatever differs is shown.
     [Fact]
     public void FileThatIsNotJson_IsStillCompared()

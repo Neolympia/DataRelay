@@ -20,9 +20,11 @@ public static class ConfigurationDiff
     // values the station once had.
     public static IReadOnlyList<ConfigurationDifference> Compare(string? online, string? offline, PieceCatalog catalog)
     {
-        var differences = new List<ConfigurationDifference>();
-        Walk(online is null ? new JsonObject() : Canonical(online, catalog), offline is null ? new JsonObject() : Canonical(offline, catalog), string.Empty, differences);
-        return differences;
+        JsonNode? left = online is null ? new JsonObject() : Canonical(online, catalog);
+        JsonNode? right = offline is null ? new JsonObject() : Canonical(offline, catalog);
+        var differences = new Differences();
+        Walk(left, right, null, differences);
+        return differences.TooLong ? [new ConfigurationDifference("$", left?.ToJsonString(), right?.ToJsonString())] : differences.Found;
     }
 
     // A file that reads as a station is first written back out the way the
@@ -59,8 +61,13 @@ public static class ConfigurationDiff
         }
     }
 
-    private static void Walk(JsonNode? online, JsonNode? offline, string path, List<ConfigurationDifference> differences)
+    private static void Walk(JsonNode? online, JsonNode? offline, Place? at, Differences differences)
     {
+        if (differences.TooLong)
+        {
+            return;
+        }
+
         // A list one side lacks is an empty list there, so its elements are
         // told apart as in any list: a station never applied lists each of
         // its transactions by name, as one added to a running station is. An
@@ -70,7 +77,7 @@ public static class ConfigurationDiff
 
         if (online is JsonObject left && offline is JsonObject right)
         {
-            WalkPairs(left.Select(pair => (pair.Key, pair.Value)), right.Select(pair => (pair.Key, pair.Value)), key => Join(path, Pascal(key)), differences);
+            WalkPairs(left.Select(pair => (pair.Key, pair.Value)), right.Select(pair => (pair.Key, pair.Value)), key => new Place(at, at is null ? Pascal(key) : $".{Pascal(key)}"), differences);
 
             return;
         }
@@ -79,13 +86,13 @@ public static class ConfigurationDiff
         {
             if (Named(first) && Named(second))
             {
-                WalkPairs(first.Select(node => (NameOf(node)!, node)), second.Select(node => (NameOf(node)!, node)), name => $"{path}[{GivenName.Quoted(name)}]", differences);
+                WalkPairs(first.Select(node => (NameOf(node)!, node)), second.Select(node => (NameOf(node)!, node)), name => new Place(at, $"[{GivenName.Quoted(name)}]"), differences);
             }
             else
             {
                 for (int index = 0; index < Math.Max(first.Count, second.Count); index++)
                 {
-                    Walk(index < first.Count ? first[index] : null, index < second.Count ? second[index] : null, $"{path}[{index}]", differences);
+                    Walk(index < first.Count ? first[index] : null, index < second.Count ? second[index] : null, new Place(at, $"[{index}]"), differences);
                 }
             }
 
@@ -94,7 +101,7 @@ public static class ConfigurationDiff
 
         if (!JsonNode.DeepEquals(online, offline))
         {
-            differences.Add(new ConfigurationDifference(path.Length == 0 ? "$" : path, online?.ToJsonString(), offline?.ToJsonString()));
+            differences.Add(at, online, offline);
         }
     }
 
@@ -102,14 +109,14 @@ public static class ConfigurationDiff
     private static void WalkPairs(
         IEnumerable<(string Name, JsonNode? Node)> online,
         IEnumerable<(string Name, JsonNode? Node)> offline,
-        Func<string, string> pathOf,
-        List<ConfigurationDifference> differences)
+        Func<string, Place> placeOf,
+        Differences differences)
     {
         ILookup<string, JsonNode?> left = online.ToLookup(each => each.Name, each => each.Node, StringComparer.OrdinalIgnoreCase);
         ILookup<string, JsonNode?> right = offline.ToLookup(each => each.Name, each => each.Node, StringComparer.OrdinalIgnoreCase);
         foreach (string name in left.Concat(right).Select(each => each.Key).Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            Walk(left[name].FirstOrDefault(), right[name].FirstOrDefault(), pathOf(name), differences);
+            Walk(left[name].FirstOrDefault(), right[name].FirstOrDefault(), placeOf(name), differences);
         }
     }
 
@@ -141,7 +148,47 @@ public static class ConfigurationDiff
     // second one.
     private static string Pascal(string key) => key.Length == 0 ? key : char.ToUpperInvariant(key[0]) + key[1..];
 
-    private static string Join(string path, string key) => path.Length == 0 ? key : $"{path}.{key}";
+    // Where a node stands, written out only for one that differs.
+    private sealed record Place(Place? Above, string Step)
+    {
+        public int Length { get; } = (Above?.Length ?? 0) + Step.Length;
+
+        public string Written()
+        {
+            Stack<string> steps = new();
+            for (Place? at = this; at is not null; at = at.Above)
+            {
+                steps.Push(at.Step);
+            }
+
+            return string.Concat(steps);
+        }
+    }
+
+    // What differs, until its paths together are longer than any station's
+    // could honestly be: each repeats the names above it, so a long name over
+    // many small differences would take more memory than there is. The two
+    // sides are then one difference, whole.
+    private sealed class Differences
+    {
+        private const int LongestPaths = 8 * 1024 * 1024;
+
+        private readonly List<ConfigurationDifference> _found = [];
+        private long _length;
+
+        public bool TooLong => _length > LongestPaths;
+
+        public IReadOnlyList<ConfigurationDifference> Found => _found;
+
+        public void Add(Place? at, JsonNode? online, JsonNode? offline)
+        {
+            _length += at?.Length ?? 1;
+            if (!TooLong)
+            {
+                _found.Add(new ConfigurationDifference(at?.Written() ?? "$", online?.ToJsonString(), offline?.ToJsonString()));
+            }
+        }
+    }
 }
 
 // Either side is null when the field exists on one side only. Values are the
