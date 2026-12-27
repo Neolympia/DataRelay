@@ -7,7 +7,9 @@ namespace DataRelay.WebStudio.Unlock;
 
 // While the data key is under passwords, each administrator's slot follows
 // their account. A sign-in is the only moment DataRelay knows a password, so
-// it gives the slot an administrator lacks. A role taken away, an account
+// it gives the slot an administrator lacks, or holds under another password: a
+// restore brings back passwords of before, and leaves the slots as they are
+// when none of them would still hold. A role taken away, an account
 // removed or a password set by somebody else takes the slot away: a slot
 // under a password its owner no longer has, or held by somebody who is no
 // longer an administrator, would unlock the plant for the wrong person. The
@@ -133,14 +135,15 @@ public sealed class AdministratorSlots(KeyPasswords passwords, UserStore users, 
         await _turn.WaitAsync(ct);
         try
         {
-            if (users.Find(user.Name) is not { } now || now.Stamp != user.Stamp || passwords.HoldersAmong([now.Name]) is not { Count: 0 })
+            string[] holders = [.. users.All.Where(each => each.HoldsKeySlot).Select(each => each.Name)];
+            if (users.Find(user.Name) is not { } now || now.Stamp != user.Stamp || passwords.Fits(now.Name, password, holders))
             {
                 return;
             }
 
             await audit.RecordAsync(new AuditRecord(AuditAction.KeySlotGiven, by, now.Name), () =>
             {
-                passwords.Give(now.Name, password);
+                passwords.Give(now.Name, password, holders);
                 return Task.CompletedTask;
             }, ct);
         }

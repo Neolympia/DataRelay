@@ -26,7 +26,7 @@ public sealed class KeyPasswords(DataSeal seal, SlotKeeper keeper, KeySlots slot
             return null;
         }
 
-        byte[] namesKey = seal.KeyFor(KeySlots.NamesUse) ?? throw new IOException("The data key does not open.");
+        byte[] namesKey = NamesKey();
         try
         {
             return names.Where(name => KeySlots.Has(file, namesKey, name)).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -37,17 +37,36 @@ public sealed class KeyPasswords(DataSeal seal, SlotKeeper keeper, KeySlots slot
         }
     }
 
-    // A slot for name under password, when the passwords are on and name has
-    // none; any other slot stays as it was. Throws IOException or
-    // UnauthorizedAccessException when the key's file cannot be read or
-    // written, which leaves it as it was.
-    public void Give(string name, Secret password)
+    // Whether the slots are already those Give would leave: name's own, open
+    // to password, and none of a name outside holders. True with the passwords
+    // off, when nobody holds one. Throws IOException when the key's file
+    // cannot be read.
+    public bool Fits(string name, Secret password, IReadOnlyCollection<string> holders)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(password);
+        ArgumentNullException.ThrowIfNull(holders);
 
-        Change((file, key) => KeySlots.Carries(file) && !Has(file, key, name) ? slots.Put(file, key, name, password) : file);
+        return Slots() is not { } file
+            || (HoldersAmong(holders)?.Count == KeySlots.Count(file) && slots.Opens(file, NamesKey, name, password));
     }
+
+    // name's slot written under password, when the passwords are on, with every
+    // slot of a name outside holders taken away. Throws IOException or
+    // UnauthorizedAccessException when the key's file cannot be read or
+    // written, which leaves it as it was.
+    public void Give(string name, Secret password, IReadOnlyCollection<string> holders)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        ArgumentNullException.ThrowIfNull(password);
+        ArgumentNullException.ThrowIfNull(holders);
+
+        Change((file, key) => KeySlots.Carries(file)
+            ? WithNamesKey(key, namesKey => KeySlots.Only(slots.Put(file, key, name, password), namesKey, [.. holders, name]))
+            : file);
+    }
+
+    private byte[] NamesKey() => seal.KeyFor(KeySlots.NamesUse) ?? throw new IOException("The data key does not open.");
 
     // True when the file holds one slot alone. Throws IOException when the
     // key's file cannot be read.

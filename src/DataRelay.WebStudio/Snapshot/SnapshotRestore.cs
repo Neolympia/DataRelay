@@ -13,8 +13,10 @@ namespace DataRelay.WebStudio.Snapshot;
 // which would reopen the sessions a password or role changed since had ended.
 // keepSlotsOf leaves the data key's slots to the accounts named alone: one
 // left to somebody the restore removes, demotes or gives another password
-// would go on unlocking the plant. It comes before the accounts change, which
-// tell whose slots those are, so a start cut short comes to the same names.
+// would go on unlocking the plant. When no slot would be left they all stay,
+// until the first administrator to sign in (AdministratorSlots). It comes
+// before the accounts change, which tell whose slots those are, so a start cut
+// short comes to the same names.
 public static class SnapshotRestore
 {
     public static async Task<RestoreOutcome> ApplyPendingAsync(

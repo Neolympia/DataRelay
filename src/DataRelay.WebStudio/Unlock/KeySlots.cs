@@ -131,6 +131,33 @@ public sealed class KeySlots
         return SlotsIn(file).Any(slot => slot.Tag == tag);
     }
 
+    // Whether password opens the slot of name, that slot alone being tried.
+    // namesKey gives the key drawn for NamesUse.
+    public bool Opens(byte[] file, Func<byte[]> namesKey, string name, Secret password)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        ArgumentNullException.ThrowIfNull(namesKey);
+        ArgumentNullException.ThrowIfNull(name);
+        ArgumentNullException.ThrowIfNull(password);
+
+        byte[] tagging = namesKey();
+        try
+        {
+            string tag = TagOf(tagging, name);
+            return Open(FileOf([.. SlotsIn(file).Where(slot => slot.Tag == tag)]), name, password) is { } opened && Forgotten(opened);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(tagging);
+        }
+    }
+
+    private static bool Forgotten(Opened opened)
+    {
+        CryptographicOperations.ZeroMemory(opened.Key);
+        return true;
+    }
+
     public static int Count(byte[] file)
     {
         ArgumentNullException.ThrowIfNull(file);

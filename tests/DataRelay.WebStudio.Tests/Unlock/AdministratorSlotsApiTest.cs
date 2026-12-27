@@ -158,8 +158,8 @@ public sealed class AdministratorSlotsApiTest
         HttpClient admin = await host.AdminAsync();
         await TurnOnAsync(admin);
         KeyPasswords passwords = host.Service<KeyPasswords>();
-        passwords.Give(Lucia, new Secret(LuciaPassword));
-        passwords.Give("Lino", new Secret("Lino's long enough secret"));
+        passwords.Give(Lucia, new Secret(LuciaPassword), [StudioHost.AdminName, Lucia]);
+        passwords.Give("Lino", new Secret("Lino's long enough secret"), [StudioHost.AdminName, Lucia, "Lino"]);
 
         KeyFileChange first = passwords.TakeAway(Lucia);
         passwords.TakeAway("Lino");
@@ -168,6 +168,30 @@ public sealed class AdministratorSlotsApiTest
 
         Assert.Equal(later, await KeyFileAsync(host));
         Assert.Equal(1, KeySlots.Count(later));
+    }
+
+    // A sign-in puts right slots that no longer follow the accounts, as a
+    // restore of older ones leaves them when none would still hold: the one
+    // under a password the account no longer has is written under the one just
+    // typed, and those of nobody who may hold one go. Risk: a plant that no
+    // password of today unlocks at the next restart, though the page says that
+    // its administrator can, or that somebody removed still does.
+    [Fact]
+    public async Task ASignIn_PutsRightTheSlotsARestoreLeft()
+    {
+        await using StudioHost host = await StudioHost.StartAsync(slotKeeper: new SlotKeeper(new PlainKeyKeeper()));
+        await TwoSlotsAsync(host);
+        await host.Users.SetOwnPasswordAsync(host.Users.Find(StudioHost.AdminName)!, Changed, By, Ct);
+        await host.Users.RemoveAsync(Lucia, By, Ct);
+        Assert.Equal(2, KeySlots.Count(await KeyFileAsync(host)));
+
+        await SignInAsync(host, StudioHost.AdminName, Changed);
+
+        byte[] slots = await KeyFileAsync(host);
+        Assert.Equal(1, KeySlots.Count(slots));
+        Assert.NotNull(CheapHashing.KeySlots.Open(slots, StudioHost.AdminName, new Secret(Changed)));
+        await SignInAsync(host, StudioHost.AdminName, Changed);
+        Assert.Equal(slots, await KeyFileAsync(host));
     }
 
     // A change that took a slot away and is then refused by the accounts puts
