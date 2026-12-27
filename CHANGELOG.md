@@ -156,6 +156,11 @@ not read; each such change is listed under **Changed** with what to do.
   the 20 minutes before a connection was lost, and notes as one outage a server
   that keeps dropping connections. After updating, the whole log goes to the
   server once more.
+- In the process logs the plant's own addresses keep their aliases however many
+  others the logs met, and a tool name an AI makes up is no longer written
+  there. A text with one alias repeated no longer comes back many times as long.
+- Trying a database connection before keeping it is held back after five logins
+  the server refused, as signing in is, and four are tried at once at most.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

@@ -46,11 +46,26 @@ public sealed partial class LogAliases
     // and every write of it, without end.
     internal const int MostAddresses = 10_000;
 
+    // Addresses of what DataRelay itself connects to (PLCs, databases, the
+    // syslog server) have this much room more: whoever fills the logs with
+    // addresses must not cost the plant's own their translation.
+    internal const int MostOwnAddresses = 2_000;
+
     // The same for certificates' distinguished names, which whatever answers
-    // at a PLC's address chooses: how many are remembered, and how long the
-    // longest is. A plant's PLCs are far fewer, and their names far shorter.
+    // at a PLC's address chooses. A plant's PLCs are far fewer.
     internal const int MostCertificateNames = 1_000;
-    internal const int LongestCertificateName = 1_024;
+
+    // No value longer than this is remembered, nor more names than this: both
+    // are far beyond a plant's, and without them whoever may set a credential
+    // or edit a station decides how long each log line takes. A name past
+    // them is hidden in its field and not told back.
+    internal const int LongestValue = 1_024;
+    internal const int MostNames = 100_000;
+
+    // A value longer than this is told in full at its alias's first place in
+    // a text only, or a text of one alias repeated would come back
+    // hundreds of times as long.
+    internal const int LongestRepeated = 128;
     private static readonly TimeSpan MatchLimit = TimeSpan.FromSeconds(1);
 
     // The fields of DataRelay's own log messages that carry one of those
@@ -70,6 +85,7 @@ public sealed partial class LogAliases
     private readonly Dictionary<string, string> _known = new(StringComparer.OrdinalIgnoreCase);
     private int _addresses;
     private int _certificateNames;
+    private int _names;
     private long _version;
     private long _written;
     private volatile byte[]? _key;
@@ -197,8 +213,16 @@ public sealed partial class LogAliases
         return aside;
     }
 
-    // Values to be hidden wherever they appear, before any log names them.
-    public void Know(IEnumerable<string?> values)
+    // What DataRelay itself connects to or runs: hidden wherever it appears,
+    // before any log names it.
+    public void Know(IEnumerable<string?> values) => Learn(values, met: false);
+
+    public void Know(string? value) => Know([value]);
+
+    // What a log line brought, which others than the plant may have chosen.
+    internal void Meet(string? value) => Learn([value], met: true);
+
+    private void Learn(IEnumerable<string?> values, bool met)
     {
         ArgumentNullException.ThrowIfNull(values);
         Snapshot? learnt;
@@ -207,7 +231,7 @@ public sealed partial class LogAliases
             bool added = false;
             foreach (string? value in values)
             {
-                added |= Add(value);
+                added |= Add(value, met);
             }
 
             learnt = added ? TakeSnapshot() : null;
@@ -215,8 +239,6 @@ public sealed partial class LogAliases
 
         Write(learnt);
     }
-
-    public void Know(string? value) => Know([value]);
 
     // The same for any spelling of the value, since a station's name is one
     // whatever its case.
@@ -238,7 +260,7 @@ public sealed partial class LogAliases
             return value;
         }
 
-        Know(value);
+        Meet(value);
         return AliasOf(value);
     }
 
@@ -287,7 +309,7 @@ public sealed partial class LogAliases
 
         if (met.Count > 0)
         {
-            Know(met);
+            Learn(met, met: true);
         }
 
         return hidden;
@@ -297,7 +319,7 @@ public sealed partial class LogAliases
     // alias told back named once: what a reader learned, which the studio
     // records without the values. One the dictionary does not hold stays as
     // it is, and one two values share (a chance of one in four billion for
-    // each pair) names both.
+    // each pair) names both. One of a long value is followed by it once.
     public LogTranslation Tell(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -315,13 +337,13 @@ public sealed partial class LogAliases
                 return match.Value;
             }
 
-            told.Add(match.Value);
-            return $"{match.Value} ({string.Join(" | ", named)})";
+            string value = string.Join(" | ", named);
+            return told.Add(match.Value) || value.Length <= LongestRepeated ? $"{match.Value} ({value})" : match.Value;
         });
         return new LogTranslation(translated, [.. told]);
     }
 
-    private bool Add(string? value)
+    private bool Add(string? value, bool met)
     {
         if (string.IsNullOrWhiteSpace(value) || value.StartsWith(Prefix, StringComparison.Ordinal) || NamesThisMachine(value))
         {
@@ -329,7 +351,7 @@ public sealed partial class LogAliases
         }
 
         string trimmed = value.Trim();
-        if (!HasRoomFor(trimmed) || !_known.TryAdd(trimmed, trimmed))
+        if (!HasRoomFor(trimmed, met) || !_known.TryAdd(trimmed, trimmed))
         {
             return false;
         }
@@ -339,11 +361,13 @@ public sealed partial class LogAliases
         return true;
     }
 
-    // Only what others than the plant choose is held to a limit: past it the
-    // value is still hidden, and its alias can no longer be told back.
-    private bool HasRoomFor(string value) =>
-        IsCertificateName(value) ? _certificateNames < MostCertificateNames && value.Length <= LongestCertificateName
-        : !IsAnyAddress(value) || _addresses < MostAddresses;
+    // Past a limit the value is still hidden in its field, and its alias can
+    // no longer be told back.
+    private bool HasRoomFor(string value, bool met) =>
+        value.Length <= LongestValue
+        && (IsCertificateName(value) ? _certificateNames < MostCertificateNames
+            : IsAnyAddress(value) ? _addresses < (met ? MostAddresses : MostAddresses + MostOwnAddresses)
+            : _names < MostNames);
 
     private void Count(string value)
     {
@@ -354,6 +378,10 @@ public sealed partial class LogAliases
         else if (IsAnyAddress(value))
         {
             _addresses++;
+        }
+        else
+        {
+            _names++;
         }
     }
 

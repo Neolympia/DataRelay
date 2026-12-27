@@ -237,7 +237,7 @@ public sealed partial class LogAliasesTests : IDisposable
     }
 
     // Certificates' names are remembered up to LogAliases.MostCertificateNames
-    // and none longer than LogAliases.LongestCertificateName: past either, a
+    // and none longer than LogAliases.LongestValue: past either, a
     // name is still hidden but no longer told back, while a name of the plant
     // is still remembered; and an address counts towards its own limit in any
     // spelling. Risk: whatever answers at a PLC's address, with a new
@@ -247,7 +247,7 @@ public sealed partial class LogAliasesTests : IDisposable
     public void CertificatesNames_AreRememberedUpToALimit()
     {
         LogAliases aliases = Begun("plant");
-        string tooLong = "CN=" + new string('x', LogAliases.LongestCertificateName);
+        string tooLong = "CN=" + new string('x', LogAliases.LongestValue);
         string longHidden = aliases.Hide(tooLong);
         aliases.Know([.. Enumerable.Range(0, LogAliases.MostCertificateNames).Select(at => $"CN=made up {at}")]);
         aliases.Know([.. Enumerable.Range(0, LogAliases.MostAddresses).Select(at => $"010.{at / 65536}.{at / 256 % 256}.{at % 256}")]);
@@ -351,6 +351,61 @@ public sealed partial class LogAliasesTests : IDisposable
         string press = aliases.AliasOf("Press4");
         Assert.Equal(aliases.AliasOf("10.200.0.1"), past);
         Assert.Equal($"{first} (10.0.0.1), {past}, {press} (Press4)", next.Tell($"{first}, {past}, {press}").Text);
+    }
+
+    // An address DataRelay itself connects to is remembered even when log
+    // lines have brought as many as are remembered of theirs. Tried with that
+    // many met in free text, then one more met and one of a PLC. Risk:
+    // whoever can put addresses in a log line, or in a request that reaches
+    // one, leaving the next PLC's alias untellable for good.
+    [Fact]
+    public void AnAddressOfThePlants_IsRemembered_WhateverTheLogsBrought()
+    {
+        LogAliases aliases = Begun("plant");
+        aliases.Hide(string.Join(' ', Enumerable.Range(0, LogAliases.MostAddresses).Select(at => $"10.{at / 65536}.{at / 256 % 256}.{at % 256}")));
+
+        string met = aliases.Hide("10.200.0.1");
+        aliases.Know("10.200.0.2");
+
+        string plc = aliases.AliasOf("10.200.0.2");
+        Assert.Equal($"{met}, {plc} (10.200.0.2)", aliases.Tell($"{met}, {plc}").Text);
+    }
+
+    // No value longer than LogAliases.LongestValue is remembered, whoever
+    // names it: it is hidden in its field and not told back. Risk: one
+    // station or credential with a name of a megabyte slowing every log line
+    // and every write of the dictionary, for good.
+    [Fact]
+    public void AValueTooLongToBeAName_IsHiddenInItsField_AndNotRemembered()
+    {
+        LogAliases aliases = Begun("plant");
+        string longest = new('x', LogAliases.LongestValue);
+        aliases.Know([longest, longest + "y"]);
+
+        string hidden = aliases.HideField(longest + "y");
+
+        Assert.Equal(aliases.AliasOf(longest + "y"), hidden);
+        Assert.Equal(hidden, aliases.Tell(hidden).Text);
+        Assert.Contains(longest, aliases.Tell(aliases.AliasOf(longest)).Text, StringComparison.Ordinal);
+    }
+
+    // A long value is told in full once in a text, at its alias's first
+    // place, and a short one at every place, so a translation stays within a
+    // few times the text's length. Tried with the alias of a value of 1,000
+    // characters written 1,000 times. Risk: a text of a megabyte that repeats
+    // one alias taking gigabytes, and with them the stations.
+    [Fact]
+    public void ALongValue_IsToldInFullOnce()
+    {
+        LogAliases aliases = Begun("plant");
+        string value = new('x', 1_000);
+        aliases.Know([value, "Press4"]);
+        string alias = aliases.AliasOf(value);
+        string press = aliases.AliasOf("Press4");
+
+        LogTranslation told = aliases.Tell(string.Join(' ', Enumerable.Repeat(alias, 1_000)) + $" {press} {press}");
+
+        Assert.Equal($"{alias} ({value}) " + string.Join(' ', Enumerable.Repeat(alias, 999)) + $" {press} (Press4) {press} (Press4)", told.Text);
     }
 
     // A value made known after a translation is told back by the next one;

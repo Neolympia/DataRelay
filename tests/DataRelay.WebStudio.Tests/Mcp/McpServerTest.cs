@@ -156,13 +156,19 @@ public sealed class McpServerTest : AdminSessionTest
     // A name that matches no tool keeps the SDK's own answer, a protocol
     // error, and never the 403 of a role that does not reach: an AI told it
     // lacks a role would look for one, where the tool simply does not exist.
+    // The name reaches no log. Risk: whoever holds a key writing guesses there
+    // and reading, from the aliases they become, what the plant's own mean.
     [Fact]
-    public async Task ANameMatchingNoTool_IsNoRefusalOfTheRole()
+    public async Task ANameMatchingNoTool_IsNoRefusalOfTheRole_AndReachesNoLog()
     {
+        using var captured = new CapturedLogs();
+        Host.Service<ILoggerFactory>().AddProvider(captured);
         await using HttpClientTransport transport = McpConnection.Transport(Host.WithKey(await StudioHost.NewServiceKeyAsync(Admin, "Assistant", Auditor)));
         await using McpClient client = await McpClient.CreateAsync(transport, cancellationToken: Ct);
 
         await Assert.ThrowsAsync<McpProtocolException>(async () => await client.CallToolAsync("no_such_tool", cancellationToken: Ct));
+
+        Assert.DoesNotContain(captured.Entries, entry => entry.ToString().Contains("no_such_tool", StringComparison.Ordinal));
     }
 
     private static HttpRequestMessage InitializeRequest()

@@ -170,7 +170,9 @@ input, after the answers to its sign-in when those are piped too. Every time an
 alias is resolved, the audit log records which ones, never their values. It
 needs the auditor's, an administrator's or an owner's role, or the permission to
 translate logs. Client addresses are remembered up to 10 000: past them a new
-address is still hidden, but its alias can no longer be resolved.
+address is still hidden, but its alias can no longer be resolved. A value over
+1,024 characters is hidden in its field and never remembered; one over 128 is
+written beside its alias once in a text, at the first place.
 
 ```bash
 sudo journalctl -u datarelay -n 200 --no-pager > datarelay.log

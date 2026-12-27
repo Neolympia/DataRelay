@@ -4,6 +4,7 @@ using System.Text.Json;
 using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.Common;
 using Microsoft.AspNetCore.Authorization;
+using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 
@@ -22,15 +23,17 @@ internal static class ToolGuard
     // ordinary filter, so this one goes first in that pipeline; the SDK's
     // check, after it, agrees. That pipeline is experimental in the SDK
     // (MCPEXP002): should it change, the tests of a refused role fail. A
-    // name that matches no tool goes on to the SDK, which says so.
+    // name that matches no tool is told as the SDK would, but without the
+    // name: the SDK logs its own error, and whatever a caller can put in a log
+    // comes out as the alias it has there.
 #pragma warning disable MCPEXP002 // The only place before the SDK's own check of the capability.
     public static void AskFirst(McpRequestFilters filters)
     {
         ArgumentNullException.ThrowIfNull(filters);
         filters.CallToolWithAlternateFilters.Insert(0, async (context, next, ct) =>
-            context.MatchedPrimitive is not McpServerTool tool || await AllowedAsync(context, tool)
-                ? await next(context, ct)
-                : ToolReply.Of(Reply.Forbidden));
+            context.MatchedPrimitive is not McpServerTool tool ? throw new McpProtocolException("Unknown tool.", McpErrorCode.InvalidParams)
+            : await AllowedAsync(context, tool) ? await next(context, ct)
+            : ToolReply.Of(Reply.Forbidden));
     }
 #pragma warning restore MCPEXP002
 

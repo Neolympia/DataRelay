@@ -65,7 +65,7 @@ internal sealed class HiddenState : IReadOnlyList<KeyValuePair<string, object?>>
         {
             if (NamesThePlant(pair.Key, pair.Value, own))
             {
-                aliases.Know(LogTemplate.Plain(pair.Value, null));
+                aliases.Meet(LogTemplate.Plain(pair.Value, null));
             }
         }
 
