@@ -844,6 +844,21 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.Equal((AuditAction.StationSaved, "pressa-gia-3"), (entry.Action, entry.Target));
     }
 
+    // A new station past the largest size, as its file writes it, is refused
+    // like a saved one, with nothing written and no entry: tried with a name of
+    // apostrophes, each written as six characters. Risk: whoever may edit
+    // filling the folder with files that take the memory from the plant, and
+    // the audit log with their text.
+    [Fact]
+    public async Task Create_AStationPastTheLargestSize_IsRefused()
+    {
+        EditOutcome refused = await _editor.CreateAsync(new string('\'', (StationEditor.MaxStationBytes / 6) + 1), null, TestStation.Controller, null, By, Ct);
+
+        Assert.Equal((EditStatus.Rejected, StationErrorCodes.TooLarge), (refused.Status, Assert.Single(refused.Errors).Code));
+        Assert.Empty(TestStationFolder.In(_directory).Ids());
+        Assert.Empty(await _audit.FindAsync(new AuditQuery(), Ct));
+    }
+
     // A station created without saying its kind of controller is still written,
     // as any draft is, and the missing kind is listed among its problems. Risk: a
     // draft that looks complete and then addresses its tags the wrong way.

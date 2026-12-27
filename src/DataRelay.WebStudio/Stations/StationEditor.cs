@@ -111,6 +111,10 @@ public sealed class StationEditor(
 
                 string id = StationId.From(trimmed, folder.Ids());
                 string text = StationConfigJson.Serialize(StationDraft.New(trimmed, controller, endpoint, fields, catalog));
+                if (EditRefusals.ForSize(Encoding.UTF8.GetByteCount(text)) is { } tooLarge)
+                {
+                    return tooLarge;
+                }
 
                 await audit.RecordAsync(
                     new AuditRecord(AuditAction.StationSaved, by, id, Changes: Differences(null, text)),
