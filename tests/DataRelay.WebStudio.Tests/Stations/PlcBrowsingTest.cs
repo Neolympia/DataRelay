@@ -324,6 +324,24 @@ public sealed class PlcBrowsingTest : IDisposable
         Assert.Equal(entries[0].Sequence, entries[1].Refers);
     }
 
+    // An address longer than any a PLC could have is one it does not have:
+    // nothing is sent and nothing goes into the log, while the longest one is
+    // still asked. Risk: whoever may edit filling the audit log, which is never
+    // emptied, a few megabytes at each question.
+    [Fact]
+    public async Task AStringLength_AtAnAddressNoPlcHas_IsNeitherAskedNorLogged()
+    {
+        await SaveAsync("line1", TestStation.Config());
+        var browser = new StandInBrowser(_ => true, length: new PlcStringLength(30, 9));
+
+        Reply tooLong = await StationAnswers.LengthAsync(Browsing(browser), "line1", new string('a', 4097), By, Ct);
+
+        Assert.True(tooLong.Failed);
+        Assert.Empty(browser.Measured);
+        Assert.Empty(await EntriesAsync());
+        Assert.Equal(200, (await StationAnswers.LengthAsync(Browsing(browser), "line1", new string('a', 4096), By, Ct)).Status);
+    }
+
     // A length that is found is answered as a success, with the length and
     // the probes it took, which the page shows: tried with a length of 30
     // found in 9 probes. Risk: a length found and still answered as a

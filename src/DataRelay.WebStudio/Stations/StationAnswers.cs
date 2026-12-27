@@ -164,12 +164,16 @@ public static class StationAnswers
         };
     }
 
-    // No address named is a node the PLC does not have, before any probe is
-    // sent or any entry written.
+    // More than any protocol's address takes (4,096 characters for OPC UA's):
+    // the audit log keeps what was asked whole.
+    private const int LongestAddress = 4096;
+
+    // No address named, or one no PLC could have, is a node the PLC does not
+    // have, before any probe is sent or any entry written.
     public static async Task<Reply> LengthAsync(PlcBrowsing browsing, string id, string? address, AuditActor actor, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(browsing);
-        if (string.IsNullOrWhiteSpace(address))
+        if (string.IsNullOrWhiteSpace(address) || address.Length > LongestAddress)
         {
             return Refuse(BrowseStatus.NodeUnknown, null);
         }
