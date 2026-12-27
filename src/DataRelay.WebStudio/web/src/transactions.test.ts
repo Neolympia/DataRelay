@@ -143,6 +143,30 @@ describe("transactionCards", () => {
     expect(card.start).toEqual({ tag: null, kind: null, value: null, conditions: 3 });
   });
 
+  // A start turned round counts its one condition, and names no tag, since
+  // the tag starts nothing by itself; one with neither a tag nor a kind yet
+  // counts none. Risk: a card that says a tag starts what it holds back, or
+  // that calls a start still empty a condition.
+  it("counts a condition turned round, and not one still empty", () => {
+    const turned = { not: { compare: { tag: { address: "Load/Busy" }, is: "Equal" as const, value: "1" } } };
+    const cards = transactionCards(
+      {
+        transactions: [
+          { name: "Turned", start: turned },
+          { name: "Empty", start: { compare: { tag: {} } } },
+        ],
+      },
+      null,
+      [],
+      [],
+    );
+
+    expect(cards.map((card) => card.start)).toEqual([
+      { tag: null, kind: null, value: null, conditions: 1 },
+      { tag: null, kind: null, value: null, conditions: 0 },
+    ]);
+  });
+
   // A transaction with a blank name is shown under its place in the file and
   // flagged as unnamed. Risk: a card with no title, or two cards sharing one
   // key.

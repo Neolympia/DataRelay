@@ -133,7 +133,7 @@ export function transactionCards(
 }
 
 // A start that watches a single tag reads as that tag and its condition; one
-// that combines several is only counted, the blocks show the rest.
+// that combines several, or turns one round, is only counted, the blocks show the rest.
 type StartSummary = { tag: string | null; kind: string | null; value: string | null; conditions: number };
 
 const noStart: StartSummary = { tag: null, kind: null, value: null, conditions: 0 };
@@ -154,12 +154,19 @@ function summarise(start: Condition | undefined): StartSummary {
     return noStart;
   }
   if ("compare" in start && start.compare) {
-    return { tag: tagOf(start.compare.tag?.address), kind: start.compare.is ?? null, value: start.compare.value ?? null, conditions: 1 };
+    return watched(start.compare.tag?.address, start.compare.is, start.compare.value ?? null);
   }
   if ("event" in start && start.event) {
-    return { tag: tagOf(start.event.tag?.address), kind: start.event.is ?? null, value: null, conditions: 1 };
+    return watched(start.event.tag?.address, start.event.is, null);
   }
   return { ...noStart, conditions: leaves(start) };
+}
+
+// A condition with neither a tag nor a kind yet is none.
+function watched(address: string | undefined, is: string | undefined, value: string | null): StartSummary {
+  const tag = tagOf(address);
+  const kind = is ?? null;
+  return { tag, kind, value, conditions: tag === null && kind === null ? 0 : 1 };
 }
 
 function leaves(condition: Condition | undefined): number {

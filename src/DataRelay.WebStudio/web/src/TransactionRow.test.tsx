@@ -53,4 +53,15 @@ describe("TransactionRow", () => {
     expect(within(screen.getByRole("row", { name: /^Unload/ })).getByText("Changes not applied")).toBeTruthy();
     expect(within(screen.getByRole("row", { name: /^Idle/ })).getByText("Not running")).toBeTruthy();
   });
+
+  // Rule: a start whose one condition is turned round is counted, and only a
+  // transaction with nothing to start it is said to have no start. Risk: a
+  // transaction that runs on the plant read as one that never starts.
+  it("does not take a start turned round for a missing one", () => {
+    const one = { tag: null, kind: null, value: null, conditions: 1 };
+    rows([card("Turned", { start: one }), card("Empty", {})]);
+
+    expect(within(screen.getByRole("row", { name: /^Turned/ })).getByText("1 condition")).toBeTruthy();
+    expect(within(screen.getByRole("row", { name: /^Empty/ })).getByText("no start condition yet")).toBeTruthy();
+  });
 });

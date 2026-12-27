@@ -11,7 +11,7 @@ export function StartText({ card }: { card: TransactionCard }) {
   const key = startKey(kind);
   const condition = key === null ? null : t(key, { value: value ?? "" });
 
-  if (conditions > 1) {
+  if (conditions > 1 || (conditions === 1 && tag === null && condition === null)) {
     return <span className="text-text-muted">{t("tx.conditions", { count: conditions })}</span>;
   }
   if (tag === null && condition === null) {
