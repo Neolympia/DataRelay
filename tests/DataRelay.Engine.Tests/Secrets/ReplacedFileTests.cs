@@ -98,7 +98,8 @@ public sealed class ReplacedFileTests : IDisposable
     }
 
     // At a start every copy a crash left beside the file goes, however young,
-    // and nothing else does. Risk: the data key's copy without the passwords
+    // even one written before the computer's clock was set back, and nothing
+    // else does. Risk: the data key's copy without the passwords
     // it is kept under, left by a crash while they were turned off, staying on
     // the disk until the key's file is next written, which may be never.
     [Fact]
@@ -106,7 +107,9 @@ public sealed class ReplacedFileTests : IDisposable
     {
         string others = Path.Combine(_root, "b.sealed.0123.saving");
         System.IO.File.WriteAllBytes(File, [1]);
-        System.IO.File.WriteAllBytes($"{File}.4567.saving", [9]);
+        string left = $"{File}.4567.saving";
+        System.IO.File.WriteAllBytes(left, [9]);
+        System.IO.File.SetLastWriteTimeUtc(left, DateTime.UtcNow.AddHours(1));
         System.IO.File.WriteAllBytes(others, [9]);
 
         ReplacedFile.DropWhatACrashLeft(File);
