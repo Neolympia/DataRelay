@@ -23,15 +23,21 @@ public sealed class AuditCopySettings
 
         _folder = folder;
         (SealedState state, byte[]? content) = folder.Open(FileName);
+        Current = content is null ? null : TargetIn(content);
+        Unreadable = state == SealedState.Unreadable || (content is not null && Current is null);
+    }
+
+    // The target the file's text names; null for one that names none that
+    // could be used.
+    public static AuditCopyTarget? TargetIn(byte[] content)
+    {
         try
         {
-            AuditCopyTarget? read = content is null ? null : JsonSerializer.Deserialize<AuditCopyTarget>(content, Format);
-            Unreadable = state == SealedState.Unreadable || read?.Problem() is not null;
-            Current = Unreadable ? null : read;
+            return JsonSerializer.Deserialize<AuditCopyTarget>(content, Format) is { } read && read.Problem() is null ? read : null;
         }
         catch (JsonException)
         {
-            Unreadable = true;
+            return null;
         }
     }
 

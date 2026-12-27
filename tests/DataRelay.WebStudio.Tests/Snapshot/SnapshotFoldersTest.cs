@@ -2,6 +2,7 @@ using System.Text;
 using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
+using DataRelay.WebStudio.AuditCopy;
 using DataRelay.WebStudio.Snapshot;
 using Xunit;
 
@@ -199,6 +200,27 @@ public sealed class SnapshotFoldersTest : IDisposable
 
         File.WriteAllBytes(Accounts.PathOf(UserStore.FileName), [1, 2, 3]);
         Assert.EndsWith("; the accounts of before would not open", _folders.Differences(snapshot, Role.Administrator), StringComparison.Ordinal);
+    }
+
+    // Where the audit log is copied to is told by its value, before and after,
+    // to an owner's restore, the only one that changes it. Tried with another
+    // server, with the same one, and with none before. Risk: a restore that
+    // sends the log elsewhere, whose entry says only that a file changed.
+    [Fact]
+    public void ARestoreThatMovesTheAuditCopy_NamesBothServers()
+    {
+        SealedFolder copy = AuditCopySetup.FolderIn(_root, _seal);
+        LayOut("then");
+        var settings = new AuditCopySettings(copy);
+        settings.Save(new AuditCopyTarget("old.plant", 6514, null));
+        SnapshotContent snapshot = _folders.Collect("PLANT-PC", DateTimeOffset.UnixEpoch);
+
+        Assert.Equal("nothing differs from what was there", _folders.Differences(snapshot, Role.Owner));
+        settings.Save(new AuditCopyTarget("new.plant", 6515, null));
+        Assert.Contains("the audit log is copied to \"old.plant:6514\", before to \"new.plant:6515\"", _folders.Differences(snapshot, Role.Owner), StringComparison.Ordinal);
+        Assert.DoesNotContain("plant:", _folders.Differences(snapshot, Role.Administrator), StringComparison.Ordinal);
+        settings.Save(null);
+        Assert.Contains("the audit log is copied to \"old.plant:6514\", before to no server", _folders.Differences(snapshot, Role.Owner), StringComparison.Ordinal);
     }
 
     // The files are taken up to as many bytes as a snapshot can bring back,

@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
+using DataRelay.WebStudio.AuditCopy;
 using DataRelay.WebStudio.Common;
 
 namespace DataRelay.WebStudio.Snapshot;
@@ -208,7 +209,13 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         List<string> told = [];
         foreach (SnapshotPart part in Reached(restorer).Where(part => part.Name != SnapshotPart.Accounts))
         {
-            Tell(part.Word, SaidIn(part, now), SaidIn(part, content));
+            Dictionary<string, byte[]> before = SaidIn(part, now);
+            Dictionary<string, byte[]> after = SaidIn(part, content);
+            Tell(part.Word, before, after);
+            if (part.Name == SnapshotPart.AuditCopy)
+            {
+                TellDestination(DestinationIn(before), DestinationIn(after));
+            }
         }
 
         if (Current() is { } current)
@@ -221,6 +228,15 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         }
 
         return told.Count == 0 ? "nothing differs from what was there" : string.Join("; ", told);
+
+        // Where the log goes from now on is what whoever reads it has to know.
+        void TellDestination(string? before, string? after)
+        {
+            if (before != after)
+            {
+                told.Add($"the audit log is copied to {(after is null ? "no server" : GivenName.Quoted(after))}, before to {(before is null ? "no server" : GivenName.Quoted(before))}");
+            }
+        }
 
         void Tell(string word, Dictionary<string, byte[]> before, Dictionary<string, byte[]> after)
         {
@@ -238,6 +254,9 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
             }
         }
     }
+
+    private static string? DestinationIn(Dictionary<string, byte[]> said) =>
+        said.TryGetValue(AuditCopySettings.FileName, out byte[]? target) ? AuditCopySettings.TargetIn(target)?.Destination : null;
 
     private static Dictionary<string, byte[]> SaidIn(SnapshotPart part, SnapshotContent content) =>
         content.Files.Where(file => file.Part == part.Name).Select(part.Told).ToDictionary(file => file.Name, file => file.Said, StringComparer.Ordinal);
