@@ -146,7 +146,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
             """;
 
         // A procedure that holds a database transaction open: one row in,
-        // five seconds, then the commit. A session ended while it waits shows
+        // half a minute, then the commit. A session ended while it waits shows
         // whether the row stays.
         const string createLedger = $"CREATE TABLE {LedgerTableName} (Id INT)";
         const string createBooking = $"""
@@ -156,7 +156,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
                 SET NOCOUNT ON;
                 BEGIN TRANSACTION;
                 INSERT {LedgerTableName} (Id) VALUES (@Id);
-                WAITFOR DELAY '00:00:05';
+                WAITFOR DELAY '00:00:30';
                 COMMIT;
             END
             """;
