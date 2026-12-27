@@ -13,4 +13,4 @@ M:System.Environment.Exit(System.Int32);Skips the orderly shutdown that lets run
 M:System.GC.Collect;Forcing a collection hides a leak instead of fixing it
 M:System.GC.Collect(System.Int32);Forcing a collection hides a leak instead of fixing it
 M:DataRelay.WebStudio.Common.PasswordFile.AtCost(System.String,System.Int32);Lowers the cost of a file under a password, for the tests only: the product writes and reads at PasswordFile.Full
-M:DataRelay.WebStudio.Access.UserStore.OpenAsync(System.String,DataRelay.WebStudio.Audit.AuditLog,System.Int32,System.Threading.CancellationToken);Lowers the cost of password hashes, for the tests only: the product hashes at PasswordHasher.Iterations
+M:DataRelay.WebStudio.Access.UserStore.OpenAsync(DataRelay.Engine.Secrets.SealedFolder,DataRelay.WebStudio.Audit.AuditLog,System.Int32,System.Threading.CancellationToken);Lowers the cost of password hashes, for the tests only: the product hashes at PasswordHasher.Iterations
