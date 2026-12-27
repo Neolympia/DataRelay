@@ -354,8 +354,16 @@ public static class StudioApp
         return Task.CompletedTask;
     }
 
+    // Far more than a plant's panels and tools hold open; past it a port
+    // closes the new ones. The stations run in this same process, and whoever
+    // reaches the page, signed in or not, must not take its memory and
+    // sockets from them. Each port counts its own, so the network's never
+    // keep out whoever is at this computer.
+    private const int MostConnections = 1024;
+
     // Everything Kestrel listens on is set here, so that nothing else - an
-    // ASPNETCORE_URLS left in the environment, say - can open a port.
+    // ASPNETCORE_URLS or a Kestrel__Endpoints__… left in the environment,
+    // say - can open a port.
     private static void Listen(WebApplicationBuilder builder, Listening listening)
     {
         listening.Channel.Prepare(builder.WebHost);
@@ -365,6 +373,11 @@ public static class StudioApp
 
     private static void Listen(KestrelServerOptions kestrel, Listening listening)
     {
+        // In place of the environment's own settings for Kestrel: none.
+        kestrel.Configure();
+        kestrel.Limits.MaxConcurrentConnections = MostConnections;
+        kestrel.Limits.MaxConcurrentUpgradedConnections = MostConnections;
+
         listening.Channel.ListenOn(kestrel);
         if (listening.LocalUrl is null)
         {

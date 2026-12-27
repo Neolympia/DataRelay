@@ -16,7 +16,43 @@ public sealed partial class PatientPorts(IOptions<SocketTransportOptions> option
 {
     private static readonly TimeSpan Retry = TimeSpan.FromSeconds(2);
 
-    private readonly SocketTransportFactory _sockets = new(options, loggers);
+    private readonly SocketTransportFactory _sockets = new(Alone(options.Value), loggers);
+
+    private static IOptions<SocketTransportOptions> Alone(SocketTransportOptions options)
+    {
+        options.CreateBoundListenSocket = Bound;
+        return Options.Create(options);
+    }
+
+    // On Windows any account's program may otherwise open a port already
+    // open on every address on one address alone, this computer's own, and is
+    // then the one to answer there: the passwords typed on this computer
+    // would go to it. Elsewhere the system refuses a second one by itself.
+    private static Socket Bound(EndPoint endpoint)
+    {
+        if (!OperatingSystem.IsWindows() || endpoint is not IPEndPoint address)
+        {
+            return SocketTransportOptions.CreateDefaultBoundListenSocket(endpoint);
+        }
+
+        var socket = new Socket(address.AddressFamily, SocketType.Stream, ProtocolType.Tcp) { ExclusiveAddressUse = true };
+        try
+        {
+            // IPv4 too, on every address.
+            if (address.Address.Equals(IPAddress.IPv6Any))
+            {
+                socket.DualMode = true;
+            }
+
+            socket.Bind(address);
+            return socket;
+        }
+        catch
+        {
+            socket.Dispose();
+            throw;
+        }
+    }
 
     // The local channel is none of these: it is a pipe or a socket file.
     public bool CanBind(EndPoint endpoint) => endpoint is IPEndPoint;
