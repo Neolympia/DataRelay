@@ -742,6 +742,8 @@ const it: Messages = {
   "config.station.endpointMissing": "Manca l'URL dell'endpoint.",
   "config.station.endpointNotAbsolute": "'{text}' non è un URL assoluto.",
   "config.station.endpointScheme": "'{scheme}' non è un trasporto supportato; l'indirizzo deve iniziare con {expected}://.",
+  "config.station.endpointHost":
+    "Dopo {expected}:// l'indirizzo deve indicare l'host del PLC, di al massimo {max} caratteri, senza un nome utente davanti.",
   "config.station.endpointZone":
     "La zona in '{host}' indica un'interfaccia di rete, che l'indirizzo di un PLC non può contenere; indica un indirizzo globale o locale univoco.",
   "config.station.setTooMany": "DataRelay esegue al massimo {max} stazioni; questa cartella contiene {count} file.",

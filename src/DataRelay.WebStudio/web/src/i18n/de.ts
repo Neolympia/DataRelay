@@ -761,6 +761,8 @@ const de: Messages = {
   "config.station.endpointMissing": "Die Endpunkt-URL fehlt.",
   "config.station.endpointNotAbsolute": "'{text}' ist keine absolute URL.",
   "config.station.endpointScheme": "'{scheme}' ist kein unterstützter Transport; die Adresse muss mit {expected}:// beginnen.",
+  "config.station.endpointHost":
+    "Nach {expected}:// muss die Adresse den Host der SPS nennen, höchstens {max} Zeichen lang und ohne Benutzernamen davor.",
   "config.station.endpointZone":
     "Die Zone in '{host}' bezeichnet eine Netzwerkschnittstelle, die in der Adresse einer SPS nicht zulässig ist; geben Sie eine globale oder eine Unique-Local-Adresse an.",
   "config.station.setTooMany": "DataRelay betreibt höchstens {max} Stationen; dieser Ordner enthält {count} Dateien.",

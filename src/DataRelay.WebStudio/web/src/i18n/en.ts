@@ -736,6 +736,8 @@ const en = {
   "config.station.endpointMissing": "Endpoint URL is missing.",
   "config.station.endpointNotAbsolute": "'{text}' is not an absolute URL.",
   "config.station.endpointScheme": "'{scheme}' is not a supported transport; the address must start with {expected}://.",
+  "config.station.endpointHost":
+    "After {expected}:// the address must give the PLC's host, at most {max} characters long, with no user name before it.",
   "config.station.endpointZone": "The zone in '{host}' names a network interface, which a PLC's address cannot carry; give a global or unique local address.",
   "config.station.setTooMany": "DataRelay runs at most {max} stations; this folder holds {count} files.",
   "config.station.nameClash": "Station name '{name}' is also used by {others}.",

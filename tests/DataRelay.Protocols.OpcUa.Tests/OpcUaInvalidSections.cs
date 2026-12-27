@@ -11,6 +11,7 @@ public static class OpcUaInvalidSections
         """{"endpointUrl":"not a url","securityPolicy":"Basic256Sha256"}""",
         """{"endpointUrl":"http://h","securityPolicy":"None"}""",
         """{"endpointUrl":"opc.tcp://[fe80::1%eth0]:4840","securityPolicy":"Basic256Sha256"}""",
+        """{"endpointUrl":"opc.tcp:///press","securityPolicy":"Basic256Sha256"}""",
         """{"endpointUrl":"opc.tcp://h:4840","securityPolicy":"Basic128"}""",
         """{"endpointUrl":"opc.tcp://h:4840","securityPolicy":1}""",
         """{"endpointUrl":"opc.tcp://h:4840","securityPolicy":"Basic256Sha256, Aes128Sha256RsaOaep"}""",

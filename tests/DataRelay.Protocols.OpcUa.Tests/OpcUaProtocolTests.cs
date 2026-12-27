@@ -296,16 +296,21 @@ public sealed class OpcUaProtocolTests
     // An endpoint the engine could never connect to is refused at its field:
     // one that is no absolute URL, as an address typed without a host
     // becomes; one on a transport other than opc.tcp, the one an S7-1500 offers and
-    // the only one the engine has been tried with; and an IPv6 address that
+    // the only one the engine has been tried with; one whose host is empty or
+    // longer than any name, or comes after a user name; and an IPv6 address that
     // names its network interface, its zone bare or escaped, since the client
     // puts the file's host in place of the one the PLC announces and a host
     // keeps no zone. Risk: an endpoint that passes validation and fails only
-    // when connecting.
+    // when connecting, a host no resolver takes that breaks the list of every
+    // station's PLC, or an address approved for the host it seems to name.
     [Theory]
     [InlineData("opc.tcp://:4840", OpcUaCodes.EndpointNotAbsolute)]
     [InlineData("http://plc.local/", OpcUaCodes.EndpointScheme)]
     [InlineData("https://plc.local/", OpcUaCodes.EndpointScheme)]
     [InlineData("opc.wss://plc.local/", OpcUaCodes.EndpointScheme)]
+    [InlineData("opc.tcp:///press", OpcUaCodes.EndpointHost)]
+    [InlineData("opc.tcp://10.0.0.5:4840@elsewhere.example:4840", OpcUaCodes.EndpointHost)]
+    [InlineData("opc.tcp://" + SixtyThree + "." + SixtyThree + "." + SixtyThree + "." + SixtyThree + ".a:4840", OpcUaCodes.EndpointHost)]
     [InlineData("opc.tcp://[fe80::1%eth0]:4840", OpcUaCodes.EndpointZone)]
     [InlineData("opc.tcp://[fe80::1%25eth0]:4840", OpcUaCodes.EndpointZone)]
     public void AnEndpointThatCannotConnect_IsRefusedAtItsField(string url, string code)
@@ -317,6 +322,10 @@ public sealed class OpcUaProtocolTests
         ConfigurationError refusal = Assert.Single(errors);
         Assert.Equal(("Plc.OpcUa.EndpointUrl", code), (refusal.Path, refusal.Code));
     }
+
+    // The longest label of a host's name; four and a letter are past the
+    // longest name.
+    private const string SixtyThree = "abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyzabcdefghijk";
 
     // Of a protocol's folder a snapshot keeps what the engine's identity and
     // the operator's trust are made of: the mark that names the password of

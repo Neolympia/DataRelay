@@ -736,6 +736,7 @@ const ja: Messages = {
   "config.station.endpointMissing": "エンドポイント URL がありません。",
   "config.station.endpointNotAbsolute": "'{text}' は絶対 URL ではありません。",
   "config.station.endpointScheme": "'{scheme}' はサポートされているトランスポートではありません。アドレスは {expected}:// で始まる必要があります。",
+  "config.station.endpointHost": "{expected}:// の後には PLC のホストを指定してください。長さは最大 {max} 文字で、前にユーザー名は付けられません。",
   "config.station.endpointZone":
     "'{host}' のゾーンはネットワークインターフェースを指定するもので、PLC のアドレスには含められません。グローバルアドレスまたはユニークローカルアドレスを指定してください。",
   "config.station.setTooMany": "DataRelay で実行できるステーションは最大 {max} 個ですが、このフォルダーには {count} 個のファイルがあります。",

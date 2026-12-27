@@ -10,5 +10,6 @@ internal static class OpcUaCodes
     public const string EndpointMissing = "config.station.endpointMissing";
     public const string EndpointNotAbsolute = "config.station.endpointNotAbsolute";
     public const string EndpointScheme = "config.station.endpointScheme";
+    public const string EndpointHost = "config.station.endpointHost";
     public const string EndpointZone = "config.station.endpointZone";
 }

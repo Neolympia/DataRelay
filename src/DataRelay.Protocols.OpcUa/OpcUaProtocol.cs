@@ -57,7 +57,7 @@ public sealed class OpcUaProtocol : IPlcProtocol
     };
 
     public IReadOnlyList<string> Codes { get; } =
-        [OpcUaCodes.EndpointMissing, OpcUaCodes.EndpointNotAbsolute, OpcUaCodes.EndpointScheme, OpcUaCodes.EndpointZone, OpcUaCodes.SecurityPolicyNone];
+        [OpcUaCodes.EndpointMissing, OpcUaCodes.EndpointNotAbsolute, OpcUaCodes.EndpointScheme, OpcUaCodes.EndpointHost, OpcUaCodes.EndpointZone, OpcUaCodes.SecurityPolicyNone];
 
     public PlcConnection? Parse(JsonElement section, string path, ErrorList errors)
     {
@@ -149,6 +149,9 @@ public sealed class OpcUaProtocol : IPlcProtocol
 
     private static readonly IReadOnlyList<string> KeptFolders = [.. KeysOfAnotherPassword.OwnFolders, "trusted", "issuer"];
 
+    // The longest name DNS holds (RFC 1035).
+    private const int LongestHost = 255;
+
     private static Uri? ParseEndpoint(string? url, string field, ErrorList errors)
     {
         if (string.IsNullOrWhiteSpace(url))
@@ -174,6 +177,19 @@ public sealed class OpcUaProtocol : IPlcProtocol
                 OpcUaCodes.EndpointScheme,
                 $"'{endpoint.Scheme}' is not a supported transport; the address must start with {Scheme}://.",
                 new Dictionary<string, object> { ["scheme"] = endpoint.Scheme, ["expected"] = Scheme }));
+            return null;
+        }
+
+        // No resolver takes an empty host or one longer than a DNS name, and
+        // a user name before the host, which the client never uses, passes
+        // for the host at a glance: "opc.tcp://10.0.0.5@elsewhere".
+        if (endpoint.DnsSafeHost.Length is 0 or > LongestHost || endpoint.UserInfo.Length > 0)
+        {
+            errors.Add(new ConfigurationError(
+                field,
+                OpcUaCodes.EndpointHost,
+                $"After {Scheme}:// the address must give the PLC's host, at most {LongestHost} characters long, with no user name before it.",
+                new Dictionary<string, object> { ["expected"] = Scheme, ["max"] = LongestHost }));
             return null;
         }
 

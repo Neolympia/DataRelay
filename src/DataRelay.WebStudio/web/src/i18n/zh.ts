@@ -715,6 +715,7 @@ const zh: Messages = {
   "config.station.endpointMissing": "缺少端点 URL。",
   "config.station.endpointNotAbsolute": "'{text}' 不是绝对 URL。",
   "config.station.endpointScheme": "'{scheme}' 不是受支持的传输方式；地址必须以 {expected}:// 开头。",
+  "config.station.endpointHost": "{expected}:// 之后必须填写 PLC 的主机，最多 {max} 个字符，前面不能带用户名。",
   "config.station.endpointZone": "'{host}' 中的区域指定了网络接口，PLC 的地址不能包含它；请填写全局地址或唯一本地地址。",
   "config.station.setTooMany": "DataRelay 最多运行 {max} 个站点；此文件夹包含 {count} 个文件。",
   "config.station.nameClash": "站点名称 '{name}' 也被 {others} 使用。",
