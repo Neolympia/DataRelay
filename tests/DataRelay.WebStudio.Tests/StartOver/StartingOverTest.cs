@@ -31,7 +31,7 @@ public sealed class StartingOverTest : IDisposable
         await audit.RecordAsync(new AuditRecord(AuditAction.StationSaved, Actor, Target: "line1"), Ct);
         _folder.Lose();
 
-        string place = (await StartingOver.RunAsync(seal, _folder.Data, audit, Actor, TimeProvider.System)).SetAsideIn;
+        string place = (await StartingOver.RunAsync(seal, _folder.Data, audit, Actor, TimeProvider.System)).SetAsideIn!;
 
         string before = Assert.Single(Directory.GetDirectories(directory));
         Assert.StartsWith("before-", Path.GetFileName(before), StringComparison.Ordinal);

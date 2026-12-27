@@ -148,7 +148,7 @@ key will not open puts it back, as on Windows, and so does
 `--no-web`. The command reaches the running service over its local channel,
 run as the service like `unlock` below; it asks for the copy's password
 without echo, and the service checks that the copy's key opens what is kept,
-puts it in place under the key handed over now and sets the old one aside. No
+puts it in place under the key handed over now and sets aside the one that would not open. No
 code is asked: the channel opens only to the service's account and root, who
 can read it. The audit log records it as done from a terminal on the local
 channel. The copy has to be readable by the service's account:

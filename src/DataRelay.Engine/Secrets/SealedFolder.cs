@@ -56,26 +56,33 @@ public sealed class SealedFolder(string folder, string kind, DataSeal seal)
     public bool OpensWith(byte[] key)
     {
         ArgumentNullException.ThrowIfNull(key);
-        foreach (string name in Names())
-        {
-            byte[] content;
-            try
-            {
-                content = File.ReadAllBytes(PathOf(name));
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                continue;
-            }
+        return Names().Any(name => Opens(name, key));
+    }
 
-            if (DataSeal.UnsealWith(key, content, PurposeOf(name)) is { } value)
-            {
-                CryptographicOperations.ZeroMemory(value);
-                return true;
-            }
+    // Every file here and whether the key opens it as one of this kind; one
+    // that cannot be read does not open.
+    internal IEnumerable<(string File, bool Opens)> TriedWith(byte[] key) =>
+        Names().Select(name => (PathOf(name), Opens(name, key)));
+
+    private bool Opens(string name, byte[] key)
+    {
+        byte[] content;
+        try
+        {
+            content = File.ReadAllBytes(PathOf(name));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return false;
         }
 
-        return false;
+        if (DataSeal.UnsealWith(key, content, PurposeOf(name)) is not { } value)
+        {
+            return false;
+        }
+
+        CryptographicOperations.ZeroMemory(value);
+        return true;
     }
 
     // What a file of this name here would hold, from bytes read elsewhere:

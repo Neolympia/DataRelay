@@ -5,9 +5,9 @@ import { quietSubheading } from "../StepRail";
 import { CopyRestoreForm } from "./CopyRestoreForm";
 import { maxFileBytes } from "./keyCopy";
 
-// Where the replaced key went, and why the audit log could not record it.
+// Where the replaced key went, null when it is not kept, and why the audit log could not record it.
 export interface KeyReplaced {
-  setAsideIn: string;
+  setAsideIn: string | null;
   notRecorded: string | null;
 }
 

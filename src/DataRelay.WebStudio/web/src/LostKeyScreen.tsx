@@ -26,7 +26,7 @@ export function LostKeyScreen({ lostKey, onDone }: { lostKey: LostKey; onDone: (
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<Refused | null>(null);
-  const [outcome, setOutcome] = useState<{ said: Key; folder: string; notRecorded: Key | null } | null>(null);
+  const [outcome, setOutcome] = useState<{ said: Key; folder: string | null; notRecorded: Key | null } | null>(null);
 
   useEffect(() => {
     const timer = setInterval(onDone, RetryMs);
@@ -63,8 +63,12 @@ export function LostKeyScreen({ lostKey, onDone }: { lostKey: LostKey; onDone: (
         <p className={stepText}>{t(!lostKey.lost ? "lostKey.restart" : lostKey.outOfReach ? "lostKey.outOfReach" : "lostKey.intro")}</p>
         {outcome && (
           <div className="space-y-2 text-small text-text-muted">
-            <p>{t(outcome.said)}</p>
-            <Path>{outcome.folder}</Path>
+            {outcome.folder !== null && (
+              <>
+                <p>{t(outcome.said)}</p>
+                <Path>{outcome.folder}</Path>
+              </>
+            )}
             {outcome.notRecorded && <Problem>{t(outcome.notRecorded)}</Problem>}
           </div>
         )}

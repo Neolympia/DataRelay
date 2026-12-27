@@ -256,8 +256,8 @@ same service, with the copy mounted read-only: the command reaches the
 running DataRelay over its local channel, whose socket is on the shared data
 volume, so nothing is copied into the running container. It asks for the
 copy's password without echo, and DataRelay checks that the copy's key opens
-what is kept, puts it in place under the key handed over now and sets the old
-one aside; the audit log records it as done from a terminal on the local
+what is kept, puts it in place under the key handed over now and sets aside
+the one that would not open; the audit log records it as done from a terminal on the local
 channel. Then restart DataRelay:
 
 ```bash

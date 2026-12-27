@@ -544,11 +544,17 @@ public sealed class DataSealTests : IDisposable
         Assert.Equal([1, 2, 3], seal.Unseal(sealedValue, "purpose"));
     }
 
-    // A key copy is put back over a locked key as over a lost one, with the
-    // locked file set aside: the way out for whoever forgot every password.
-    // Refused there, a forgotten password would leave only starting over.
-    [Fact]
-    public void ACopysKey_TakesThePlaceOfALockedOne_AndTheOldOneIsSetAside()
+    // A key copy is put back over a locked key as over a lost one: the way
+    // out for whoever forgot every password. When its key opens all that is
+    // kept, the locked file is written over and no copy of it is left; when
+    // something kept does not open with it, the locked file is set aside, since
+    // it may hold another key. Refused, a forgotten password would leave only
+    // starting over; set aside always, the passwords of then would open what is
+    // kept after they are changed; never, a second key would be lost for good.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACopysKey_TakesThePlaceOfALockedOne_KeptOnlyWhenItMayBeAnother(bool anotherKeysFile)
     {
         var keeper = new LockingKeyKeeper();
         string stations = Path.Combine(_root, "stations");
@@ -560,10 +566,19 @@ public sealed class DataSealTests : IDisposable
         byte[] old = File.ReadAllBytes(keyFile);
         keeper.Locked = true;
         string destination = Path.Combine(_root, "set-aside");
+        if (anotherKeysFile)
+        {
+            File.WriteAllBytes(StationFile.SealedIn(stations, seal).PathOf("line2"), [1, 2, 3]);
+        }
 
         Assert.True(seal.PutBack(key, destination, [StationFile.SealedIn(stations, seal)]));
 
-        Assert.Equal(old, File.ReadAllBytes(Path.Combine(destination, "data.key")));
+        Assert.Equal(anotherKeysFile, Directory.Exists(destination));
+        if (anotherKeysFile)
+        {
+            Assert.Equal(old, File.ReadAllBytes(Path.Combine(destination, "data.key")));
+        }
+
         var reopened = new DataSeal(Secrets, new PlainKeyKeeper(), stations);
         Assert.Equal(SealedState.Sealed, StationFile.SealedIn(stations, reopened).Open("line1").State);
     }

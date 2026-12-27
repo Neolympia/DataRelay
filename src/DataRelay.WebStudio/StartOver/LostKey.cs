@@ -51,10 +51,10 @@ public sealed class LostKey(
         }
     }
 
-    // The key of a key copy in place of the one that will not open, or is
-    // locked, which goes into a set-aside folder of its own, from the page
-    // or from DataRelay key-copy restore. Returns that folder, or
-    // null with nothing changed when the key opens nothing kept here. Throws
+    // The key of a key copy in place of the one that will not open, which
+    // goes into a set-aside folder of its own, or is locked, which is kept
+    // there only when it may be another key (DataKey.PutBack), from the page or from DataRelay key-copy restore.
+    // Null, with nothing changed, when the key opens nothing kept here. Throws
     // InvalidOperationException when the key opens again meanwhile, and
     // IOException or UnauthorizedAccessException when it cannot be put in
     // place.
@@ -64,11 +64,13 @@ public sealed class LostKey(
         ArgumentNullException.ThrowIfNull(audit);
         ArgumentNullException.ThrowIfNull(actor);
 
-        string place = new SetAsideFolder(dataDirectory, clock).NewPlace();
-        if (!seal.PutBack(key, place, kept))
+        string aside = new SetAsideFolder(dataDirectory, clock).NewPlace();
+        if (!seal.PutBack(key, aside, kept))
         {
             return null;
         }
+
+        string? place = Directory.Exists(aside) ? aside : null;
 
         Code.RemoveIfItCan();
 
@@ -81,7 +83,7 @@ public sealed class LostKey(
         // send whoever put it back to do it again over a key that opens.
         try
         {
-            await audit.RecordAsync(new AuditRecord(AuditAction.DataKeyRestored, actor, Detail: $"{place}; {DataSeal.IdOf(key)}"), CancellationToken.None);
+            await audit.RecordAsync(new AuditRecord(AuditAction.DataKeyRestored, actor, Detail: place is null ? DataSeal.IdOf(key) : $"{place}; {DataSeal.IdOf(key)}"), CancellationToken.None);
             return new KeyReplaced(place, null);
         }
         catch (AuditUnavailableException e)

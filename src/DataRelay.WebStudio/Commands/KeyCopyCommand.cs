@@ -73,7 +73,7 @@ public static class KeyCopyCommand
             byte[] copy = await InputFile.ReadAsync(parsed.GetValue(file)!.FullName, "The key copy", LargestFile, cancel);
             Secret password = kit.Terminal.AskPassword("The key copy's password: ");
             var body = new LostKeyEndpoints.RestoreRequest { File = Convert.ToBase64String(copy), Password = password.Reveal() };
-            await kit.KeyReplacedAsync(parsed, await client.PostAsync(path, body, cancel), folder => $"The key is back; the one it replaced is in {folder}. {next}");
+            await kit.KeyReplacedAsync(parsed, await client.PostAsync(path, body, cancel), folder => (folder is null ? "The key is back" : $"The key is back; the one it replaced is in {folder}") + $". {next}");
         });
         return command;
     }

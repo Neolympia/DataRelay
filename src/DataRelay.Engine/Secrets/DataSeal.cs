@@ -97,18 +97,27 @@ public sealed class DataSeal
         Key.SetAside(Path.Combine(destination, PlaceOf(0)), MovingKept(destination, first));
     }
 
-    // The key of a key copy in place of one that will not open, or is locked,
-    // which is moved into destination; the keeper protects it as it protects
-    // a key it makes. False when it opens no file in any of kept. Throws
-    // InvalidOperationException when the key opens again, or the keeper is
-    // out of reach.
+    // The key of a key copy in place of one that will not open, which is moved
+    // into destination, or is locked, which is written over when the copy's
+    // key opens every file in kept, moved otherwise; the keeper protects it as
+    // it protects a key it makes. False when it opens no file in any of kept.
+    // Throws InvalidOperationException when the key opens again, or the keeper
+    // is out of reach.
     public bool PutBack(byte[] key, string destination, IEnumerable<SealedFolder> kept)
     {
         ArgumentNullException.ThrowIfNull(key);
         ArgumentException.ThrowIfNullOrWhiteSpace(destination);
         ArgumentNullException.ThrowIfNull(kept);
-        return Key.PutBack(key, destination, candidate => kept.Any(folder => folder.OpensWith(candidate)));
+        SealedFolder[] folders = [.. kept];
+        return Key.PutBack(key, destination, () => folders.Any(folder => folder.OpensWith(key)), () => OpensAll(folders, key));
     }
+
+    // Kinds of files may share one folder, each opening only its own: a file
+    // is left out only when the key opens it as none of them.
+    private static bool OpensAll(IEnumerable<SealedFolder> folders, byte[] key) =>
+        folders.SelectMany(folder => folder.TriedWith(key))
+            .GroupBy(tried => tried.File, tried => tried.Opens)
+            .All(file => file.Any(opens => opens));
 
     // The key of a key copy in place of the one in use, for an installation
     // that is to become the copy's: what is kept under the key in use, and

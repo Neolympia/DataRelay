@@ -274,13 +274,13 @@ public sealed class CommandKit(ChannelAddress address, Terminal terminal)
     public static bool KeyIsLost(JsonElement access) =>
         access.TryGetProperty("lostKey", out JsonElement lost) && lost.ValueKind == JsonValueKind.Object;
 
-    // A key replaced, by a copy's or by starting over: where the old one went
-    // and, on the error stream, that the audit log could not say so, which
+    // A key replaced, by a copy's or by starting over: where the old one went,
+    // null when it is not kept, and, on the error stream, that the audit log could not say so, which
     // is no reason to do it again.
-    public async Task KeyReplacedAsync(ParseResult parsed, string answer, Func<string, string> text)
+    public async Task KeyReplacedAsync(ParseResult parsed, string answer, Func<string?, string> text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        await WriteAsync(parsed, answer, replaced => text(TextOf(replaced, "setAsideIn")) + Environment.NewLine);
+        await WriteAsync(parsed, answer, replaced => text(replaced.GetProperty("setAsideIn").GetString()) + Environment.NewLine);
         using JsonDocument json = JsonDocument.Parse(answer);
         if (json.RootElement.TryGetProperty("notRecorded", out JsonElement why) && why.ValueKind == JsonValueKind.String)
         {

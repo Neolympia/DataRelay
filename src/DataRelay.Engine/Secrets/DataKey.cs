@@ -132,11 +132,14 @@ internal sealed class DataKey(string file, IDataKeyKeeper keeper, Func<bool> som
 
     // A key from a key copy takes the place of one that will not open, or
     // that is locked under passwords nobody remembers, which goes into
-    // destination rather than being overwritten. False, with nothing changed,
+    // destination rather than being overwritten. A locked one is written over
+    // when the copy's key opens all that is kept: it is the same key then, and
+    // left aside under the passwords of today it would still open what is kept
+    // after they are changed or their accounts removed. False, with nothing changed,
     // when it opens nothing kept: a copy of another key, put in place, would
     // lose for good everything kept under this one. Checked under the lock,
     // so nothing is sealed meanwhile under another key.
-    public bool PutBack(byte[] key, string destination, Func<byte[], bool> opensWhatIsKept)
+    public bool PutBack(byte[] key, string destination, Func<bool> opensSomethingKept, Func<bool> opensAllThatIsKept)
     {
         lock (_changing)
         {
@@ -146,12 +149,20 @@ internal sealed class DataKey(string file, IDataKeyKeeper keeper, Func<bool> som
                 throw new InvalidOperationException("Only a data key that will not open or is locked, with its keeper within reach, can be put back.");
             }
 
-            if (key.Length != SizeInBytes || !opensWhatIsKept(key))
+            if (key.Length != SizeInBytes || !opensSomethingKept())
             {
                 return false;
             }
 
-            TakePlace(key, destination, moveWhatIsKept: null);
+            if (state == DataKeyState.Locked && opensAllThatIsKept())
+            {
+                ReplacedFile.Write(file, keeper.Protect(key));
+            }
+            else
+            {
+                TakePlace(key, destination, moveWhatIsKept: null);
+            }
+
             return true;
         }
     }
@@ -211,7 +222,7 @@ internal sealed class DataKey(string file, IDataKeyKeeper keeper, Func<bool> som
         if (File.Exists(file))
         {
             Directory.CreateDirectory(destination);
-            File.Move(file, Path.Combine(destination, Path.GetFileName(file)));
+            ReplacedFile.Move(file, Path.Combine(destination, Path.GetFileName(file)), overwrite: false);
         }
     }
 

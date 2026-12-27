@@ -164,6 +164,10 @@ not read; each such change is listed under **Changed** with what to do.
 - A command that makes a file and has to take it away again, or imports stations
   and deletes their files, never deletes through a link put in the folder's
   place meanwhile.
+- A key copy put back over a key locked under forgotten passwords leaves no
+  copy of the key under those passwords in `set-aside/`: it would have opened
+  what is kept even after every password was changed. Delete the one an earlier
+  restore left there.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

@@ -468,14 +468,16 @@ read it reach the channel.
 
 ### A forgotten password
 
-If no administrator remembers their password, the same page takes a
-[key copy](#the-key-copy) and its password instead, with the code DataRelay
-writes to `start-over-code.txt` in its data folder. The key copy's key goes
-back under Windows' protection: DataRelay starts by itself again, and an
-administrator can turn the passwords back on. The key copy does not change the
-accounts' passwords: if no owner remembers theirs, set it once DataRelay has
-started, with `DataRelay accounts recover`
-([a forgotten password](access-and-audit.md#a-forgotten-password)).
+If no administrator remembers their password, the same page takes a [key
+copy](#the-key-copy) and its password instead, with the code DataRelay writes
+to `start-over-code.txt` in its data folder. The key copy's key goes back
+under Windows' protection: DataRelay starts by itself again, and an
+administrator can turn the passwords back on. No copy of the key under the
+forgotten passwords is left, unless something in the data folder does not open
+with the key copy's key: the old file then goes to `set-aside`. The key copy
+does not change the accounts' passwords: if no owner remembers theirs, set it
+once DataRelay has started, with `DataRelay accounts recover` ([a forgotten
+password](access-and-audit.md#a-forgotten-password)).
 
 ## Moving to a new computer
 

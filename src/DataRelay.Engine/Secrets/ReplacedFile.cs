@@ -20,31 +20,37 @@ public static class ReplacedFile
     public static void Write(string file, byte[] content)
     {
         string pending = Pending(file, content);
-        long started = Stopwatch.GetTimestamp();
         try
         {
-            while (true)
-            {
-                try
-                {
-                    File.Move(pending, file, overwrite: true);
-                    return;
-                }
-                catch (Exception e) when (MayBeBusy(e) && OperatingSystem.IsWindows() && Stopwatch.GetElapsedTime(started) < BusyFor)
-                {
-                    // Callers save from synchronous code, some inside a lock,
-                    // so there is no await to yield to.
-#pragma warning disable RS0030 // See the comment above
-                    Thread.Sleep(BusyStep);
-#pragma warning restore RS0030
-                }
-            }
+            Move(pending, file, overwrite: true);
         }
         catch
         {
             // A save that failed leaves nothing beside the file it meant to replace.
             File.Delete(pending);
             throw;
+        }
+    }
+
+    // A file moved, waiting for whoever has it open for a moment.
+    internal static void Move(string from, string to, bool overwrite)
+    {
+        long started = Stopwatch.GetTimestamp();
+        while (true)
+        {
+            try
+            {
+                File.Move(from, to, overwrite);
+                return;
+            }
+            catch (Exception e) when (MayBeBusy(e) && OperatingSystem.IsWindows() && Stopwatch.GetElapsedTime(started) < BusyFor)
+            {
+                // Callers save from synchronous code, some inside a lock,
+                // so there is no await to yield to.
+#pragma warning disable RS0030 // See the comment above
+                Thread.Sleep(BusyStep);
+#pragma warning restore RS0030
+            }
         }
     }
 

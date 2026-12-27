@@ -209,6 +209,7 @@ public sealed class UnlockApiTest : IAsyncDisposable
         DataSeal reopened = _folder.Seal();
         Assert.Equal(SealedState.Sealed, StationFile.SealedIn(_folder.Stations, reopened).Open("line1").State);
         Assert.Equal(AuditAction.DataKeyRestored, Assert.Single(await _audit!.FindAsync(new AuditQuery(), Ct)).Action);
+        Assert.False(Directory.Exists(_folder.SetAside));
     }
 
     // From a terminal, DataRelay key-copy restore puts the key back on a
