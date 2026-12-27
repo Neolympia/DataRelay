@@ -325,7 +325,7 @@ public static class StationsCommand
     private static RouteCommand Approve(CommandKit kit)
     {
         var id = IdArgument();
-        var stamp = new Option<string>("--stamp") { Description = "The stamp of the saved file you looked at, as DataRelay stations compare shows it." };
+        Option<string> stamp = StampOption();
         RouteCommand command = kit.Answers(kit.SignsIn(new RouteCommand("approve", "Approve a saved file somebody else saved, so it can be applied while four eyes are on.", $"POST {ApproveRoute}") { id, stamp }));
         kit.Runs(command, async (parsed, cancel) =>
         {
@@ -337,8 +337,11 @@ public static class StationsCommand
         return command;
     }
 
+    private static Option<string> StampOption() =>
+        new("--stamp") { Description = "The stamp of the saved file you looked at, as DataRelay stations compare shows it." };
+
     private static RouteCommand Apply(CommandKit kit) =>
-        Change(kit, "apply", "Apply a station's saved file: the station runs from it, in place of what ran.", ApplyRoute, IdArgument(), "is applied");
+        Change(kit, "apply", "Apply a station's saved file: the station runs from it, in place of what ran.", ApplyRoute, IdArgument(), "is applied", stamp: StampOption());
 
     private static RouteCommand Delete(CommandKit kit) =>
         Change(kit, "delete", "Delete a station's saved file; what runs from it keeps running until it is taken offline.", DeleteRoute, IdArgument(), "has its file deleted");
@@ -363,14 +366,20 @@ public static class StationsCommand
 
     // A change to what runs, or the end of a file, carries the reason the
     // audit log keeps; whether one is needed is the route's to say. version is
-    // for a route that takes one after the station.
-    internal static RouteCommand Change(CommandKit kit, string name, string description, string route, Argument<string> station, string outcome, Argument<int>? version = null)
+    // for a route that takes one after the station, stamp for one that acts on
+    // the saved file somebody looked at.
+    internal static RouteCommand Change(CommandKit kit, string name, string description, string route, Argument<string> station, string outcome, Argument<int>? version = null, Option<string>? stamp = null)
     {
         var reason = new Option<string>("--reason") { Description = "Why, for the audit log." };
         RouteCommand command = kit.Answers(kit.SignsIn(new RouteCommand(name, description, $"POST {route}") { station, reason }));
         if (version is not null)
         {
             command.Arguments.Add(version);
+        }
+
+        if (stamp is not null)
+        {
+            command.Options.Add(stamp);
         }
 
         kit.Runs(command, async (parsed, cancel) =>
@@ -380,7 +389,9 @@ public static class StationsCommand
             string path = version is null
                 ? StudioClient.PathOf(route, named)
                 : StudioClient.PathOf(route, named, parsed.GetValue(version).ToString(CultureInfo.InvariantCulture));
-            string answer = await client.PostAsync(path, new ChangeReason(parsed.GetValue(reason)), cancel);
+            string? why = parsed.GetValue(reason);
+            object body = stamp is null ? new ChangeReason(why) : new StationEndpoints.ApplyRequest(why, parsed.GetValue(stamp));
+            string answer = await client.PostAsync(path, body, cancel);
             await kit.WriteAsync(parsed, answer, done => $"{named} {outcome}{AsVersion(done)}.{Environment.NewLine}{Problems(done)}");
         });
         return command;

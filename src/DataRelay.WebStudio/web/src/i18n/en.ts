@@ -823,8 +823,8 @@ const en = {
   "config.edit.noVersion": "Station '{id}' has no version {number}.",
   "config.edit.notApproved":
     "Four eyes are on: the saved file can be applied once somebody who did not save it has approved it. Going back to a version needs no approval.",
-  "config.edit.stampRequired": "Say which saved file you approve: compare it with what runs, and give the stamp the comparison answers.",
-  "config.edit.comparedMeanwhile": "The station has been saved again since you compared it: compare it again before approving it.",
+  "config.edit.stampRequired": "Say which saved file you mean: compare it with what runs, and give the stamp the comparison answers.",
+  "config.edit.comparedMeanwhile": "The station has been saved again since you compared it: compare it again before going on.",
   "config.edit.approvedByAPerson": "Only a person signed in with their own account can approve a station, never a key.",
   "config.edit.nothingToApprove": "There is nothing to approve: the saved file is approved already, or it is what was last applied.",
   "config.edit.savedByUnknown": "Who saved this file is not known, so nobody can approve it: save the station again, then somebody else can.",

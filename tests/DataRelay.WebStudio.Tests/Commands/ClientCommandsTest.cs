@@ -113,7 +113,7 @@ public sealed class ClientCommandsTest
         HttpClient admin = await host.AdminAsync();
         host.SealStation("line1", DataRelay.Testing.TestStation.Json());
         await RunAsync(host, ["credentials", "set", "plant", "--account", StudioHost.AdminName], StudioHost.AdminPassword, "sql01;Plant;dr;secret");
-        Run applied = await RunAsync(host, ["stations", "apply", "line1", "--reason", "commissioning", "--account", StudioHost.AdminName], StudioHost.AdminPassword);
+        Run applied = await RunAsync(host, ["stations", "apply", "line1", "--stamp", await host.StampOfAsync("line1"), "--reason", "commissioning", "--account", StudioHost.AdminName], StudioHost.AdminPassword);
         string keyFile = Path.Combine(host.Data, "reader.key");
         await File.WriteAllTextAsync(keyFile, (await StudioHost.NewServiceKeyAsync(admin, "Reader")).GetProperty("key").GetString(), Ct);
         if (!OperatingSystem.IsWindows())

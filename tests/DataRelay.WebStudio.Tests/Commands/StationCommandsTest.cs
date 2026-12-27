@@ -229,7 +229,7 @@ public sealed class StationCommandsTest : IDisposable
         await using StudioHost host = await IntegratorAsync();
         Run applied = await ImportAndApplyAsync(host);
         host.SealStation("line1", StationFile.Json("Line1 renamed"));
-        await RunAsync(host, ["stations", "apply", "line1", "--reason", "new name", "--account", Integrator], Password);
+        await RunAsync(host, ["stations", "apply", "line1", "--stamp", await host.StampOfAsync("line1"), "--reason", "new name", "--account", Integrator], Password);
         Run compared = await RunAsync(host, ["stations", "versions", "compare", "line1", "1", "--account", Integrator], Password);
         Run shown = await RunAsync(host, ["stations", "versions", "show", "line1", "1", "--account", Integrator], Password);
         Run back = await RunAsync(host, ["stations", "versions", "apply", "line1", "1", "--reason", "scrap", "--account", Integrator], Password);
@@ -265,7 +265,7 @@ public sealed class StationCommandsTest : IDisposable
         await File.WriteAllTextAsync(file, StationFile.Json("Line1 renamed"), Ct);
         await RunAsync(host, ["stations", "import", file, "--account", Integrator], Password);
 
-        Run alone = await RunAsync(host, ["stations", "apply", "line1", "--reason", "new name", "--account", Integrator], Password);
+        Run alone = await RunAsync(host, ["stations", "apply", "line1", "--stamp", await host.StampOfAsync("line1"), "--reason", "new name", "--account", Integrator], Password);
         Run waiting = await RunAsync(host, ["stations", "list", "--account", Integrator], Password);
         Run compared = await RunAsync(host, ["stations", "compare", "line1", "--account", "Olga"], Password);
         string stamp = compared.Out.Split("stamp: ")[1].Trim();
@@ -273,7 +273,7 @@ public sealed class StationCommandsTest : IDisposable
         Run own = await RunAsync(host, ["stations", "approve", "line1", "--stamp", stamp, "--account", Integrator], Password);
         Run approved = await RunAsync(host, ["stations", "approve", "line1", "--stamp", stamp, "--account", "Olga"], Password);
         Run listed = await RunAsync(host, ["stations", "list", "--account", Integrator], Password);
-        await RunAsync(host, ["stations", "apply", "line1", "--reason", "new name", "--account", Integrator], Password);
+        await RunAsync(host, ["stations", "apply", "line1", "--stamp", await host.StampOfAsync("line1"), "--reason", "new name", "--account", Integrator], Password);
         Run versions = await RunAsync(host, ["stations", "versions", "list", "line1", "--account", Integrator], Password);
         Run off = await RunAsync(host, ["four-eyes", "off", "--account", "Olga"], Password);
         Run shown = await RunAsync(host, ["four-eyes", "show", "--account", Integrator], Password);
@@ -349,10 +349,30 @@ public sealed class StationCommandsTest : IDisposable
         await using StudioHost host = await IntegratorAsync();
         host.SealStation("line1", StationFile.Json(credential: "Nowhere"));
 
-        Run applied = await RunAsync(host, ["stations", "apply", "line1", "--reason", "commissioning", "--account", Integrator], Password);
+        Run applied = await RunAsync(host, ["stations", "apply", "line1", "--stamp", await host.StampOfAsync("line1"), "--reason", "commissioning", "--account", Integrator], Password);
 
         Assert.Equal(ExitCode.Declined, applied.Exit);
         Assert.Contains("DataRelay credentials set Nowhere", applied.Error, StringComparison.Ordinal);
+    }
+
+    // The terminal applies the text whose stamp it is given, and asks for the
+    // stamp rather than reading it itself, since that would be the stamp of a
+    // file nobody looked at. Risk: a script or a hurried hand that puts online
+    // what somebody else has just saved.
+    [Fact]
+    public async Task ApplyingWithoutTheStampOfWhatWasSeen_IsRefused()
+    {
+        await using StudioHost host = await IntegratorAsync();
+        await ImportAndApplyAsync(host);
+        string seen = await host.StampOfAsync("line1");
+        host.SealStation("line1", StationFile.Json("Line1 renamed"));
+
+        Run without = await RunAsync(host, ["stations", "apply", "line1", "--reason", "new name", "--account", Integrator], Password);
+        Run stale = await RunAsync(host, ["stations", "apply", "line1", "--stamp", seen, "--reason", "new name", "--account", Integrator], Password);
+
+        Assert.Equal((ExitCode.Declined, ExitCode.Declined), (without.Exit, stale.Exit));
+        Assert.Contains("Say which saved file you mean", without.Error, StringComparison.Ordinal);
+        Assert.Contains("has been saved again since you compared it", stale.Error, StringComparison.Ordinal);
     }
 
     // A new station is saved as a draft under a file name made from its name,
@@ -421,7 +441,7 @@ public sealed class StationCommandsTest : IDisposable
         await File.WriteAllTextAsync(Path.Combine(_incoming, "line1.json"), StationFile.Json(), Ct);
         await RunAsync(host, ["stations", "import", _incoming, "--account", Integrator], Password);
         await RunAsync(host, ["credentials", "set", "plant", "--account", Integrator], Password, Connection);
-        return await RunAsync(host, ["stations", "apply", "line1", "--reason", "commissioning", "--account", Integrator], Password);
+        return await RunAsync(host, ["stations", "apply", "line1", "--stamp", await host.StampOfAsync("line1"), "--reason", "commissioning", "--account", Integrator], Password);
     }
 
     private static async Task<StudioHost> IntegratorAsync()

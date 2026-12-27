@@ -147,7 +147,7 @@ public sealed class StudioAppTest : IAsyncLifetime
 
         // The credential the station names is not set in this process, so
         // the file is kept but cannot go online.
-        HttpResponseMessage applied = await StudioHost.PostAsync(Client, "/api/stations/line1/apply", new { reason = "First start" });
+        HttpResponseMessage applied = await StudioHost.PostAsync(Client, "/api/stations/line1/apply", new { reason = "First start", stamp = await _host!.StampOfAsync("line1") });
         JsonElement errors = (await applied.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("errors");
 
         Assert.Equal(HttpStatusCode.OK, saved.StatusCode);

@@ -1,4 +1,6 @@
+using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Secrets;
+using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.Stations;
 
 namespace DataRelay.WebStudio.Tests.Stations;
@@ -25,6 +27,15 @@ internal static class TestStationFolder
     // Who saved and approved the stations of that folder, beside what runs.
     public static DraftApprovals ApprovalsIn(string directory, OnlineStations online) =>
         new(FourEyesIn(directory), new DraftFolder(directory, SealOf(directory)), VersionsIn(directory), online);
+
+    // Applies the saved file as it is now, whatever was looked at before; one
+    // that is not there, or will not open, has no stamp to give.
+    public static async Task<EditOutcome> ApplySavedAsync(this StationEditor editor, string directory, string id, AuditActor by, string? reason, CancellationToken ct)
+    {
+        var online = new OnlineStations(new Dictionary<string, StationSource>());
+        var overview = new StationOverview(In(directory), online, ApprovalsIn(directory, online), TestCatalog.Instance);
+        return await editor.ApplyAsync(id, (await overview.CompareAsync(id, ct))?.Stamp ?? "of no file", by, reason, ct);
+    }
 
     public static DataSeal SealOf(string directory) => new(Path.Combine(directory, "secrets"), new PlainKeyKeeper(), directory);
 }

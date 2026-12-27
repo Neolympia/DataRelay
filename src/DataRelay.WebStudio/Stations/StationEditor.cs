@@ -261,7 +261,7 @@ public sealed class StationEditor(
     // have changed then.
     public async Task<EditOutcome> ApproveAsync(string id, string? stamp, AuditActor by, CancellationToken ct)
     {
-        if ((EditRefusals.ForId(id) ?? (string.IsNullOrWhiteSpace(stamp) ? EditRefusals.StampRequired : null)) is { } refused)
+        if ((EditRefusals.ForId(id) ?? EditRefusals.Unstamped(stamp)) is { } refused)
         {
             return refused;
         }
@@ -320,29 +320,29 @@ public sealed class StationEditor(
         },
         ct);
 
-    public Task<EditOutcome> ApplyAsync(string id, AuditActor by, string? reason, CancellationToken ct) =>
-        PutOnlineAsync(id, null, by, reason, ct);
+    // The stamp says which text was looked at, as for an approval: a file
+    // saved again since would go online under the name of somebody who never
+    // saw it.
+    public async Task<EditOutcome> ApplyAsync(string id, string? stamp, AuditActor by, string? reason, CancellationToken ct) =>
+        Unfounded(id, reason) ?? EditRefusals.Unstamped(stamp)
+        ?? await PutOnlineAsync(id, null, () => CheckSavedAsync(id, stamp, ct), by, reason, ct);
 
     // Going back to a version is applying it, with the checks of any other
     // text, and makes a new version. The saved file is left as it is: it may
     // hold somebody's work half done. It takes one person even with four eyes
     // on: the text ran before, and a line that stands still at night must not
     // wait for a second one.
-    public Task<EditOutcome> ApplyVersionAsync(string id, int number, AuditActor by, string? reason, CancellationToken ct) =>
-        PutOnlineAsync(id, number, by, reason, ct);
+    public async Task<EditOutcome> ApplyVersionAsync(string id, int number, AuditActor by, string? reason, CancellationToken ct) =>
+        Unfounded(id, reason)
+        ?? await PutOnlineAsync(id, number, () => CheckVersionAsync(id, number, ct), by, reason, ct);
 
-    // from is the version to go back to, null for the saved file.
-    private async Task<EditOutcome> PutOnlineAsync(string id, int? from, AuditActor by, string? reason, CancellationToken ct)
-    {
-        if (Unfounded(id, reason) is { } refused)
-        {
-            return refused;
-        }
-
-        return await OneAtATimeAsync(
+    // from is the version to go back to, null for the saved file. The check is
+    // made with the changes held, so nothing moves between it and the change.
+    private Task<EditOutcome> PutOnlineAsync(string id, int? from, Func<Task<ApplyCheck>> checking, AuditActor by, string? reason, CancellationToken ct) =>
+        OneAtATimeAsync(
             async () =>
             {
-                ApplyCheck check = await CheckApplyAsync(id, from, ct);
+                ApplyCheck check = await checking();
                 if (check is not ApplyCheck.Ready ready)
                 {
                     return ((ApplyCheck.Refused)check).Outcome;
@@ -396,7 +396,6 @@ public sealed class StationEditor(
                 return EditOutcome.Done() with { Warnings = ready.Warnings, Version = number };
             },
             ct);
-    }
 
     public async Task<EditOutcome> TakeOfflineAsync(string name, AuditActor by, string? reason, CancellationToken ct)
     {
@@ -443,19 +442,24 @@ public sealed class StationEditor(
 
     private EditOutcome NotReadable(string id) => folder.Holds(id) ? EditRefusals.Unreadable(id) : EditRefusals.NoFile(id);
 
-    // Whether the saved file, or the version named, can go online now. Called
-    // with the changes held, so nothing moves between the check and the change.
-    private async Task<ApplyCheck> CheckApplyAsync(string id, int? from, CancellationToken ct)
+    // Whether the version named can go online now.
+    private async Task<ApplyCheck> CheckVersionAsync(string id, int number, CancellationToken ct)
     {
-        if (from is { } number)
-        {
-            (SealedState state, StationVersion? version) = versions.Open(id, number);
-            return version is null ? new ApplyCheck.Refused(EditRefusals.ForVersion(id, number, state)) : await CheckTextAsync(id, version.Text, ct);
-        }
+        (SealedState state, StationVersion? version) = versions.Open(id, number);
+        return version is null ? new ApplyCheck.Refused(EditRefusals.ForVersion(id, number, state)) : await CheckTextAsync(id, version.Text, ct);
+    }
 
+    // Whether the saved file can go online now, being the one with this stamp.
+    private async Task<ApplyCheck> CheckSavedAsync(string id, string? stamp, CancellationToken ct)
+    {
         if (await folder.ReadAsync(id, ct) is not { } text)
         {
             return new ApplyCheck.Refused(NotReadable(id));
+        }
+
+        if (StationStamp.Of(text) != stamp)
+        {
+            return new ApplyCheck.Refused(EditRefusals.ComparedMeanwhile);
         }
 
         // The text's own problems come first: mending one makes another text,

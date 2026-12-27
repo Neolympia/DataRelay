@@ -201,9 +201,9 @@ export const stations = {
   signature: (id: string, procedure: string) => send<Signature>(`${stationPath(id)}/signature?procedure=${encodeURIComponent(procedure)}`, undefined, "GET"),
   // Only the file: what runs from it keeps running until taken offline.
   remove: (id: string, reason: string) => send<Changed>(`${stationPath(id)}/delete`, { reason }),
-  apply: (id: string, reason: string) => send<Changed>(`${stationPath(id)}/apply`, { reason }),
-  // Stamp is the one the comparison came with, so the approval is for the file
-  // that was looked at and no other.
+  // Here and in an approval, stamp is the one the comparison came with, so
+  // what goes on is the file that was looked at and no other.
+  apply: (id: string, stamp: string, reason: string) => send<Changed>(`${stationPath(id)}/apply`, { reason, stamp }),
   approve: (id: string, stamp: string) => send(`${stationPath(id)}/approve`, { stamp }),
   // By the name it runs under: what runs may have no file any more.
   takeOffline: (name: string, reason: string) => send<Changed>(`/api/online/${encodeURIComponent(name)}/take-offline`, { reason }),

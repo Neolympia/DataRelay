@@ -92,8 +92,8 @@ public static class StationEndpoints
 
         // The body is optional so that a request without one reaches the
         // editor and is told a reason is missing, rather than failing to bind.
-        app.MapPost("/api/stations/{id}/apply", async (string id, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
-            StationAnswers.Edit(await editor.ApplyAsync(id, AuditActor.Of(context), body?.Reason, ct)).ToResult()).TakesASmallBody().Requires(Capability.ApplyConfiguration);
+        app.MapPost("/api/stations/{id}/apply", async (string id, ApplyRequest? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
+            StationAnswers.Edit(await editor.ApplyAsync(id, body?.Stamp, AuditActor.Of(context), body?.Reason, ct)).ToResult()).TakesASmallBody().Requires(Capability.ApplyConfiguration);
 
         app.MapPost("/api/stations/{id}/approve", async (string id, ApproveRequest? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
             StationAnswers.Edit(await editor.ApproveAsync(id, body?.Stamp, AuditActor.Of(context), ct)).ToResult()).TakesASmallBody().Requires(Capability.ApproveStations);
@@ -126,6 +126,8 @@ public static class StationEndpoints
 
     // Stamp is the saved file's that was looked at, as the comparison gives it.
     public sealed record ApproveRequest(string? Stamp);
+
+    public sealed record ApplyRequest(string? Reason, string? Stamp);
 
     public sealed record LengthRequest(string? Address);
 }

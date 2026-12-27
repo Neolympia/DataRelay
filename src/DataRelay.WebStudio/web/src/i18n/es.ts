@@ -834,8 +834,8 @@ const es: Messages = {
   "config.edit.noVersion": "La estación '{id}' no tiene la versión {number}.",
   "config.edit.notApproved":
     "Los cuatro ojos están activados: el archivo guardado puede aplicarse cuando lo haya aprobado alguien que no lo guardó. Volver a una versión no necesita aprobación.",
-  "config.edit.stampRequired": "Indique qué archivo guardado aprueba: compárelo con lo que está en ejecución y dé el sello que muestra la comparación.",
-  "config.edit.comparedMeanwhile": "La estación se ha vuelto a guardar desde que la comparó: compárela de nuevo antes de aprobarla.",
+  "config.edit.stampRequired": "Indique a qué archivo guardado se refiere: compárelo con lo que está en ejecución y dé el sello que muestra la comparación.",
+  "config.edit.comparedMeanwhile": "La estación se ha vuelto a guardar desde que la comparó: compárela de nuevo antes de continuar.",
   "config.edit.approvedByAPerson": "Solo una persona que ha iniciado sesión con su propia cuenta puede aprobar una estación, nunca una clave.",
   "config.edit.nothingToApprove": "No hay nada que aprobar: el archivo guardado ya está aprobado, o es lo último que se aplicó.",
   "config.edit.savedByUnknown":

@@ -78,6 +78,10 @@ needs more is divided in two or reads arrays. A larger file from an earlier
 version still runs, and has to be made smaller to be saved again. A station with
 many problems lists the first 100.
 
+What is applied is the file that was looked at: if somebody has saved it again
+since the page read it, applying is refused and the page shows the file as it is
+now, so nobody puts online a change they have not seen.
+
 Each time a station is applied, the exact text applied is kept as a
 **version**, numbered from 1, with who applied it, when and why. Going back to
 a version applies its text again, with a reason and the checks of any other
@@ -148,7 +152,7 @@ is lost. The station API:
 | `PUT /api/stations/{id}` | saves offline; a draft with errors is kept, and the errors come back with the file's new stamp. With `?stamp=…`, the stamp of the file the change was made from, a file somebody has changed or deleted since is left as it is and the save refused (409, `config.edit.changedMeanwhile`); without it, whatever is there is replaced |
 | `POST /api/stations/{id}/delete` | deletes the file; the station running from it stays online; body `{"reason": "…"}` required |
 | `POST /api/stations/{id}/approve` | approves the saved file for four eyes; body `{"stamp": "…"}`, the one the comparison gave: a file saved again since is refused (409, `config.edit.comparedMeanwhile`), and so are a key and whoever saved it |
-| `POST /api/stations/{id}/apply` | applies: only a file without errors, with its credential present and, with four eyes on, approved (409, `config.edit.notApproved`); body `{"reason": "…"}` required; the answer gives the number of the `version` it made |
+| `POST /api/stations/{id}/apply` | applies: only a file without errors, with its credential present and, with four eyes on, approved (409, `config.edit.notApproved`); body `{"reason": "…", "stamp": "…"}`, both required: the stamp is the one the comparison gave, and a file saved again since is refused (409, `config.edit.comparedMeanwhile`); the answer gives the number of the `version` it made |
 | `GET /api/stations/{id}/versions` | the versions, the newest first: number, who, when, why, the version it came from, who approved it (`origin`, null when the file will not open) and whether it is the one that runs |
 | `GET /api/stations/{id}/versions/{number}` | one version, with its text |
 | `GET /api/stations/{id}/versions/{number}/compare` | where it differs from what runs (`online`) and from the saved file (`offline`), field by field; null for a side there is not |

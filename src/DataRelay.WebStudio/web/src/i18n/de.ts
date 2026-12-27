@@ -853,8 +853,8 @@ const de: Messages = {
   "config.edit.notApproved":
     "Das Vier-Augen-Prinzip ist aktiviert: Die gespeicherte Datei kann erst übernommen werden, wenn jemand sie freigegeben hat, der sie nicht gespeichert hat. Die Rückkehr zu einer Version braucht keine Freigabe.",
   "config.edit.stampRequired":
-    "Geben Sie an, welche gespeicherte Datei Sie freigeben: Vergleichen Sie sie mit der aktiven Konfiguration und nennen Sie den Stempel aus dem Vergleich.",
-  "config.edit.comparedMeanwhile": "Die Station wurde seit Ihrem Vergleich erneut gespeichert: Vergleichen Sie sie noch einmal, bevor Sie sie freigeben.",
+    "Geben Sie an, welche gespeicherte Datei Sie meinen: Vergleichen Sie sie mit der aktiven Konfiguration und nennen Sie den Stempel aus dem Vergleich.",
+  "config.edit.comparedMeanwhile": "Die Station wurde seit Ihrem Vergleich erneut gespeichert: Vergleichen Sie sie noch einmal, bevor Sie fortfahren.",
   "config.edit.approvedByAPerson": "Nur eine Person, die mit ihrem eigenen Konto angemeldet ist, kann eine Station freigeben, niemals ein Schlüssel.",
   "config.edit.nothingToApprove": "Es gibt nichts freizugeben: Die gespeicherte Datei ist bereits freigegeben oder entspricht dem zuletzt übernommenen Stand.",
   "config.edit.savedByUnknown":

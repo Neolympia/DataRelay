@@ -62,16 +62,17 @@ public static class LineTools
         EditAsync(editor, each => each.DeleteAsync(id, ToolRequest.Actor(http), reason, ct));
 
     [McpServerTool(Name = "apply_station", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
-    [Description("Makes a station's saved (offline) file the one that runs (online) on the plant, in place of what ran; refused, with the errors, while the saved file cannot run, or, with four eyes on (read_four_eyes), while no second person has approved it. compare_station says first what it would change.")]
+    [Description("Makes a station's saved (offline) file the one that runs (online) on the plant, in place of what ran; refused, with the errors, while the saved file cannot run, or, with four eyes on (read_four_eyes), while no second person has approved it. compare_station says first what it would change, and gives the stamp to apply it with.")]
     [Authorize(Policy = nameof(Capability.ApplyConfiguration))]
     [Mirrors("POST", "/api/stations/{id}/apply")]
     public static Task<CallToolResult> ApplyStation(
         [Description(StationId)] string id,
         IHttpContextAccessor http,
         StationEditor editor,
+        [Description("The stamp compare_station gave with the saved file it compared; the change is refused without it, or if somebody has saved the file since: compare it again then, and look at what it would change now.")] string? stamp = null,
         [Description(Reason)] string? reason = null,
         CancellationToken ct = default) =>
-        EditAsync(editor, each => each.ApplyAsync(id, ToolRequest.Actor(http), reason, ct));
+        EditAsync(editor, each => each.ApplyAsync(id, stamp, ToolRequest.Actor(http), reason, ct));
 
     [McpServerTool(Name = "apply_station_version", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = true)]
     [Description("Goes back to a version of a station: makes its text the one that runs (online) on the plant, in place of what runs, with the checks of apply_station and as a new version. The saved (offline) file stays as it is. compare_station_version says first what it would change.")]

@@ -215,12 +215,33 @@ public sealed class StationEditorTest : IAsyncDisposable
     {
         await SaveAsync("line1", TestStation.Config());
 
-        EditOutcome outcome = await _editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome outcome = await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(EditStatus.Done, outcome.Status);
         Assert.NotNull(_supervisor.Find("Linea1"));
         StationSummary summary = Assert.Single(await _overview.ListAsync(Ct));
         Assert.Equal(("Linea1", false as bool?), (summary.Online, summary.Differs));
+    }
+
+    // Applying names the text that was looked at, by its stamp: a file saved
+    // again since is refused, and so is a request that names none, and
+    // nothing runs or is logged as applied; the stamp of the file as it is
+    // now puts it online. Risk: a change nobody at the line has seen going
+    // onto the plant, under the name of whoever applied.
+    [Fact]
+    public async Task Apply_OfAFileSavedAgainSinceItWasLookedAt_IsRefused()
+    {
+        EditOutcome looked = await SaveAsync("line1", TestStation.Config());
+        EditOutcome since = await SaveAsync("line1", TestStation.Config().ReachedAt("10.0.5.41"));
+
+        EditOutcome stale = await _editor.ApplyAsync("line1", looked.Stamp, By, Because, Ct);
+        EditOutcome unnamed = await _editor.ApplyAsync("line1", " ", By, Because, Ct);
+
+        Assert.Equal((EditStatus.Conflict, StationErrorCodes.ComparedMeanwhile), (stale.Status, Assert.Single(stale.Errors).Code));
+        Assert.Equal((EditStatus.Rejected, StationErrorCodes.StampRequired), (unnamed.Status, Assert.Single(unnamed.Errors).Code));
+        Assert.Null(_supervisor.Find("Linea1"));
+        Assert.Empty(await _audit.FindAsync(new AuditQuery(Action: AuditAction.StationApplied), Ct));
+        Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync("line1", since.Stamp, By, Because, Ct)).Status);
     }
 
     // Applying a station makes known to the logs' aliases the names it
@@ -236,7 +257,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.True(_aliases.Begin(seal, LogAliases.SealedIn(data, seal)));
         await SaveAsync("line1", TestStation.Config());
 
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal($"{_aliases.AliasOf("Linea1")} on {_aliases.AliasOf("server")}", _aliases.Hide("Linea1 on server"));
     }
@@ -247,7 +268,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task SaveAfterApply_ShowsTheDifferenceUntilApplied()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         await SaveAsync("line1", TestStation.Config().ReachedAt("10.0.0.5"));
 
@@ -255,7 +276,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         StationComparison comparison = (await _overview.CompareAsync("line1", Ct))!;
         Assert.Equal(TestStation.HostPath, Assert.Single(comparison.Differences).Path);
 
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         Assert.False(Assert.Single(await _overview.ListAsync(Ct)).Differs);
     }
 
@@ -266,7 +287,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     {
         await SaveAsync("line1", TestStation.Config().ReachedAt(""));
 
-        EditOutcome outcome = await _editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome outcome = await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(EditStatus.Invalid, outcome.Status);
         Assert.Empty(_supervisor.Stations);
@@ -284,7 +305,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         using StationEditor editor = EditorReading(new StandInReader(new SignatureFound([bigint])));
         await SaveAsync("line1", TestStation.Config());
 
-        EditOutcome outcome = await editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome outcome = await editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(EditStatus.Invalid, outcome.Status);
         Assert.Equal("Transactions[0].Steps[1].Execute.Inputs[0].Type", Assert.Single(outcome.Errors).Path);
@@ -302,7 +323,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         using StationEditor editor = EditorReading(new StandInReader(new SignatureUnreachable("Connection refused.")));
         await SaveAsync("line1", TestStation.Config());
 
-        EditOutcome outcome = await editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome outcome = await editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(EditStatus.Done, outcome.Status);
         Assert.Equal("Transactions[0].Steps[1].Execute.ProcedureName", Assert.Single(outcome.Warnings).Path);
@@ -323,7 +344,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         using StationEditor editor = EditorReading(null);
         await SaveAsync("line1", TestStation.Config());
 
-        EditOutcome outcome = await editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome outcome = await editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(EditStatus.Done, outcome.Status);
         Assert.Empty(outcome.Warnings);
@@ -351,7 +372,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         using StationEditor editor = EditorReading(new StandInReader(answers));
         await SaveAsync("line1", config with { Transactions = [transaction with { Steps = [.. transaction.Steps!, other] }] });
 
-        EditOutcome outcome = await editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome outcome = await editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(EditStatus.Invalid, outcome.Status);
         Assert.Equal("Transactions[0].Steps[1].Execute.Inputs[0].Type", Assert.Single(outcome.Errors).Path);
@@ -367,7 +388,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     {
         await SaveAsync("line1", TestStation.Config().UsingCredential("Nowhere"));
 
-        EditOutcome outcome = await _editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome outcome = await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(EditStatus.Invalid, outcome.Status);
         Assert.Contains("DataRelay credentials set Nowhere", Assert.Single(outcome.Errors).Message, StringComparison.Ordinal);
@@ -396,7 +417,7 @@ public sealed class StationEditorTest : IAsyncDisposable
             new LogAliases());
         await SaveAsync("line1", TestStation.Config());
 
-        EditOutcome outcome = await editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome outcome = await editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(EditStatus.Invalid, outcome.Status);
         ConfigurationError error = Assert.Single(outcome.Errors);
@@ -410,10 +431,10 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task Apply_RenamedStation_ReplacesTheOldName()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await SaveAsync("line1", TestStation.Config("Linea1Bis"));
 
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(["Linea1Bis"], _supervisor.Stations.Select(station => station.Name));
     }
@@ -425,7 +446,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task Delete_LeavesTheStationRunningUntilTakenOffline()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         await _editor.DeleteAsync("line1", By, Because, Ct);
 
@@ -445,11 +466,11 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task Apply_ANameRunningFromAnotherFile_IsAConflict()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await _editor.DeleteAsync("line1", By, Because, Ct);
         await SaveAsync("copy", TestStation.Config());
 
-        EditOutcome outcome = await _editor.ApplyAsync("copy", By, Because, Ct);
+        EditOutcome outcome = await _editor.ApplySavedAsync(_directory, "copy", By, Because, Ct);
 
         Assert.Equal(EditStatus.Conflict, outcome.Status);
     }
@@ -464,7 +485,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     {
         await SaveAsync("line1", TestStation.Config());
 
-        EditOutcome outcome = await _editor.ApplyAsync("line1", By, reason, Ct);
+        EditOutcome outcome = await _editor.ApplySavedAsync(_directory, "line1", By, reason, Ct);
 
         Assert.Equal(EditStatus.Rejected, outcome.Status);
         Assert.Equal("Reason", Assert.Single(outcome.Errors).Path);
@@ -478,11 +499,11 @@ public sealed class StationEditorTest : IAsyncDisposable
     {
         await SaveAsync("line1", TestStation.Config());
 
-        EditOutcome tooLong = await _editor.ApplyAsync("line1", By, new string('x', ChangeReason.MaxLength + 1), Ct);
+        EditOutcome tooLong = await _editor.ApplySavedAsync(_directory, "line1", By, new string('x', ChangeReason.MaxLength + 1), Ct);
         Assert.Equal(EditStatus.Rejected, tooLong.Status);
         Assert.Empty(_supervisor.Stations);
 
-        EditOutcome atTheLimit = await _editor.ApplyAsync("line1", By, new string('x', ChangeReason.MaxLength), Ct);
+        EditOutcome atTheLimit = await _editor.ApplySavedAsync(_directory, "line1", By, new string('x', ChangeReason.MaxLength), Ct);
         Assert.Equal(EditStatus.Done, atTheLimit.Status);
     }
 
@@ -492,7 +513,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task TakeOffline_WithoutAReason_LeavesTheStationRunning()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         EditOutcome outcome = await _editor.TakeOfflineAsync("Linea1", By, reason: null, Ct);
 
@@ -527,9 +548,9 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task EveryChange_IsRecordedWithWhoWhyAndWhat()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await SaveAsync("line1", TestStation.Config().ReachedAt("10.0.0.5"));
-        await _editor.ApplyAsync("line1", By, "  PLC moved to the new cabinet ", Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, "  PLC moved to the new cabinet ", Ct);
         await _editor.TakeOfflineAsync("Linea1", By, "Line stopped for the summer", Ct);
         await _editor.DeleteAsync("line1", By, "Line dismantled", Ct);
 
@@ -564,8 +585,8 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task ARefusedChange_IsNotRecorded()
     {
         await SaveAsync("line1", TestStation.Config().ReachedAt(""));
-        await _editor.ApplyAsync("line1", By, Because, Ct);
-        await _editor.ApplyAsync("line1", By, reason: null, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, reason: null, Ct);
 
         Assert.Equal(AuditAction.StationSaved, Assert.Single(await _audit.FindAsync(new AuditQuery(), Ct)).Action);
     }
@@ -576,7 +597,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task WhenTheLogCannotBeWritten_NothingChanges()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         string blocked = Path.Combine(_directory, "blocked");
         File.WriteAllText(blocked, "a file where the log's folder should be");
         using var audit = new AuditLog(blocked, TestSeal.In(_directory), TimeProvider.System);
@@ -610,7 +631,7 @@ public sealed class StationEditorTest : IAsyncDisposable
 
         foreach (string id in new[] { "edited", "broken", "deleted", "stopped" })
         {
-            Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync(id, By, Because, Ct)).Status);
+            Assert.Equal(EditStatus.Done, (await _editor.ApplySavedAsync(_directory, id, By, Because, Ct)).Status);
         }
 
         string applied = (await _overview.GetAsync("edited", Ct))!.Online!;
@@ -632,9 +653,9 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task ARestart_AfterARename_RunsTheNewNameAlone()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await SaveAsync("line1", TestStation.Config("Linea1Bis"));
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal(["Linea1Bis"], AtTheNextStart());
     }
@@ -649,7 +670,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         await SaveAsync("line1", TestStation.Config());
         await File.WriteAllTextAsync(StationFile.OnlineIn(_directory), "a file where the folder should be", Ct);
 
-        await Assert.ThrowsAnyAsync<IOException>(() => _editor.ApplyAsync("line1", By, Because, Ct));
+        await Assert.ThrowsAnyAsync<IOException>(() => _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct));
 
         Assert.Empty(_supervisor.Stations);
         Assert.Null(Assert.Single(await _overview.ListAsync(Ct)).Online);
@@ -667,7 +688,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     {
         Assert.SkipUnless(OperatingSystem.IsWindows(), "Elsewhere an open file can be deleted.");
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         await using (File.Open(Path.Combine(StationFile.OnlineIn(_directory), "line1.sealed"), FileMode.Open, FileAccess.Read, FileShare.Read))
         {
@@ -713,7 +734,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         TestStationFolder.OnlineIn(_directory).Keep("old", "linea1", StationConfigJson.Serialize(TestStation.Config("linea1")));
         await SaveAsync("line1", TestStation.Config());
 
-        Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync("line1", By, Because, Ct)).Status);
+        Assert.Equal(EditStatus.Done, (await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct)).Status);
 
         Assert.Equal(["Linea1"], AtTheNextStart());
     }
@@ -725,7 +746,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     {
         SealedFolder online = StationFile.OnlineSealedIn(_directory, TestStationFolder.SealOf(_directory));
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         foreach (int i in Enumerable.Range(1, StationSet.MaxStations - 1))
         {
             online.Write($"other{i}", "{}"u8.ToArray());
@@ -733,11 +754,11 @@ public sealed class StationEditorTest : IAsyncDisposable
 
         await SaveAsync("line2", TestStation.Config("Linea2"));
 
-        EditOutcome outcome = await _editor.ApplyAsync("line2", By, Because, Ct);
+        EditOutcome outcome = await _editor.ApplySavedAsync(_directory, "line2", By, Because, Ct);
 
         Assert.Equal((EditStatus.Conflict, StationCodes.StationSetTooMany), (outcome.Status, Assert.Single(outcome.Errors).Code));
         Assert.Null(_supervisor.Find("Linea2"));
-        Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync("line1", By, Because, Ct)).Status);
+        Assert.Equal(EditStatus.Done, (await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct)).Status);
     }
 
     // A station is saved up to a size, measured both as it is sent and as its
@@ -779,7 +800,7 @@ public sealed class StationEditorTest : IAsyncDisposable
 
         await TestStationFolder.In(_directory).WriteAsync("line1", larger, Ct);
         Assert.Contains(await _overview.ListAsync(Ct), station => station.Id == "line1");
-        Assert.Equal(EditStatus.Done, (await _editor.ApplyAsync("line1", By, Because, Ct)).Status);
+        Assert.Equal(EditStatus.Done, (await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct)).Status);
         Assert.Equal(["Linea1"], AtTheNextStart());
     }
 
@@ -888,7 +909,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.Null(detail!.Offline);
         Assert.Contains(detail.Errors, error => error.Code == StationCodes.FileUnreadable);
 
-        EditOutcome applied = await _editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome applied = await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         Assert.Equal(EditStatus.Invalid, applied.Status);
         Assert.Contains(applied.Errors, error => error.Code == StationCodes.FileUnreadable);
 
@@ -934,7 +955,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     [InlineData(Because)]
     public async Task AnUnsafeId_IsRefusedAsSuch_BeforeAnythingElse(string? reason)
     {
-        EditOutcome applied = await _editor.ApplyAsync("../escape", By, reason, Ct);
+        EditOutcome applied = await _editor.ApplySavedAsync(_directory, "../escape", By, reason, Ct);
         EditOutcome deleted = await _editor.DeleteAsync("../escape", By, reason, Ct);
 
         Assert.Equal(StationErrorCodes.IdInvalid, Assert.Single(applied.Errors).Code);
@@ -962,7 +983,7 @@ public sealed class StationEditorTest : IAsyncDisposable
     [Fact]
     public async Task ApplyingOrDeleting_AFileThatIsNotThere_SaysItIsNotThere()
     {
-        EditOutcome applied = await _editor.ApplyAsync("absent", By, Because, Ct);
+        EditOutcome applied = await _editor.ApplySavedAsync(_directory, "absent", By, Because, Ct);
         EditOutcome deleted = await _editor.DeleteAsync("absent", By, Because, Ct);
 
         Assert.Equal((EditStatus.NotFound, EditStatus.NotFound), (applied.Status, deleted.Status));
@@ -995,7 +1016,7 @@ public sealed class StationEditorTest : IAsyncDisposable
         await SaveAsync("line1", TestStation.Config());
         await SaveAsync("copy", TestStation.Config());
 
-        EditOutcome outcome = await _editor.ApplyAsync("copy", By, Because, Ct);
+        EditOutcome outcome = await _editor.ApplySavedAsync(_directory, "copy", By, Because, Ct);
 
         Assert.Equal(EditStatus.Invalid, outcome.Status);
         Assert.Contains(outcome.Errors, error => error.Path == "Name" && error.Message.Contains("line1.sealed", StringComparison.Ordinal));
@@ -1010,9 +1031,9 @@ public sealed class StationEditorTest : IAsyncDisposable
     public async Task Apply_RenamedStation_LeavesTheOldNameNotRunning()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await SaveAsync("line1", TestStation.Config("Linea1Bis"));
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         EditOutcome old = await _editor.TakeOfflineAsync("Linea1", By, Because, Ct);
 

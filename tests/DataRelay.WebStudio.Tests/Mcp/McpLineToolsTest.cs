@@ -23,6 +23,7 @@ public sealed class McpLineToolsTest : McpToolTest
         { "delete_station", """{"id":"nowhere","reason":"gone"}""", "POST", "/api/stations/nowhere/delete", """{"reason":"gone"}""" },
         { "apply_station", """{"id":"line1"}""", "POST", "/api/stations/line1/apply", "{}" },
         { "apply_station", """{"id":"line1","reason":"go"}""", "POST", "/api/stations/line1/apply", """{"reason":"go"}""" },
+        { "apply_station", """{"id":"line1","reason":"go","stamp":"of another file"}""", "POST", "/api/stations/line1/apply", """{"reason":"go","stamp":"of another file"}""" },
         { "apply_station_version", """{"id":"line1","number":1}""", "POST", "/api/stations/line1/versions/1/apply", "{}" },
         { "apply_station_version", """{"id":"line1","number":2,"reason":"back"}""", "POST", "/api/stations/line1/versions/2/apply", """{"reason":"back"}""" },
         { "take_station_offline", """{"name":"line1","reason":"stop"}""", "POST", "/api/online/line1/take-offline", """{"reason":"stop"}""" },

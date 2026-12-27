@@ -101,18 +101,21 @@ internal static class EditRefusals
         StationErrorCodes.NotApproved,
         "Four eyes are on: the saved file can be applied once somebody who did not save it has approved it. Going back to a version needs no approval.");
 
-    public static EditOutcome StampRequired { get; } = EditOutcome.Of(
-        EditStatus.Rejected,
-        "Stamp",
-        StationErrorCodes.StampRequired,
-        "Say which saved file you approve: compare it with what runs, and give the stamp the comparison answers.");
+    // Approving and applying name the text that was looked at.
+    public static EditOutcome? Unstamped(string? stamp) => string.IsNullOrWhiteSpace(stamp)
+        ? EditOutcome.Of(
+            EditStatus.Rejected,
+            "Stamp",
+            StationErrorCodes.StampRequired,
+            "Say which saved file you mean: compare it with what runs, and give the stamp the comparison answers.")
+        : null;
 
-    // What was looked at is not what would be approved.
+    // What was looked at is not what would be approved or applied.
     public static EditOutcome ComparedMeanwhile { get; } = EditOutcome.Of(
         EditStatus.Conflict,
         "$",
         StationErrorCodes.ComparedMeanwhile,
-        "The station has been saved again since you compared it: compare it again before approving it.");
+        "The station has been saved again since you compared it: compare it again before going on.");
 
     public static EditOutcome ApprovedByAPerson { get; } = EditOutcome.Of(
         EditStatus.Conflict,

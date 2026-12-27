@@ -106,7 +106,8 @@ an Integrator does too.
 
 An AI saves a station with the stamp of the file it read: when somebody has
 changed the file since, the save is refused and the AI reads the station again,
-as a person does on the page.
+as a person does on the page. It applies one with the stamp of the comparison
+it looked at, for the same reason.
 
 ## What the audit log shows
 

@@ -405,7 +405,7 @@ public sealed class StationApprovalsTest : IAsyncDisposable
 
     private async Task<DraftApproval?> OnTheTileAsync() => Assert.Single(await _overview.ListAsync(Ct)).Approval;
 
-    private Task<EditOutcome> ApplyAsync() => _editor.ApplyAsync("line1", Mario, Because, Ct);
+    private Task<EditOutcome> ApplyAsync() => _editor.ApplySavedAsync(_directory, "line1", Mario, Because, Ct);
 
     // As the page does it: compared, then approved with the stamp compared.
     private async Task<EditOutcome> ApproveAsync(AuditActor by) =>

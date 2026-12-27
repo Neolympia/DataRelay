@@ -12,6 +12,7 @@ using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.Commands;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.Hosting;
+using DataRelay.WebStudio.Stations;
 using DataRelay.WebStudio.Tests.Access;
 using DataRelay.WebStudio.Tests.Stations;
 using DataRelay.WebStudio.Unlock;
@@ -150,6 +151,10 @@ internal sealed class StudioHost : IAsyncDisposable
         SealedFolder folder = StationFile.SealedIn(Stations, new DataSeal(Secrets, new PlainKeyKeeper(), Stations));
         folder.Write(id, Encoding.UTF8.GetBytes(json));
     }
+
+    // The stamp of a station's saved file, as a comparison gives it.
+    public async Task<string> StampOfAsync(string id) =>
+        (await Service<StationOverview>().CompareAsync(id, Ct))?.Stamp ?? throw new InvalidOperationException($"{id} has no saved file.");
 
     // Every *.json a test left in the stations folder becomes the sealed file
     // of the same name, and what was applied from it: the studio starts with

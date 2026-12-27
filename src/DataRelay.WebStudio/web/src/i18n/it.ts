@@ -832,8 +832,8 @@ const it: Messages = {
   "config.edit.noVersion": "La stazione '{id}' non ha la versione {number}.",
   "config.edit.notApproved":
     "I quattro occhi sono attivi: il file salvato si può applicare quando lo ha approvato qualcuno che non lo ha salvato. Tornare a una versione non richiede approvazione.",
-  "config.edit.stampRequired": "Indica quale file salvato approvi: confrontalo con ciò che è in esecuzione e dai lo stamp mostrato dal confronto.",
-  "config.edit.comparedMeanwhile": "La stazione è stata salvata di nuovo dopo il tuo confronto: confrontala ancora prima di approvarla.",
+  "config.edit.stampRequired": "Indica di quale file salvato si tratta: confrontalo con ciò che è in esecuzione e dai lo stamp mostrato dal confronto.",
+  "config.edit.comparedMeanwhile": "La stazione è stata salvata di nuovo dopo il tuo confronto: confrontala ancora prima di proseguire.",
   "config.edit.approvedByAPerson": "Solo una persona che ha eseguito l'accesso con il proprio account può approvare una stazione, mai una chiave.",
   "config.edit.nothingToApprove": "Non c'è nulla da approvare: il file salvato è già approvato, oppure è ciò che è stato applicato per ultimo.",
   "config.edit.savedByUnknown":

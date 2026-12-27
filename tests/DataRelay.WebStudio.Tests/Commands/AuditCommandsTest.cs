@@ -142,7 +142,7 @@ public sealed class AuditCommandsTest
         await using StudioHost host = await AuditorAsync();
         host.SealStation("line1", StationFile.Json());
         await RunAsync(host, ["credentials", "set", "plant", "--account", StudioHost.AdminName], StudioHost.AdminPassword, "sql01;Plant;dr;secret");
-        await RunAsync(host, ["stations", "apply", "line1", "--reason", "commissioning", "--account", StudioHost.AdminName], StudioHost.AdminPassword);
+        await RunAsync(host, ["stations", "apply", "line1", "--stamp", await host.StampOfAsync("line1"), "--reason", "commissioning", "--account", StudioHost.AdminName], StudioHost.AdminPassword);
 
         long asked = Assert.Single(await host.Audit.FindAsync(new AuditQuery(Action: AuditAction.StationApplied), Ct)).Sequence;
         await host.Audit.RecordAsync(new AuditRecord(AuditAction.StringLengthAnswered, new AuditActor(StudioHost.AdminName, AuditActor.Session, "10.0.0.7"), "line1", Detail: "found 80", Refers: asked), Ct);

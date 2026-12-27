@@ -305,24 +305,24 @@ public sealed partial class ConfigurationTextsTest
 
             // A station running under a name that another file now claims.
             await Save("running", TestStation.Config());
-            Assert.Equal(EditStatus.Done, (await editor.ApplyAsync("running", By, "Commissioning", Ct)).Status);
+            Assert.Equal(EditStatus.Done, (await editor.ApplySavedAsync(directory, "running", By, "Commissioning", Ct)).Status);
             errors.AddRange((await editor.ApplyVersionAsync("running", 2, By, "Going back", Ct)).Errors);
             await Save("running", TestStation.Config("Renamed"));
             await Save("claiming", TestStation.Config());
-            errors.AddRange((await editor.ApplyAsync("claiming", By, "Commissioning", Ct)).Errors);
+            errors.AddRange((await editor.ApplySavedAsync(directory, "claiming", By, "Commissioning", Ct)).Errors);
 
             // A credential nobody set, as the studio's resolver and as a plain one describe it.
             await Save("nocredential", TestStation.Config("Third").UsingCredential("Nowhere"));
-            errors.AddRange((await editor.ApplyAsync("nocredential", By, "Commissioning", Ct)).Errors);
+            errors.AddRange((await editor.ApplySavedAsync(directory, "nocredential", By, "Commissioning", Ct)).Errors);
             using (StationEditor plain = Editor(TestStationFolder.In(directory), new NoSecrets()))
             {
-                errors.AddRange((await plain.ApplyAsync("nocredential", By, "Commissioning", Ct)).Errors);
+                errors.AddRange((await plain.ApplySavedAsync(directory, "nocredential", By, "Commissioning", Ct)).Errors);
             }
 
             // A credential set for another provider than the station's.
             using (StationEditor otherProvider = Editor(TestStationFolder.In(directory), new OneSecret("Nowhere", "Other")))
             {
-                errors.AddRange((await otherProvider.ApplyAsync("nocredential", By, "Commissioning", Ct)).Errors);
+                errors.AddRange((await otherProvider.ApplySavedAsync(directory, "nocredential", By, "Commissioning", Ct)).Errors);
             }
 
             await Save("spelt1", TestStation.Config("Fourth").UsingCredential("PlantDb"));
@@ -334,7 +334,7 @@ public sealed partial class ConfigurationTextsTest
             // A file that waits for a second person, and every approval refused.
             await editor.SetFourEyesAsync(true, By, Ct);
             await Save("eyes", TestStation.Config("Sixth"));
-            errors.AddRange((await editor.ApplyAsync("eyes", By, "Commissioning", Ct)).Errors);
+            errors.AddRange((await editor.ApplySavedAsync(directory, "eyes", By, "Commissioning", Ct)).Errors);
             async Task<string?> StampAsync() => (await overview.CompareAsync("eyes", Ct))!.Stamp;
             string? eyes = await StampAsync();
             AuditActor second = By with { Name = "second" };

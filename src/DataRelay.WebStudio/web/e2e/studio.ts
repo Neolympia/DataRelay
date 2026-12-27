@@ -42,6 +42,14 @@ export async function studioHeaders(page: Page) {
   return { "X-DataRelay": "1", "X-DataRelay-Session": await page.evaluate(() => localStorage.getItem("datarelay.session") ?? "") };
 }
 
+// Puts a station's saved file online as the page does, naming the one a
+// comparison has just shown.
+export async function applyStation(page: Page, id: string, reason: string) {
+  const headers = await studioHeaders(page);
+  const { stamp } = (await (await page.request.get(`/api/stations/${id}/compare`, { headers })).json()) as { stamp: string };
+  return page.request.post(`/api/stations/${id}/apply`, { headers, data: { reason, stamp } });
+}
+
 // The server's catalog, so a test offers and expects the pieces the studio
 // has instead of naming them.
 export async function readCatalog(page: Page): Promise<Catalog> {

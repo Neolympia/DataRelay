@@ -62,6 +62,14 @@ not read; each such change is listed under **Changed** with what to do.
   parameter `?stamp=…` of the save, and in the tools `read_station` and
   `save_station`. A client that still sends `?version=…` saves over whatever is
   there, since the old name is no longer read: change it before updating.
+- Applying a station names the saved file that was looked at, by its stamp, and is
+  refused if somebody has saved the file since: what they saved went online
+  under the name of whoever applied. The page does it by itself.
+  `DataRelay stations apply` takes `--stamp`, shown by `stations compare`;
+  `POST /api/stations/{id}/apply` takes `stamp` beside `reason`, and the tool
+  `apply_station` a `stamp`: change the scripts that apply before updating. Going
+  back to a version is as before. Details in
+  [the command line](docs/command-line.md#applying-a-station).
 - A start condition no longer takes a tag that cannot be read for a false one:
   NOT on such a tag made it true, and a run could start past an interlock nobody
   could read. A run starts only on a condition certainly true that was seen

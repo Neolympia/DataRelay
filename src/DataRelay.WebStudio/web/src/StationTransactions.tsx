@@ -100,7 +100,7 @@ export function StationTransactions() {
         </Button>
       )}
       {waiting !== null && <RetryStation name={waiting} look={offersApply || offersApproval || savedAgain ? "secondary" : "primary"} />}
-      {offersApply && <ApplyStation tile={tile} ready={state === "ready"} onChanged={afterChange} />}
+      {offersApply && <ApplyStation tile={tile} ready={state === "ready"} stamp={comparedStamp} onChanged={afterChange} onStale={changed} />}
       {offersApproval && (
         <ApproveStation tile={tile} compared={comparedStamp === null ? null : { differences, stamp: comparedStamp, station: file }} onChanged={changed} />
       )}

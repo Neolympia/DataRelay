@@ -72,11 +72,11 @@ public sealed class StationVersionsTest : IAsyncDisposable
     public async Task Applying_KeepsAVersion_AndSavingDoesNot()
     {
         await SaveAsync("line1", TestStation.Config());
-        EditOutcome first = await _editor.ApplyAsync("line1", By, "  First run ", Ct);
+        EditOutcome first = await _editor.ApplySavedAsync(_directory, "line1", By, "  First run ", Ct);
         string ran = _online.ById("line1")!.Json;
         await SaveAsync("line1", TestStation.Config().ReachedAt("10.0.0.2"));
         Assert.Single(_files.AllOf("line1"));
-        EditOutcome second = await _editor.ApplyAsync("line1", By, Because, Ct);
+        EditOutcome second = await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal((1, 2), (first.Version, second.Version));
         Assert.Equal([2, 1], _files.AllOf("line1").Select(version => version.Number));
@@ -94,7 +94,7 @@ public sealed class StationVersionsTest : IAsyncDisposable
     {
         await SaveAsync("line1", TestStation.Config() with { Name = "Linea1\"; approved by Olga" });
 
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
 
         Assert.Equal("\"Linea1\\\"; approved by Olga\"; version 1", (await _audit.FindAsync(new AuditQuery(), Ct))[0].Detail);
     }
@@ -108,10 +108,10 @@ public sealed class StationVersionsTest : IAsyncDisposable
     public async Task GoingBack_RunsTheVersionAsANewOne_AndLeavesTheSavedFile()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         string first = _online.ById("line1")!.Json;
         await SaveAsync("line1", TestStation.Config().ReachedAt("10.0.0.2"));
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await SaveAsync("line1", TestStation.Config() with { Plc = null });
         string saved = (await _folder.ReadAsync("line1", Ct))!;
 
@@ -136,7 +136,7 @@ public sealed class StationVersionsTest : IAsyncDisposable
     public async Task GoingBack_PassesTheChecksOfApplying()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await _editor.TakeOfflineAsync("Linea1", By, Because, Ct);
         await SaveAsync("line1", TestStation.Config("Renamed"));
         await SaveAsync("line2", TestStation.Config());
@@ -161,7 +161,7 @@ public sealed class StationVersionsTest : IAsyncDisposable
     public async Task AVersionMissing_OrThatWillNotOpen_IsSaidToBeSo()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         string file = Path.Combine(VersionFolder.DirectoryIn(_directory), VersionFolder.FileName("line1", 1));
         byte[] content = await File.ReadAllBytesAsync(file, Ct);
         content[^1] ^= 1;
@@ -175,7 +175,7 @@ public sealed class StationVersionsTest : IAsyncDisposable
         Assert.Equal((404, 422), (_versions.Read("line1", 7).Status, _versions.Read("line1", 1).Status));
         Assert.Equal((404, 422), ((await _versions.CompareAsync("line1", 7, Ct)).Status, (await _versions.CompareAsync("line1", 1, Ct)).Status));
         Assert.Equal(new VersionSummary(1, null, false), Assert.Single(_versions.ListOf("line1")!));
-        Assert.Equal(2, (await _editor.ApplyAsync("line1", By, Because, Ct)).Version);
+        Assert.Equal(2, (await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct)).Version);
         Assert.Equal(content, await File.ReadAllBytesAsync(file, Ct));
     }
 
@@ -188,7 +188,7 @@ public sealed class StationVersionsTest : IAsyncDisposable
         await SaveAsync("line1", TestStation.Config());
         await File.WriteAllTextAsync(VersionFolder.DirectoryIn(_directory), "a file where the folder should be", Ct);
 
-        await Assert.ThrowsAnyAsync<IOException>(() => _editor.ApplyAsync("line1", By, Because, Ct));
+        await Assert.ThrowsAnyAsync<IOException>(() => _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct));
 
         Assert.Empty(_supervisor.Stations);
         Assert.False(TestStationFolder.OnlineIn(_directory).Holds("line1"));
@@ -203,9 +203,9 @@ public sealed class StationVersionsTest : IAsyncDisposable
     public async Task TheList_MarksTheOneThatRuns()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await SaveAsync("line1", TestStation.Config().ReachedAt("10.0.0.2"));
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await _editor.ApplyVersionAsync("line1", 1, By, Because, Ct);
 
         Assert.Equal([(3, true), (2, false), (1, false)], _versions.ListOf("line1")!.Select(version => (version.Number, version.Online)));
@@ -227,7 +227,7 @@ public sealed class StationVersionsTest : IAsyncDisposable
     {
         await SaveAsync("line1", TestStation.Config());
         await SaveAsync("draft", TestStation.Config("Draft"));
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await _editor.TakeOfflineAsync("Linea1", By, Because, Ct);
         await _editor.DeleteAsync("line1", By, Because, Ct);
 
@@ -247,9 +247,9 @@ public sealed class StationVersionsTest : IAsyncDisposable
     {
         await SaveAsync("line", TestStation.Config());
         await SaveAsync("line.1", TestStation.Config("Other"));
-        await _editor.ApplyAsync("line", By, Because, Ct);
-        await _editor.ApplyAsync("line.1", By, Because, Ct);
-        await _editor.ApplyAsync("line.1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line.1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line.1", By, Because, Ct);
 
         Assert.Equal([1], _files.AllOf("line").Select(version => version.Number));
         Assert.Equal([2, 1], _files.AllOf("LINE.1").Select(version => version.Number));
@@ -263,7 +263,7 @@ public sealed class StationVersionsTest : IAsyncDisposable
     public async Task AVersion_IsComparedWithBothSides()
     {
         await SaveAsync("line1", TestStation.Config());
-        await _editor.ApplyAsync("line1", By, Because, Ct);
+        await _editor.ApplySavedAsync(_directory, "line1", By, Because, Ct);
         await SaveAsync("line1", TestStation.Config().ReachedAt("10.0.0.2"));
 
         VersionComparison both = await ComparedAsync("line1", 1);

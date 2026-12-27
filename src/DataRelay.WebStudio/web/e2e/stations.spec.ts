@@ -1,4 +1,17 @@
-import { addTransaction, expect, firstPieces, founder, newStation, signIn, studioHeaders, test, text, transactionRow, withStation } from "./studio";
+import {
+  addTransaction,
+  applyStation,
+  expect,
+  firstPieces,
+  founder,
+  newStation,
+  signIn,
+  studioHeaders,
+  test,
+  text,
+  transactionRow,
+  withStation,
+} from "./studio";
 import { damageStation } from "./installation.mjs";
 
 // Rule: the grid shows a tile for each station of the stations folder, by
@@ -197,7 +210,7 @@ test("a station goes back to one of its versions", async ({ page }) => {
   const { offline } = (await (await page.request.get("/api/stations/linea1", { headers: await studioHeaders(page) })).json()) as { offline: string };
   const saved = JSON.parse(offline) as { timeouts?: object };
   const save = async (station: object) => page.request.put("/api/stations/linea1", { headers: await studioHeaders(page), data: station });
-  const apply = async (reason: string) => page.request.post("/api/stations/linea1/apply", { headers: await studioHeaders(page), data: { reason } });
+  const apply = (reason: string) => applyStation(page, "linea1", reason);
   expect((await apply("The version to go back to")).ok()).toBe(true);
   expect((await save({ ...saved, timeouts: { ...saved.timeouts, readMs: 4321 } })).ok()).toBe(true);
   const applied = await apply("A longer wait");
@@ -281,7 +294,7 @@ test("with four eyes on, a change goes online once somebody else has approved it
     // As the other tests find it: four eyes off, and the file as it was, running.
     await page.request.post("/api/four-eyes/off", { headers: await studioHeaders(page) });
     await save(saved);
-    await page.request.post("/api/stations/linea1/apply", { headers: await studioHeaders(page), data: { reason: "Browser test over" } });
+    await applyStation(page, "linea1", "Browser test over");
   }
 });
 

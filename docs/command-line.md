@@ -119,6 +119,14 @@ five minutes; `stations search stop` stops it. They need the integrator's role
 or a higher one, and the audit log records each search begun, with the networks
 and ranges it goes through.
 
+### Applying a station
+
+`DataRelay stations compare <id>` shows what the saved file would change of what
+runs, and its stamp; `DataRelay stations apply <id> --stamp <stamp> --reason "…"`
+puts that text online and no other. A file saved again meanwhile is refused:
+compare it again and look at what it would change now. It needs the
+integrator's role or a higher one.
+
 ### Going back to a version
 
 `DataRelay stations versions list <id>` writes a station's versions, the newest

@@ -21,7 +21,7 @@ export type OpenStation = {
   stationProblems: Problem[];
   stationWarnings: Problem[];
   differences: Difference[];
-  // The stamp of the file the differences are of, for an approval to name.
+  // The stamp of the file the differences are of, for applying it or an approval to name.
   comparedStamp: string | null;
   cards: TransactionCard[];
   // The file on disk when this account may change it; null otherwise: only a

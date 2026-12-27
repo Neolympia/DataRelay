@@ -29,12 +29,13 @@ const tile = (approval: DraftApproval): Tile => ({
 // The station's page for grace, who may edit, apply and approve, over a file with one
 // difference from what runs; the comparison's stamp changes at each read, as it does when
 // somebody goes on saving.
-function open(approval: DraftApproval, approves: () => Response = () => json({ errors: [], warnings: [] })) {
+function open(approval: DraftApproval, answers: () => Response = () => json({ errors: [], warnings: [] })) {
   let reads = 0;
   const fetch = serve({
     "GET /api/stations/press-4": () => json(detail),
     "GET /api/stations/press-4/compare": () => json({ differences: [{ path: "Timeouts.ReadMs", online: null, offline: "200" }], stamp: `compared ${++reads}` }),
-    "POST /api/stations/press-4/approve": approves,
+    "POST /api/stations/press-4/approve": answers,
+    "POST /api/stations/press-4/apply": answers,
     "PUT /api/stations/press-4?stamp=saved": () => json({ stamp: "saved", errors: [] }),
   });
   const onChanged = vi.fn();
@@ -150,5 +151,50 @@ describe("A station's approval on its page", () => {
     expect(await screen.findByText(/^Approved by paola, /)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Apply" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Review and approve" })).toBeNull();
+  });
+});
+
+describe("Applying a station from its page", () => {
+  const approved = { savedBy: ["ada"], byKey: false, given: { by: "paola", at: "2026-12-23T10:00:00Z" } };
+  const apply = async () => {
+    const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Apply" });
+    await waitFor(() => expect(button.disabled).toBe(false));
+    fireEvent.click(button);
+    const window = await screen.findByRole("dialog");
+    fireEvent.change(within(window).getByRole("textbox"), { target: { value: "Shorter wait" } });
+    return window;
+  };
+
+  // What is applied is the file the page showed as the window opened, named by
+  // its stamp, even when the file is read again behind the window. Risk: what
+  // somebody else saved while a reason was being typed going onto the plant
+  // under the name of whoever typed it.
+  it("names the file that was in sight", async () => {
+    const { sent, readAgain } = open(approved);
+    const window = await apply();
+    await readAgain();
+    fireEvent.click(within(window).getByRole("button", { name: "Apply" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(sent("/api/stations/press-4/apply")).toEqual([JSON.stringify({ reason: "Shorter wait", stamp: "compared 1" })]);
+  });
+
+  // Refused because the file was saved again, the window says so and the page
+  // reads the file as it is now, so the next try is on that one. Risk: a page
+  // left on the old file, whose every try is refused.
+  it("reads the file again when it was saved since", async () => {
+    const refusal = { errors: [{ path: "$", code: "config.edit.comparedMeanwhile", message: "" }], warnings: [] };
+    const { sent, onChanged } = open(approved, () => json(refusal, 409));
+    const window = await apply();
+    fireEvent.click(within(window).getByRole("button", { name: "Apply" }));
+
+    expect(await within(window).findByText(/has been saved again since you compared it/)).toBeTruthy();
+    expect(onChanged).toHaveBeenCalled();
+    fireEvent.click(within(window).getByRole("button", { name: "Cancel" }));
+    fireEvent.click(within(await apply()).getByRole("button", { name: "Apply" }));
+
+    await waitFor(() =>
+      expect(sent("/api/stations/press-4/apply").map((body) => (JSON.parse(body as string) as { stamp: string }).stamp)).toEqual(["compared 1", "compared 2"]),
+    );
   });
 });

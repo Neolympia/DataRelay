@@ -130,8 +130,8 @@ public sealed class SignatureApiTest : IAsyncLifetime
     {
         HttpClient integrator = await _host.SignedInAsync("ivo", StudioHost.AdminPassword, Role.Integrator);
 
-        HttpResponseMessage right = await StudioHost.PostAsync(integrator, "/api/stations/line1/apply", new { reason = "Commissioning" });
-        HttpResponseMessage wrong = await StudioHost.PostAsync(integrator, "/api/stations/line3/apply", new { reason = "Commissioning" });
+        HttpResponseMessage right = await StudioHost.PostAsync(integrator, "/api/stations/line1/apply", new { reason = "Commissioning", stamp = await _host.StampOfAsync("line1") });
+        HttpResponseMessage wrong = await StudioHost.PostAsync(integrator, "/api/stations/line3/apply", new { reason = "Commissioning", stamp = await _host.StampOfAsync("line3") });
         JsonElement applied = await right.Content.ReadFromJsonAsync<JsonElement>(Ct);
         JsonElement refused = await wrong.Content.ReadFromJsonAsync<JsonElement>(Ct);
 
