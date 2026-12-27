@@ -104,6 +104,11 @@ public static class SnapshotEndpoints
             return TooLarge();
         }
 
+        if (!snapshot.CanComeBack(content))
+        {
+            return Refused(SnapshotRefusal.NotRestorable);
+        }
+
         byte[] file = snapshot.Write(content, password);
         if (file.Length > InstallationSnapshot.MaxFileBytes)
         {

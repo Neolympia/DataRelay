@@ -463,6 +463,24 @@ public sealed class SnapshotApiTest : SignedInAdministrator
         Assert.Equal("snapshot.keyUnavailable", await CodeOfAsync(await ImportAsync(admin, [1])));
     }
 
+    // A data folder with a file no restore could put back is refused when the
+    // snapshot is taken, with nothing recorded: tried with a trusted PLC's
+    // certificate whose name leaves no room for the ending a save adds. Risk: a
+    // plant whose every snapshot succeeds, and that finds out the day it needs
+    // one that none can be restored.
+    [Fact]
+    public async Task ASnapshotThatCouldNotBeRestored_IsRefusedAtExport()
+    {
+        string certificates = Path.Combine(Host.Protocols, "opcUa", "trusted", "certs");
+        Directory.CreateDirectory(certificates);
+        await File.WriteAllTextAsync(Path.Combine(certificates, new string('p', 247) + ".der"), "plc", Ct);
+
+        HttpResponseMessage response = await StudioHost.PostAsync(Admin, "/api/snapshot/export", new { });
+
+        Assert.Equal((HttpStatusCode.BadRequest, "snapshot.notRestorable"), (response.StatusCode, await CodeOfAsync(response)));
+        Assert.Empty(await Host.Audit.FindAsync(new AuditQuery(Action: AuditAction.SnapshotExported), Ct));
+    }
+
     // A data folder too large to bring back is refused at export rather than
     // written as a file a restore would turn away, with its own reason: found out
     // only on the day it is needed, that file would have saved nothing. Tried with

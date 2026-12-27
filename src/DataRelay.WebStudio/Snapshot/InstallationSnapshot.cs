@@ -81,6 +81,10 @@ public sealed class InstallationSnapshot(SnapshotPlace place, SnapshotFile file,
 
     public byte[] Write(SnapshotContent content, Secret? password) => file.Write(content, password);
 
+    // Whether an import would take it: a snapshot no computer could restore
+    // is found out here rather than the day it is needed.
+    public bool CanComeBack(SnapshotContent content) => place.CanBeRestored(content, null);
+
     // The snapshot counts as made once written, before the browser has saved
     // it: the server cannot see a download finish.
     public void Made(string stamp) => place.Last.Save(stamp, clock.GetUtcNow());
