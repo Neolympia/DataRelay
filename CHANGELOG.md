@@ -172,6 +172,8 @@ not read; each such change is listed under **Changed** with what to do.
   kept every administrator waiting at the sign-in.
 - An API key's purpose is at most 64 characters on one line, whoever makes the
   key: through the MCP server it had no limit. Those already kept stay.
+- DataRelay's own HTTPS certificate is taken from its file only when the data
+  key vouches for it: a file with its key in clear was served as it was.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

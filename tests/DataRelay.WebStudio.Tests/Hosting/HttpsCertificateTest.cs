@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Hosting;
@@ -110,6 +111,28 @@ public sealed class HttpsCertificateTest : IDisposable
         }
 
         Assert.Contains(missing, Assert.IsType<LockedStart.Outcome.Refused>(outcome).Why, StringComparison.Ordinal);
+    }
+
+    // A file nothing vouches for, its key and certificate in clear and no code
+    // made under the password to check them by, is no certificate of
+    // DataRelay's, however well it names this machine: a new one is made in
+    // its place and it is not shown as the one kept. Such a file opens under
+    // any password, so taken, whoever can write in the data folder would have
+    // DataRelay serve a certificate whose key they hold.
+    [Fact]
+    public void ACertificateThePasswordDoesNotVouchFor_IsNotTaken()
+    {
+        SelfSignedCertificate.GetOrCreate(File, Plant, Password, _clock).Certificate.Dispose();
+        using X509Certificate2 own = SelfSignedCertificate.ReadKept(File, Password)!;
+        System.IO.File.WriteAllBytes(File, UnvouchedLike(own));
+
+        using X509Certificate2? kept = SelfSignedCertificate.ReadKept(File, Password);
+        (X509Certificate2 served, bool created) = SelfSignedCertificate.GetOrCreate(File, Plant, Password, _clock);
+        using (served)
+        {
+            Assert.Null(kept);
+            Assert.True(created);
+        }
     }
 
     // With no file of its own yet, as before the studio first listens on the
@@ -505,4 +528,25 @@ public sealed class HttpsCertificateTest : IDisposable
     }
 
     public void Dispose() => Directory.Delete(_directory, recursive: true);
+
+    // Another certificate for the same names, with a key of whoever makes it.
+    private static byte[] UnvouchedLike(X509Certificate2 own)
+    {
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var request = new CertificateRequest(own.SubjectName, key, HashAlgorithmName.SHA256);
+        foreach (X509Extension extension in own.Extensions)
+        {
+            request.CertificateExtensions.Add(extension);
+        }
+
+        using X509Certificate2 made = request.CreateSelfSigned(own.NotBefore, own.NotAfter);
+        var pair = new Pkcs9LocalKeyId([1]);
+        var contents = new Pkcs12SafeContents();
+        contents.AddCertificate(made).Attributes.Add(pair);
+        contents.AddKeyUnencrypted(key).Attributes.Add(pair);
+        var file = new Pkcs12Builder();
+        file.AddSafeContentsUnencrypted(contents);
+        file.SealWithoutIntegrity();
+        return file.Encode();
+    }
 }

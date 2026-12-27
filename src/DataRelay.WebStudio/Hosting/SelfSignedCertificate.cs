@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Security.Cryptography;
+using System.Security.Cryptography.Pkcs;
 using System.Security.Cryptography.X509Certificates;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Common;
@@ -83,12 +84,20 @@ public static class SelfSignedCertificate
 
     // A damaged file, or one the password cannot open, is treated as none:
     // DataRelay can always make its own certificate again, and the new
-    // fingerprint goes to the log as usual.
+    // fingerprint goes to the log as usual. So is one whose content the
+    // password does not vouch for: a PKCS#12 may carry its key and certificate
+    // in clear with no code to check them by, and opens then under any
+    // password, so whoever can write in the folder could have DataRelay serve
+    // a certificate whose key they hold.
     private static X509Certificate2? Read(string file, string password, X509KeyStorageFlags flags = X509KeyStorageFlags.DefaultKeySet)
     {
+        byte[] pfx = File.ReadAllBytes(file);
         try
         {
-            return X509CertificateLoader.LoadPkcs12FromFile(file, password, flags);
+            var content = Pkcs12Info.Decode(pfx, out _, skipCopy: true);
+            return content.IntegrityMode == Pkcs12IntegrityMode.Password && content.VerifyMac(password)
+                ? X509CertificateLoader.LoadPkcs12(pfx, password, flags)
+                : null;
         }
         catch (CryptographicException)
         {
