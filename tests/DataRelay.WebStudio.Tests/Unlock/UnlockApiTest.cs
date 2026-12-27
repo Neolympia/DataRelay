@@ -249,6 +249,23 @@ public sealed class UnlockApiTest : IAsyncDisposable
         Assert.Equal(new Unlocked.ByKeyCopyUnrecorded(), await _unlock!.Done);
     }
 
+    // A copy refused because the key is back already, put there by a restore
+    // whose own answer is still to come, lets the start go on told that the
+    // entry may be missing. Tried with the key back on disk and nothing in
+    // the log. Told the entry was written, the start would write none, and a
+    // stop before the other answer would leave the change in no log.
+    [Fact]
+    public async Task ACopyRefusedWhileTheKeyIsBack_LeavesTheEntryToTheStart()
+    {
+        await StartAsync();
+        await File.WriteAllBytesAsync(_folder.KeyFile, _key, Ct);
+
+        HttpResponseMessage refused = await PutTheCopyBackAsync();
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal(new Unlocked.ByKeyCopyUnrecorded(), await _unlock!.Done.WaitAsync(TimeSpan.FromSeconds(10), Ct));
+    }
+
     // While the key is locked, whatever JSON the bodies of unlocking and of
     // putting a key copy back hold, edited from ones that would succeed, the
     // page answers below 500 or with a refusal naming the fault it met, never

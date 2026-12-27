@@ -94,8 +94,9 @@ public static class UnlockEndpoints
     // The copy's key goes back under the system's protection, so the start
     // goes on as after a password, and the next one needs nobody; also when
     // something after the key went back failed, or the start would wait for
-    // a password no slot holds any more. Where the log may not hold the
-    // entry, the start tries it again.
+    // a password no slot holds any more. Only an answer that says so means
+    // the log holds the entry; after any other, a refusal given while somebody
+    // else's copy goes back included, the start writes one.
     private static async Task<IResult> RestoreAsync(LostKeyEndpoints.RestoreRequest body, HttpContext context, LostKey lost, AuditLog audit, KeyUnlock unlock, ILogger<LostKey> logger)
     {
         IResult result;
@@ -109,13 +110,13 @@ public static class UnlockEndpoints
             throw;
         }
 
-        if (result is Ok<KeyReplaced> { Value.NotRecorded: not null })
+        if (result is Ok<KeyReplaced> { Value.NotRecorded: null })
         {
-            unlock.OpenedByKeyCopyUnrecorded();
+            unlock.OpenedByKeyCopy();
         }
         else
         {
-            unlock.OpenedByKeyCopy();
+            unlock.OpenedByKeyCopyUnrecorded();
         }
 
         return result;
