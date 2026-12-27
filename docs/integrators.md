@@ -372,5 +372,11 @@ after another. An event under a NOT makes no sense and the engine
 refuses it, as it refuses a condition deeper than 8 levels or with more than
 64 blocks.
 
+A comparison on a tag that cannot be read is neither true nor false, and so is
+a NOT around it: no run starts until the whole condition is certainly true. An
+interlock under a NOT that nobody can read therefore holds the run back
+([the blocks](block-transactions.md#-start) say what happens when the tag comes
+back).
+
 The trigger is lowered by the PLC program, as PLC programs usually do, or by
 the engine, by putting it among the resets of END.
