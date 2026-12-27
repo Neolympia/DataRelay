@@ -6,6 +6,8 @@ using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.KeyCopy;
 using DataRelay.WebStudio.Tests.Access;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Xunit;
 
 namespace DataRelay.WebStudio.Tests.Hosting;
@@ -181,6 +183,28 @@ public sealed class KeyCopyApiTest : SignedInAdministrator
         HttpResponseMessage response = await StudioHost.PostAsync(Admin, "/api/key-copy/export", new { password = new string('A', KeyCopyEndpoints.MaxBodyBytes) });
 
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
+    // The copy goes only to the account as it was when its password was
+    // checked, and still the owner's: once it is no longer an owner, or has
+    // another password, nothing is written and the log holds no copy. Risk: an
+    // owner losing the role leaving with the key that opens everything.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ACopy_AfterTheAccountChanged_IsNotWritten(bool demoted)
+    {
+        await Host.SignedInAsync("Lucia", "Lucia's long enough secret", Role.Owner);
+        UserAccount verified = Host.Users.Find("Lucia")!;
+        var by = new AuditActor(AdminName, AuditActor.Session, "127.0.0.1");
+        await (demoted
+            ? Host.Users.SetAccessAsync("Lucia", Role.Administrator, [], by, Ct)
+            : Host.Users.SetOwnPasswordAsync(verified, "another long password", by, Ct));
+
+        IResult answer = await KeyCopyEndpoints.GiveAsync(verified, new Secret(Password), by, Host.Service<KeyCopies>(), Host.Users, Host.Audit, Ct);
+
+        Assert.IsType<UnauthorizedHttpResult>(answer);
+        Assert.Empty(await Host.Audit.FindAsync(new AuditQuery(Action: AuditAction.KeyCopyExported), Ct));
     }
 
     // While a copy is being written, another is turned away as busy rather

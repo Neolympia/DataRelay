@@ -55,23 +55,35 @@ public static class KeyCopyEndpoints
             return refused;
         }
 
-        (_, IResult? unverified) = await PasswordCheck.VerifyAsync(
+        (UserAccount? verified, IResult? unverified) = await PasswordCheck.VerifyAsync(
             users, throttle, audit, context, context.User.Identity!.Name!, body.OwnPassword ?? string.Empty, StatusCodes.Status403Forbidden);
         if (unverified is not null)
         {
             return unverified;
         }
 
-        var password = new Secret(body.Password!);
+        return await GiveAsync(verified!, new Secret(body.Password!), AuditActor.Of(context), copies, users, audit, ct);
+    }
 
+    // The copy for the account as it was when its password was checked, if it
+    // is still that account and still the owner's: one demoted, removed or
+    // given another password meanwhile has lost its session too.
+    public static async Task<IResult> GiveAsync(
+        UserAccount verified, Secret password, AuditActor by, KeyCopies copies, UserStore users, AuditLog audit, CancellationToken ct)
+    {
         using IDisposable? turn = copies.TryTakeTurn();
         if (turn is null)
         {
             return Busy();
         }
 
+        if (users.Find(verified.Name) is not { } now || now.Stamp != verified.Stamp || !now.Capabilities.Contains(Capability.ManageKeyCopy))
+        {
+            return Results.Unauthorized();
+        }
+
         byte[] file = await audit.RecordAsync(
-            new AuditRecord(AuditAction.KeyCopyExported, AuditActor.Of(context), Detail: copies.KeyInUse),
+            new AuditRecord(AuditAction.KeyCopyExported, by, Detail: copies.KeyInUse),
             () => Task.FromResult(copies.Write(password)),
             ct);
         return Results.File(file, "application/octet-stream", copies.FileName());
