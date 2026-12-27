@@ -222,6 +222,24 @@ public sealed class AuditCopyApiTest : IAsyncLifetime
         Assert.Null(Assert.Single(removed.Changes!, change => change.Field == "destination").After);
     }
 
+    // Changes asked at once are made one after the other, each entry saying
+    // what the one before it left. Tried with twenty destinations set
+    // together. Risk: a log that says the copy went somewhere it no longer
+    // did, or that misses a destination it had for a while.
+    [Fact]
+    public async Task ChangesAskedAtOnce_LeaveEntriesThatFollowEachOther()
+    {
+        HttpResponseMessage[] saved = await Task.WhenAll(Enumerable.Range(1, 20).Select(port => PutAsync(Admin, new { host = "syslog.invalid", port })));
+        Assert.All(saved, each => Assert.Equal(HttpStatusCode.OK, each.StatusCode));
+
+        AuditChange[] changes = [.. (await Host.Audit.FindAsync(new AuditQuery(Action: AuditAction.AuditCopyChanged), Ct))
+            .OrderBy(entry => entry.Sequence)
+            .Select(entry => Assert.Single(entry.Changes!, change => change.Field == "destination"))];
+
+        Assert.Equal(20, changes.Length);
+        Assert.Equal(changes[..^1].Select(change => change.After), changes[1..].Select(change => change.Before));
+    }
+
     // What was saved takes effect while the product runs and survives a new
     // read of the settings, and the page is told how the copy is going. The
     // risk: a setting that looks saved while nothing leaves the machine.

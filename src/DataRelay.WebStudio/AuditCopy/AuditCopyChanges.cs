@@ -6,9 +6,15 @@ namespace DataRelay.WebStudio.AuditCopy;
 // Setting and stopping the log's copy, for its routes and its MCP tools
 // alike. Every change of the destination is recorded before it takes effect,
 // in the log it decides the copy of; asking again for the destination already
-// set records nothing.
-public sealed class AuditCopyChanges(AuditCopySettings settings, AuditCopier copier, AuditLog audit)
+// set records nothing. One at a time: an entry says what the destination was,
+// and another change between the reading and the entry would leave one that
+// says otherwise.
+public sealed class AuditCopyChanges(AuditCopySettings settings, AuditCopier copier, AuditLog audit) : IDisposable
 {
+    private readonly SemaphoreSlim _turn = new(1, 1);
+
+    public void Dispose() => _turn.Dispose();
+
     public async Task<Reply> SetAsync(string? host, int? port, string? trustedCertificates, AuditActor actor, CancellationToken ct)
     {
         var target = new AuditCopyTarget(
@@ -21,27 +27,34 @@ public sealed class AuditCopyChanges(AuditCopySettings settings, AuditCopier cop
             return Reply.No(problem, StatusCodes.Status400BadRequest);
         }
 
-        if (target != settings.Current)
-        {
-            await RecordAsync(target, actor, ct);
-        }
-
+        await ChangeAsync(target, actor, ct);
         return Reply.Ok(AuditCopyView.Of(settings, copier));
     }
 
     public async Task<Reply> StopAsync(AuditActor actor, CancellationToken ct)
     {
-        if (settings.Current is not null)
-        {
-            await RecordAsync(null, actor, ct);
-        }
-
+        await ChangeAsync(null, actor, ct);
         return Reply.NoContent;
     }
 
-    private Task RecordAsync(AuditCopyTarget? target, AuditActor actor, CancellationToken ct)
+    private async Task ChangeAsync(AuditCopyTarget? target, AuditActor actor, CancellationToken ct)
     {
-        AuditCopyTarget? before = settings.Current;
+        await _turn.WaitAsync(ct);
+        try
+        {
+            if (target != settings.Current)
+            {
+                await RecordAsync(settings.Current, target, actor, ct);
+            }
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
+    private Task RecordAsync(AuditCopyTarget? before, AuditCopyTarget? target, AuditActor actor, CancellationToken ct)
+    {
         var record = new AuditRecord(
             AuditAction.AuditCopyChanged,
             actor,
