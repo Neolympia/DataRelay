@@ -34,7 +34,8 @@ internal sealed class SqlConnectionFormat : IConnectionFormat
         || new[] { builder.DataSource, builder.FailoverPartner }.Any(server => server.Contains("(localdb)", StringComparison.OrdinalIgnoreCase));
 
     // As SqlClient's errors repeat them: the server as written and its host
-    // alone, the failover partner, the database, the login.
+    // alone, the failover partner, the database, the login, which with
+    // integrated security is the account DataRelay runs as.
     public IReadOnlyList<string> NamesIn(Secret connection)
     {
         ArgumentNullException.ThrowIfNull(connection);
@@ -43,10 +44,20 @@ internal sealed class SqlConnectionFormat : IConnectionFormat
             return [];
         }
 
-        return [.. new[] { builder.DataSource, HostOf(builder.DataSource), builder.FailoverPartner, HostOf(builder.FailoverPartner), builder.InitialCatalog, builder.UserID }
+        string[] names =
+        [
+            builder.DataSource, HostOf(builder.DataSource), builder.FailoverPartner, HostOf(builder.FailoverPartner),
+            builder.InitialCatalog, builder.UserID, .. OwnLogins(builder)
+        ];
+        return [.. names
             .Where(name => !string.IsNullOrWhiteSpace(name))
             .Distinct(StringComparer.OrdinalIgnoreCase)];
     }
+
+    // A service's own account goes over the network as its computer's.
+    private static string[] OwnLogins(SqlConnectionStringBuilder builder) => builder.IntegratedSecurity
+        ? [$@"{Environment.UserDomainName}\{Environment.UserName}", $"{Environment.MachineName}$"]
+        : [];
 
     public Secret Compose(ConnectionParts parts, Secret? password)
     {

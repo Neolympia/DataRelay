@@ -84,6 +84,18 @@ public sealed class SqlConnectionFormatTests
         Assert.Empty(format.NamesIn(new Secret("not a connection string")));
     }
 
+    // With integrated security the login SQL Server's errors name is the
+    // account DataRelay runs as, or its computer's for a service, so both are
+    // among the names. Risk: the plant's domain, account or computer left in
+    // the clear in the process logs by "Login failed for user".
+    [Fact]
+    public void WithIntegratedSecurity_TheLoginNamedIsDataRelaysOwn()
+    {
+        IReadOnlyList<string> names = new SqlConnectionFormat().NamesIn(new Secret("Server=sql01;Integrated Security=true"));
+
+        Assert.Equal(["sql01", $@"{Environment.UserDomainName}\{Environment.UserName}", $"{Environment.MachineName}$"], names);
+    }
+
     // A protocol written before the server, a word of up to five letters and
     // a colon, is dropped to name the host alone, while a host followed by a
     // port is no protocol and stays as written. Tried with "admin:", "np:",
