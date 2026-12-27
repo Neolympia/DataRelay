@@ -239,16 +239,17 @@ public sealed class UserManagementTest : AdminSessionTest
     // administrator's sign-in waits for: queued, one person's requests would
     // keep the administrators out for as long as they went on. The first is
     // held where it waits to check the current password, every check allowed
-    // for the name being taken.
+    // for the name from where it signed in being taken: those from elsewhere
+    // do not hold it back.
     [Fact]
     public async Task OwnPassword_IsChangedOnceAtATime()
     {
         HttpClient mario = await Host.SignedInAsync("Mario", "a long enough secret", Role.Observer);
         SignInThrottle throttle = Host.Service<SignInThrottle>();
-        string[] places = [.. Enumerable.Range(1, SignInThrottle.AllowedForName).Select(place => $"10.0.0.{place}")];
-        foreach (string place in places)
+        const string Here = "loopback as Mario";
+        for (int check = 0; check < SignInThrottle.AllowedForNameFromAddress; check++)
         {
-            Assert.Null(await throttle.EnterAsync(place, "Mario", Ct));
+            Assert.Null(await throttle.EnterAsync(Here, "Mario", Ct));
         }
 
         Task<HttpResponseMessage>[] both =
@@ -257,12 +258,14 @@ public sealed class UserManagementTest : AdminSessionTest
             StudioHost.PostAsync(mario, "/api/access/password", new { current = "a long enough secret", password = "a brand new secret" }),
         ];
         HttpResponseMessage refused = await (await Task.WhenAny(both)).WaitAsync(TimeSpan.FromSeconds(20), Ct);
-        foreach (string place in places)
+        bool firstWaits = both.Count(change => change.IsCompleted) == 1;
+        for (int check = 0; check < SignInThrottle.AllowedForNameFromAddress; check++)
         {
-            throttle.Leave(place, "Mario");
+            throttle.Leave(Here, "Mario");
         }
 
         HttpResponseMessage[] answers = await Task.WhenAll(both);
+        Assert.True(firstWaits);
         Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
         Assert.Equal("access.passwordChangeBusy", (await refused.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString());
         Assert.Equal(HttpStatusCode.OK, answers.Single(answer => answer != refused).StatusCode);
