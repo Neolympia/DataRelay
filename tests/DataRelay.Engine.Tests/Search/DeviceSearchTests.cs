@@ -175,6 +175,28 @@ public sealed class DeviceSearchTests
             status.Devices.Select(device => (device.Device.Name!, device.Device.Address!)).OrderBy(each => each.Item1));
     }
 
+    // Of two addresses a protocol answers at, a device is offered at the one
+    // it answered for itself at, not at one another device gives it, whichever
+    // answers first; the other is told beside it. Risk: a hostile device names
+    // a PLC as its neighbour at an address of its own, answers there first, and
+    // the station made for the PLC is pointed at it.
+    [Fact]
+    public async Task AnAddressAnotherDeviceGives_IsNotOfferedFirst()
+    {
+        var addresses = new TestAddresses((address, _) => Task.FromResult<IReadOnlyList<FoundDevice>>(
+            address.Equals(Ip("10.0.0.2")) ? [Device("10.0.0.2", B), Device("10.0.0.2", A, of: "10.0.0.2")]
+            : address.Equals(Ip("10.0.0.5")) ? [Device("10.0.0.5", A, "press")]
+            : []));
+        var knock = new TestKnock(Ip("10.0.0.2"), Ip("10.0.0.5"));
+        await using var bench = new SearchBench([new TestProbe("one", addresses)], knock, new SearchPace(TimeSpan.Zero, 1, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5)), networks: Network("10.0.0.1", 29));
+
+        SearchedDevice press = (await bench.RunAsync()).Devices.Single(device => device.Device.Name == "press");
+
+        Assert.Equal(Ip("10.0.0.5"), press.Device.Address);
+        Assert.Equal(Ip("10.0.0.5"), press.Answers[0].Address);
+        Assert.Equal([Ip("10.0.0.2")], press.OtherAddresses);
+    }
+
     // The MAC the system reached an address at goes only to the device a
     // probe found at that very address, in whichever of this computer's
     // networks, and never to one at an address beyond them, which the system

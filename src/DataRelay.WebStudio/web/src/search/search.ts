@@ -39,6 +39,7 @@ export type FoundDevice = {
   firmware: string | null;
   name: string | null;
   address: string | null;
+  otherAddresses: string[];
   mac: string | null;
   neighbourOf: string | null;
   neighbourPort: string | null;

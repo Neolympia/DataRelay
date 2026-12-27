@@ -88,7 +88,11 @@ internal sealed class SearchFindings(SearchScope scope, int neighbours)
         Sighting[] ordered = [.. sightings.OrderBy(sighting => sighting.IsNeighbour).ThenBy(sighting => sighting.Rank)];
         string controller = ordered[0].Device.Controller;
         IPAddress[] addresses = [.. ordered.Select(sighting => sighting.Device.Address).OfType<IPAddress>().Distinct()];
-        PlcAnswer[] answers = [.. _answers.Where(each => each.Controller == controller && addresses.Contains(each.Answer.Address)).Select(each => each.Answer)];
+
+        // In the addresses' order, never in that of who answered first: a
+        // station is offered the first, and one a device gives another must
+        // not win a race with one a device answered for itself at.
+        PlcAnswer[] answers = [.. addresses.SelectMany(at => _answers.Where(each => each.Controller == controller && each.Answer.Address.Equals(at))).Select(each => each.Answer)];
         IPAddress? address = answers.FirstOrDefault()?.Address
             ?? addresses.FirstOrDefault(each => scope.SourceOf(each) is not null)
             ?? addresses.FirstOrDefault();

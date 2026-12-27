@@ -230,6 +230,7 @@ export function searchWith(controller: string): Search {
         firmware: "V3.1.2",
         name: "plc-assembly-line-north-cell-04",
         address: "192.168.100.240",
+        otherAddresses: [],
         mac: "28:63:36:AA:BB:CC",
         neighbourOf: null,
         neighbourPort: null,

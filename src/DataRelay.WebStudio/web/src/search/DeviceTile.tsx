@@ -45,12 +45,16 @@ export function DeviceTile({ known, device, running, pieceName, onChoose }: Prop
 
 // What a device says of itself, the same on its tile and once chosen for a new station.
 // The address row can be given in place of the one the device told, as a field.
+// Every address is shown, the one a station is offered first: devices are told
+// apart by what they say of themselves, so a second one may be another's.
 export function DeviceFacts({ device, address }: { device: FoundDevice; address?: ReactNode }) {
   const { t } = useI18n();
   return (
     <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 font-mono text-label">
       <Fact name={t("search.device.name")} value={device.name} />
-      {address ?? <Fact name={t("search.device.address")} value={device.address} />}
+      {address ?? (
+        <Fact name={t("search.device.address")} value={[device.address, ...device.otherAddresses].filter((each) => each !== null).join(", ") || null} />
+      )}
       <Fact name={t("search.device.mac")} value={device.mac} />
       <Fact name={t("search.device.firmware")} value={device.firmware} />
     </dl>

@@ -188,6 +188,9 @@ not read; each such change is listed under **Changed** with what to do.
 - Ranges somebody else searches no longer join one's own while the window is
   open: an SNMP community typed there went to their addresses too. The field
   says that every address searched receives it.
+- A device found by the search shows every address it was seen at, and a new
+  station is offered the one it answered for itself at before one another
+  device gives it.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

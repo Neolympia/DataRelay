@@ -30,6 +30,7 @@ function deviceOf(controller: string, parts: Partial<FoundDevice>): FoundDevice 
     firmware: null,
     name: null,
     address: null,
+    otherAddresses: [],
     mac: null,
     neighbourOf: null,
     neighbourPort: null,
