@@ -173,6 +173,10 @@ public sealed class StationEditor(
         return await OneAtATimeAsync(
             async () =>
             {
+                // Two ids that differ only in case are one station: on a disk
+                // that tells them apart a second file would name it twice, and
+                // the list of stations could not be read.
+                id = folder.Ids().FirstOrDefault(kept => kept.Equals(id, StringComparison.OrdinalIgnoreCase)) ?? id;
                 string? before = await folder.ReadAsync(id, ct);
 
                 // What cannot be read cannot be shown as changed in the log, and

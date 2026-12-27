@@ -89,6 +89,22 @@ public sealed class StationEditorTest : IAsyncDisposable
         Assert.NotEqual("10.0.5.40", summary.Endpoint);
     }
 
+    // A station saved under its id in another case is the same station, saved
+    // again: one file, one entry in the list, and the log names it as before.
+    // Risk: on a disk that tells case apart, a second file for the same id,
+    // after which the list of stations fails for everybody.
+    [Fact]
+    public async Task Save_UnderAnotherCaseOfItsId_IsTheSameStation()
+    {
+        await SaveAsync("line1", TestStation.Config());
+        EditOutcome outcome = await SaveAsync("LINE1", TestStation.Config().ReachedAt("10.0.5.41"));
+
+        Assert.Equal(EditStatus.Done, outcome.Status);
+        StationSummary summary = Assert.Single(await _overview.ListAsync(Ct));
+        Assert.Equal(("line1", TestProtocol.Completed("10.0.5.41")), (summary.Id, summary.Endpoint));
+        Assert.All(await _audit.FindAsync(new AuditQuery(Action: AuditAction.StationSaved), Ct), entry => Assert.Equal("line1", entry.Target));
+    }
+
     // A draft that would not run is still kept: losing half an hour of work
     // because one field is missing helps nobody.
     [Fact]
