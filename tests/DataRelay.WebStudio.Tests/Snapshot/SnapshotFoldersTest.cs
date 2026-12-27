@@ -1,5 +1,7 @@
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using DataRelay.Engine.Configuration;
+using DataRelay.Engine.Hosting;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.AuditCopy;
@@ -203,9 +205,11 @@ public sealed class SnapshotFoldersTest : IDisposable
     }
 
     // Where the audit log is copied to is told by its value, before and after,
-    // to an owner's restore, the only one that changes it. Tried with another
-    // server, with the same one, and with none before. Risk: a restore that
-    // sends the log elsewhere, whose entry says only that a file changed.
+    // to an owner's restore, the only one that changes it, with the
+    // certificates the server is trusted by. Tried with another server, with
+    // the same one, with none before, and with another certificate alone. Risk:
+    // a restore that sends the log elsewhere, or trusts another server in its
+    // place, whose entry says only that a file changed.
     [Fact]
     public void ARestoreThatMovesTheAuditCopy_NamesBothServers()
     {
@@ -221,6 +225,50 @@ public sealed class SnapshotFoldersTest : IDisposable
         Assert.DoesNotContain("plant:", _folders.Differences(snapshot, Role.Administrator), StringComparison.Ordinal);
         settings.Save(null);
         Assert.Contains("the audit log is copied to \"old.plant:6514\", before to no server", _folders.Differences(snapshot, Role.Owner), StringComparison.Ordinal);
+        using X509Certificate2 company = TestCertificates.Company();
+        settings.Save(new AuditCopyTarget("old.plant", 6514, company.ExportCertificatePem()));
+        Assert.Contains("the audit log is copied to \"old.plant:6514\", before to \"old.plant:6514\", trusting ", _folders.Differences(snapshot, Role.Owner), StringComparison.Ordinal);
+    }
+
+    // Which server, database and login a credential opens is told before and
+    // after when a restore changes them, and never its password; with only the
+    // password changed, the name alone. Risk: a restore that points a station
+    // at another database, whose entry reads as a password put back.
+    [Fact]
+    public void ARestoreThatMovesACredential_NamesBothDatabases()
+    {
+        var credentials = new SealedSecrets(Path.Combine(_root, "secrets"), _seal);
+        void Save(string server, string password) =>
+            credentials.Save("PRESS", new Credential(EngineSetup.Catalog.Providers[0].Name, new Secret($"Server={server};Database=Line;User ID=relay;Password={password}")));
+        WriteUsers(Admin);
+        Save("old", "a password");
+        SnapshotContent snapshot = _folders.Collect("PLANT-PC", DateTimeOffset.UnixEpoch);
+
+        Save("old", "another password");
+        Assert.Equal("changed credential \"credential-PRESS\"", _folders.Differences(snapshot, Role.Administrator));
+        Save("new", "a password");
+        Assert.Equal(
+            "changed credential \"credential-PRESS\" (now server \"old\", database \"Line\", login \"relay\"; before server \"new\", database \"Line\", login \"relay\")",
+            _folders.Differences(snapshot, Role.Administrator));
+    }
+
+    // A part of the data folder that cannot be compared is said to be so, and
+    // every other is told all the same, whatever the folder weighs in all:
+    // tried with one file larger than a whole snapshot may be. Risk: whoever restores hiding what changes behind
+    // stations made large on purpose.
+    [Fact]
+    public void APartThatCannotBeCompared_LeavesTheOthersTold()
+    {
+        SnapshotContent snapshot = ThenAndNow(Admin, Admin);
+        using (FileStream large = File.Create(OnDisk("stations", "Line1.sealed")))
+        {
+            large.SetLength(InstallationSnapshot.MaxFileBytes + 1L);
+        }
+
+        string told = _folders.Differences(snapshot, Role.Owner);
+
+        Assert.StartsWith("what it changes of each station is not known, since a file of now is too large to be compared; ", told, StringComparison.Ordinal);
+        Assert.Contains("changed credential \"credential-LINE1DB\"", told, StringComparison.Ordinal);
     }
 
     // The files are taken up to as many bytes as a snapshot can bring back,

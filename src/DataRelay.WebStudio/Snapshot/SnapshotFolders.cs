@@ -21,34 +21,44 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
     // bytes, before that file is read.
     public SnapshotContent Collect(string computer, DateTimeOffset at, long most = InstallationSnapshot.MaxFileBytes)
     {
-        long taken = 0;
+        long left = most;
         List<SnapshotEntry> files = [];
         foreach (SnapshotPart part in parts)
         {
             foreach (string path in Held(part))
             {
-                string file = OnDisk(part, path);
-                try
+                if (Taken(part, path, ref left) is { } file)
                 {
-                    taken += new FileInfo(file).Length;
-                    if (taken > most)
-                    {
-                        throw new SnapshotTooLargeException();
-                    }
-
-                    files.Add(new SnapshotEntry { Part = part.Name, Path = path, Content = File.ReadAllBytes(file) });
-                }
-                catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
-                {
-                }
-                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-                {
-                    throw new SnapshotUnreadableException(file, e);
+                    files.Add(file);
                 }
             }
         }
 
         return new SnapshotContent { MadeAt = at, Computer = computer, Files = files };
+    }
+
+    // One file, its length off the bytes left to take; null for one gone.
+    private static SnapshotEntry? Taken(SnapshotPart part, string path, ref long left)
+    {
+        string file = OnDisk(part, path);
+        try
+        {
+            left -= new FileInfo(file).Length;
+            if (left < 0)
+            {
+                throw new SnapshotTooLargeException();
+            }
+
+            return new SnapshotEntry { Part = part.Name, Path = path, Content = File.ReadAllBytes(file) };
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new SnapshotUnreadableException(file, e);
+        }
     }
 
     // A snapshot is sealed with the data key, so only its holder made it; the
@@ -185,36 +195,38 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         });
     }
 
-    // What ReplaceWith is about to add, change and remove, by name and never
-    // by value, for the audit log: counts alone would read the same for a
-    // snapshot of today and for one with a station, a credential or a password
-    // changed inside it. Asked before ReplaceWith.
+    // What ReplaceWith is about to add, change and remove, for the audit log:
+    // counts alone would read the same for a snapshot of today and for one with
+    // a station, a credential or a password changed inside it. By name and never
+    // by value, but for where a credential and the log's copy lead, which the
+    // page's own changes record too. One file is read at a time, so a data
+    // folder no snapshot could hold is still compared, and a part that cannot
+    // be leaves the others told. Asked before ReplaceWith.
     public string Differences(SnapshotContent content, Role restorer)
     {
         ArgumentNullException.ThrowIfNull(content);
-        SnapshotContent now;
-        try
-        {
-            now = Collect(string.Empty, default);
-        }
-        catch (SnapshotUnreadableException e)
-        {
-            return $"what it changes is not known, since {e.File} would not be read";
-        }
-        catch (SnapshotTooLargeException)
-        {
-            return "what it changes is not known, since the data folder of now is too large to be compared";
-        }
-
         List<string> told = [];
         foreach (SnapshotPart part in Reached(restorer).Where(part => part.Name != SnapshotPart.Accounts))
         {
-            Dictionary<string, byte[]> before = SaidIn(part, now);
-            Dictionary<string, byte[]> after = SaidIn(part, content);
-            Tell(part.Word, before, after);
+            Dictionary<string, Said> after = SaidIn(part, content.Files.Where(file => file.Part == part.Name));
+            Dictionary<string, Said>? before = null;
+            try
+            {
+                before = SaidIn(part, OfNow(part));
+                Tell(part.Word, before, after);
+            }
+            catch (SnapshotUnreadableException e)
+            {
+                told.Add($"what it changes of each {part.Word} is not known, since {e.File} would not be read");
+            }
+            catch (SnapshotTooLargeException)
+            {
+                told.Add($"what it changes of each {part.Word} is not known, since a file of now is too large to be compared");
+            }
+
             if (part.Name == SnapshotPart.AuditCopy)
             {
-                TellDestination(DestinationIn(before), DestinationIn(after));
+                TellDestination(before is null ? "a server not known" : DestinationIn(before), DestinationIn(after));
             }
         }
 
@@ -230,23 +242,23 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         return told.Count == 0 ? "nothing differs from what was there" : string.Join("; ", told);
 
         // Where the log goes from now on is what whoever reads it has to know.
-        void TellDestination(string? before, string? after)
+        void TellDestination(string before, string after)
         {
             if (before != after)
             {
-                told.Add($"the audit log is copied to {(after is null ? "no server" : GivenName.Quoted(after))}, before to {(before is null ? "no server" : GivenName.Quoted(before))}");
+                told.Add($"the audit log is copied to {after}, before to {before}");
             }
         }
 
-        void Tell(string word, Dictionary<string, byte[]> before, Dictionary<string, byte[]> after)
+        void Tell(string word, Dictionary<string, Said> before, Dictionary<string, Said> after)
         {
             Name("added", after.Keys.Except(before.Keys, StringComparer.Ordinal));
-            Name("changed", after.Keys.Where(name => before.TryGetValue(name, out byte[]? was) && !was.AsSpan().SequenceEqual(after[name])));
+            Name("changed", after.Keys.Where(name => before.TryGetValue(name, out Said? was) && was != after[name]));
             Name("removed", before.Keys.Except(after.Keys, StringComparer.Ordinal));
 
             void Name(string how, IEnumerable<string> names)
             {
-                string all = string.Join(", ", names.Order(StringComparer.Ordinal).Select(GivenName.Quoted));
+                string all = string.Join(", ", names.Order(StringComparer.Ordinal).Select(name => GivenName.Quoted(name) + Leading(word, before.GetValueOrDefault(name), after.GetValueOrDefault(name))));
                 if (all.Length > 0)
                 {
                     told.Add($"{how} {word} {all}");
@@ -255,16 +267,48 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         }
     }
 
-    private static string? DestinationIn(Dictionary<string, byte[]> said) =>
-        said.TryGetValue(AuditCopySettings.FileName, out byte[]? target) ? AuditCopySettings.TargetIn(target)?.Destination : null;
+    // Which database a credential opens from now on and opened before, where
+    // they differ.
+    private static string Leading(string word, Said? before, Said? after)
+    {
+        if (word != SnapshotPart.CredentialWord || before?.LeadsTo == after?.LeadsTo)
+        {
+            return string.Empty;
+        }
 
-    private static Dictionary<string, byte[]> SaidIn(SnapshotPart part, SnapshotContent content) =>
-        content.Files.Where(file => file.Part == part.Name).Select(part.Told).ToDictionary(file => file.Name, file => file.Said, StringComparer.Ordinal);
+        string?[] sides = [after is null ? null : $"now {after.LeadsTo ?? "not known"}", before is null ? null : $"before {before.LeadsTo ?? "not known"}"];
+        return $" ({string.Join("; ", sides.OfType<string>())})";
+    }
+
+    private static string DestinationIn(Dictionary<string, Said> said) =>
+        said.TryGetValue(AuditCopySettings.FileName, out Said? target) && target.LeadsTo is { } server ? server : "no server";
+
+    private static IEnumerable<SnapshotEntry> OfNow(SnapshotPart part)
+    {
+        foreach (string path in Held(part))
+        {
+            long left = InstallationSnapshot.MaxFileBytes;
+            if (Taken(part, path, ref left) is { } file)
+            {
+                yield return file;
+            }
+        }
+    }
+
+    // What each file says is kept as its hash: the files of a part together
+    // may be more than the memory should hold.
+    private static Dictionary<string, Said> SaidIn(SnapshotPart part, IEnumerable<SnapshotEntry> files) =>
+        files.Select(part.Told).ToDictionary(file => file.Name, file => SaidBy(file.Said, part.LeadsTo(file.Said)), StringComparer.Ordinal);
+
+    private static Said SaidBy(byte[] content, string? leadsTo = null) => new(Convert.ToHexString(SHA256.HashData(content)), leadsTo);
+
+    // A file's content by its hash, and where it leads, null for most.
+    private sealed record Said(string Hash, string? LeadsTo);
 
     // Each account as its file writes it, without what decides nothing about
     // access.
-    private static Dictionary<string, byte[]> ByName(IReadOnlyList<UserAccount> accounts) =>
-        accounts.ToDictionary(account => account.Name, account => UserStore.FileOf([account with { Language = null, Still = false }]), StringComparer.Ordinal);
+    private static Dictionary<string, Said> ByName(IReadOnlyList<UserAccount> accounts) =>
+        accounts.ToDictionary(account => account.Name, account => SaidBy(UserStore.FileOf([account with { Language = null, Still = false }])), StringComparer.Ordinal);
 
     private IReadOnlyList<UserAccount> After(SnapshotContent content, Role restorer) =>
         RoleHierarchy.RestoresEveryone(restorer) ? AccountsIn(content) : AccountsAfter(content, restorer);

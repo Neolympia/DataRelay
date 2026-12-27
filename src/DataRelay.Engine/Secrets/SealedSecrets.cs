@@ -98,7 +98,9 @@ public sealed class SealedSecrets(string folder, DataSeal seal) : ISecretResolve
         return CredentialIn(value) is { } credential ? (state, credential) : (SealedState.Unreadable, null);
     }
 
-    private static Credential? CredentialIn(byte[] value)
+    // The credential a file keeps, out of its seal; null for one that does not
+    // say its provider and its connection.
+    public static Credential? CredentialIn(byte[] value)
     {
         try
         {
