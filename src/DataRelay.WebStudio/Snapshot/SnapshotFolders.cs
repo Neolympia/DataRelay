@@ -141,14 +141,7 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         }
 
         byte[]? accountsAfter = RoleHierarchy.RestoresEveryone(restorer) ? null : UserStore.FileOf(AccountsAfter(content, restorer));
-        IReadOnlySet<Capability> may = RoleCapabilities.Of(restorer, []);
-        foreach (SnapshotPart part in parts.Where(part => part.Name switch
-        {
-            SnapshotPart.Accounts => accountsAfter is null,
-            SnapshotPart.AuditCopy => may.Contains(Capability.ManageAuditCopy),
-            SnapshotPart.FourEyes => may.Contains(Capability.ManageFourEyes),
-            _ => true
-        }))
+        foreach (SnapshotPart part in Reached(restorer))
         {
             SnapshotEntry[] kept = [.. content.Files.Where(file => file.Part == part.Name)];
             foreach (string path in Held(part).Except(kept.Select(file => file.Path), StringComparer.Ordinal))
@@ -168,6 +161,82 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         }
     }
 
+    // The parts whose files a restorer replaces; the accounts, without the
+    // power over all of them, are changed one by one instead.
+    private IEnumerable<SnapshotPart> Reached(Role restorer)
+    {
+        IReadOnlySet<Capability> may = RoleCapabilities.Of(restorer, []);
+        return parts.Where(part => part.Name switch
+        {
+            SnapshotPart.Accounts => RoleHierarchy.RestoresEveryone(restorer),
+            SnapshotPart.AuditCopy => may.Contains(Capability.ManageAuditCopy),
+            SnapshotPart.FourEyes => may.Contains(Capability.ManageFourEyes),
+            _ => true
+        });
+    }
+
+    // What ReplaceWith is about to add, change and remove, by name and never
+    // by value, for the audit log: counts alone would read the same for a
+    // snapshot of today and for one with a station, a credential or a password
+    // changed inside it. Asked before ReplaceWith.
+    public string Differences(SnapshotContent content, Role restorer)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        SnapshotContent now;
+        try
+        {
+            now = Collect(string.Empty, default);
+        }
+        catch (SnapshotUnreadableException e)
+        {
+            return $"what it changes is not known, since {e.File} would not be read";
+        }
+
+        List<string> told = [];
+        foreach (SnapshotPart part in Reached(restorer).Where(part => part.Name != SnapshotPart.Accounts))
+        {
+            Tell(part.Word, SaidIn(part, now), SaidIn(part, content));
+        }
+
+        if (Current() is { } current)
+        {
+            Tell("account", ByName(current), ByName(After(content, restorer)));
+        }
+        else
+        {
+            told.Add("the accounts of before would not open");
+        }
+
+        return told.Count == 0 ? "nothing differs from what was there" : string.Join("; ", told);
+
+        void Tell(string word, Dictionary<string, byte[]> before, Dictionary<string, byte[]> after)
+        {
+            Name("added", after.Keys.Except(before.Keys, StringComparer.Ordinal));
+            Name("changed", after.Keys.Where(name => before.TryGetValue(name, out byte[]? was) && !was.AsSpan().SequenceEqual(after[name])));
+            Name("removed", before.Keys.Except(after.Keys, StringComparer.Ordinal));
+
+            void Name(string how, IEnumerable<string> names)
+            {
+                string all = string.Join(", ", names.Order(StringComparer.Ordinal).Select(GivenName.Quoted));
+                if (all.Length > 0)
+                {
+                    told.Add($"{how} {word} {all}");
+                }
+            }
+        }
+    }
+
+    private static Dictionary<string, byte[]> SaidIn(SnapshotPart part, SnapshotContent content) =>
+        content.Files.Where(file => file.Part == part.Name).Select(part.Told).ToDictionary(file => file.Name, file => file.Said, StringComparer.Ordinal);
+
+    // Each account as its file writes it, without what decides nothing about
+    // access.
+    private static Dictionary<string, byte[]> ByName(IReadOnlyList<UserAccount> accounts) =>
+        accounts.ToDictionary(account => account.Name, account => UserStore.FileOf([account with { Language = null, Still = false }]), StringComparer.Ordinal);
+
+    private IReadOnlyList<UserAccount> After(SnapshotContent content, Role restorer) =>
+        RoleHierarchy.RestoresEveryone(restorer) ? AccountsIn(content) : AccountsAfter(content, restorer);
+
     // The accounts whose slot of the data key still holds after ReplaceWith:
     // there now and after it, with the same password, and still of a role
     // that holds one. Asked before ReplaceWith, which replaces the accounts
@@ -176,8 +245,7 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
     {
         ArgumentNullException.ThrowIfNull(content);
         Dictionary<string, string?> now = (Current() ?? []).ToDictionary(account => account.Name, account => account.PasswordHash, StringComparer.OrdinalIgnoreCase);
-        IReadOnlyList<UserAccount> after = RoleHierarchy.RestoresEveryone(restorer) ? AccountsIn(content) : AccountsAfter(content, restorer);
-        return [.. after.Where(account => account.HoldsKeySlot && now.TryGetValue(account.Name, out string? hash) && hash == account.PasswordHash).Select(account => account.Name)];
+        return [.. After(content, restorer).Where(account => account.HoldsKeySlot && now.TryGetValue(account.Name, out string? hash) && hash == account.PasswordHash).Select(account => account.Name)];
     }
 
     // The accounts of now the restorer may not give, then those of the

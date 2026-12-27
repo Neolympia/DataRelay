@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Cryptography;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Audit;
@@ -106,7 +107,7 @@ public static class SnapshotEndpoints
                 .As(StatusCodes.Status500InternalServerError);
         }
 
-        string detail = $"{snapshot.Summarize(content).Detail()}, under a password: {(password is null ? "no" : "yes")}";
+        string detail = $"{snapshot.Summarize(content).Detail()}, under a password: {(password is null ? "no" : "yes")}, {IdOf(file)}";
         await audit.RecordAsync(
             new AuditRecord(AuditAction.SnapshotExported, AuditActor.Of(context), Detail: detail),
             () =>
@@ -117,6 +118,10 @@ public static class SnapshotEndpoints
             ct);
         return Results.File(file, "application/octet-stream", snapshot.FileName());
     }
+
+    // Tells one file from another in the audit log, so a snapshot brought can
+    // be matched with the one taken: altered in between, it has another.
+    private static string IdOf(byte[] file) => $"file SHA-256 {Convert.ToHexStringLower(SHA256.HashData(file))}";
 
     // The file is read before anything is recorded, so a wrong password or a
     // file of something else leaves no entry. The restorer's role goes with
@@ -163,7 +168,7 @@ public static class SnapshotEndpoints
 
         SnapshotSummary summary = snapshot.Summarize(content);
         await audit.RecordAsync(
-            new AuditRecord(AuditAction.SnapshotImported, AuditActor.Of(context), Detail: summary.Detail()),
+            new AuditRecord(AuditAction.SnapshotImported, AuditActor.Of(context), Detail: $"{summary.Detail()}, {IdOf(file)}"),
             () =>
             {
                 snapshot.PutAside(content, restorer.Name, restorer.Role);

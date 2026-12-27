@@ -139,14 +139,15 @@ public sealed class UserStore : IDisposable
 
         return file.Users is { } users && AllWhole(users)
             ? Task.FromResult(new UserStore(folder, audit, hashIterations, users))
-            : throw new InvalidDataException($"{path} holds an account without its name, role, grants or stamp, with a name DataRelay refuses, or with a grant or a role its rules refuse.");
+            : throw new InvalidDataException($"{path} holds an account without its name, role, grants or stamp, with a name DataRelay refuses or another account has, or with a grant or a role its rules refuse.");
     }
 
     // Every account carries what every later check takes for granted, a name
-    // some version gave, and a role and grants the
-    // hierarchy admits.
+    // some version gave, whatever its case to no other account, and a role and
+    // grants the hierarchy admits.
     private static bool AllWhole(IReadOnlyList<UserAccount> users) =>
-        users.All(user => user is { Name: not null, Grants: not null, Stamp: not null } && AccountName.IsKept(user.Name) && RoleHierarchy.Admits(user));
+        users.All(user => user is { Name: not null, Grants: not null, Stamp: not null } && AccountName.IsKept(user.Name) && RoleHierarchy.Admits(user))
+        && users.DistinctBy(user => user.Name, StringComparer.OrdinalIgnoreCase).Count() == users.Count;
 
     public UserAccount? Find(string name)
     {

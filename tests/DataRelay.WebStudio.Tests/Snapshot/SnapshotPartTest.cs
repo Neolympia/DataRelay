@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Snapshot;
 using DataRelay.WebStudio.Tests.Hosting;
 using Xunit;
@@ -28,7 +29,7 @@ public sealed class SnapshotPartTest
     {
         await using StudioHost host = await StudioHost.StartAsync(https: true);
         await host.AdminAsync();
-        IReadOnlyList<SnapshotPart> parts = SnapshotPart.In(host.Data, host.Stations, host.Secrets, host.Protocols);
+        IReadOnlyList<SnapshotPart> parts = SnapshotPart.In(host.Data, host.Stations, host.Secrets, host.Protocols, new DataSeal("key", null, host.Data));
 
         string[] unclassified =
         [
@@ -48,7 +49,7 @@ public sealed class SnapshotPartTest
     [Fact]
     public void OnlyTheProtocolsPart_ReachesIntoSubfolders()
     {
-        IReadOnlyList<SnapshotPart> parts = SnapshotPart.In("data", "stations", "secrets", "protocols");
+        IReadOnlyList<SnapshotPart> parts = SnapshotPart.In("data", "stations", "secrets", "protocols", new DataSeal("key", null));
 
         Assert.Equal([SnapshotPart.Protocols], parts.Where(part => part.WholeTree).Select(part => part.Name));
     }

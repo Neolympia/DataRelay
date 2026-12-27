@@ -1,4 +1,5 @@
 using System.Text;
+using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Snapshot;
@@ -64,7 +65,7 @@ public sealed class SnapshotFoldersTest : IDisposable
     }
 
     private IReadOnlyList<SnapshotPart> Parts =>
-        SnapshotPart.In(_root, Path.Combine(_root, "stations"), Path.Combine(_root, "secrets"), Path.Combine(_root, "protocols"));
+        SnapshotPart.In(_root, Path.Combine(_root, "stations"), Path.Combine(_root, "secrets"), Path.Combine(_root, "protocols"), _seal);
 
     private SealedFolder Accounts => AccessSetup.FolderIn(_root, _seal);
 
@@ -157,6 +158,47 @@ public sealed class SnapshotFoldersTest : IDisposable
         Assert.Equal([("Ada", "then"), ("Old", "then"), ("Aud", "then"), ("Bob", "then"), ("Max", "then"), ("eve", "then")], AccountsOnDisk());
         Assert.Equal("then target.sealed", File.ReadAllText(OnDisk("audit-copy", "target.sealed")));
         Assert.Equal("then four-eyes.sealed", File.ReadAllText(OnDisk("four-eyes", "four-eyes.sealed")));
+    }
+
+    // What a restore changes is told by name, added, changed or removed, and
+    // never by value: a file sealed again with the same content does not count,
+    // nor does a language chosen since, and what the restorer does not reach
+    // is not told. Tried with a station, a credential, an account and a
+    // trusted certificate of each kind, and four eyes an administrator leaves
+    // as they are. Risk: a snapshot of today with one station or one password
+    // changed inside it, whose entry reads as if nothing had changed.
+    [Fact]
+    public void WhatARestoreChanges_IsToldByName()
+    {
+        SealedFolder stations = StationFile.SealedIn(Path.Combine(_root, "stations"), _seal);
+        var credentials = new SealedSecrets(Path.Combine(_root, "secrets"), _seal);
+        void Save(string time, string own)
+        {
+            stations.Write("same", "{}"u8.ToArray());
+            stations.Write("line", Encoding.UTF8.GetBytes(time));
+            credentials.Save("PRESS", TestCredential.Of("secret of " + time));
+            Put(OnDisk("protocols", "opcUa/trusted/certs/plc.der"), time);
+            Put(OnDisk("protocols", $"opcUa/trusted/certs/{own}.der"), own);
+            Put(OnDisk("four-eyes", "four-eyes.sealed"), time);
+        }
+
+        Save("then", "old");
+        WriteUsers(UsersOf(("Ada", Role.Owner, "then"), ("Bob", Role.Operator, "then"), ("Max", Role.Maintainer, "s")));
+        SnapshotContent snapshot = _folders.Collect("PLANT-PC", DateTimeOffset.UnixEpoch);
+        Save("then", "old");
+        WriteUsers(UsersOf(("Ada", Role.Owner, "then"), ("Bob", Role.Operator, "then"), ("Max", Role.Maintainer, "s")).Replace("\"name\":\"Max\"", "\"name\":\"Max\",\"language\":\"it\"", StringComparison.Ordinal));
+        Assert.Equal("nothing differs from what was there", _folders.Differences(snapshot, Role.Owner));
+
+        File.Delete(OnDisk("protocols", "opcUa/trusted/certs/old.der"));
+        Save("now", "new");
+        WriteUsers(UsersOf(("Ada", Role.Owner, "now"), ("Bob", Role.Operator, "now"), ("Eve", Role.Operator, "now")));
+
+        const string Common = "changed station \"line\"; changed credential \"credential-PRESS\"; added protocol file \"opcUa/trusted/certs/old.der\"; changed protocol file \"opcUa/trusted/certs/plc.der\"; removed protocol file \"opcUa/trusted/certs/new.der\"; added account \"Max\"; changed account ";
+        Assert.Equal(Common + "\"Bob\"; removed account \"Eve\"", _folders.Differences(snapshot, Role.Administrator));
+        Assert.Equal(Common.Replace("; changed credential", "; changed four eyes switch \"four-eyes\"; changed credential", StringComparison.Ordinal) + "\"Ada\", \"Bob\"; removed account \"Eve\"", _folders.Differences(snapshot, Role.Owner));
+
+        File.WriteAllBytes(Accounts.PathOf(UserStore.FileName), [1, 2, 3]);
+        Assert.EndsWith("; the accounts of before would not open", _folders.Differences(snapshot, Role.Administrator), StringComparison.Ordinal);
     }
 
     // A restore that keeps some accounts of now, and finds them unreadable,
@@ -254,7 +296,7 @@ public sealed class SnapshotFoldersTest : IDisposable
     // part that takes it, once whatever its case, on a plain path inside the
     // part's folder, in a subfolder only where the part reaches into them. Tried
     // with each rule broken alone - no accounts, accounts without an owner,
-    // accounts that do not open, an unknown part, a path the part does not
+    // two of one name, accounts that do not open, an unknown part, a path the part does not
     // take (the data key), a subfolder of the stations, a step out, a rooted
     // path, a backslash, an empty step, and the same file twice in another
     // case, and a file without content - beside the snapshot that passes.
@@ -269,6 +311,7 @@ public sealed class SnapshotFoldersTest : IDisposable
         Assert.True(_folders.CanBeRestored(With(admin, station)));
         Assert.False(_folders.CanBeRestored(With(station)));
         Assert.False(_folders.CanBeRestored(With(UsersEntry(OperatorOnly), station)));
+        Assert.False(_folders.CanBeRestored(With(UsersEntry(UsersOf(("Ada", Role.Owner, "s"), ("ada", Role.Operator, "s"))), station)));
         Assert.False(_folders.CanBeRestored(With(new SnapshotEntry { Part = SnapshotPart.Accounts, Path = "users.sealed", Content = Encoding.UTF8.GetBytes(Admin) })));
 
         string[] wrongPaths = ["../Line1.sealed", "/Line1.sealed", "C:/Line1.sealed", "sub\\Line1.sealed", "a//b.sealed", "./Line1.sealed"];

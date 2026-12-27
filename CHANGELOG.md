@@ -193,6 +193,10 @@ not read; each such change is listed under **Changed** with what to do.
   device gives it.
 - A snapshot holding a file this computer cannot write under its name is
   refused when it is brought, instead of stopping every start after it.
+- The audit entry of a restored snapshot names the stations, credentials,
+  accounts, certificates and settings it added, changed and removed, and those
+  of a snapshot taken or brought hold the file's SHA-256. A users file with two
+  accounts of one name is refused.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

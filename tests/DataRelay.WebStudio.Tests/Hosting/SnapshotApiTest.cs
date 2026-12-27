@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using DataRelay.Engine.Hosting;
@@ -211,7 +212,8 @@ public sealed class SnapshotApiTest : SignedInAdministrator
 
     // The entries of an export and of an import say what the snapshot holds,
     // each yes or no as it is: an export says whether the file is under a
-    // password, and both say whether the audit log is copied elsewhere,
+    // password, and both say which file it is by its SHA-256, so one altered
+    // in between is told from the one taken, whether the audit log is copied elsewhere,
     // whether four eyes are on and whether DataRelay's own HTTPS certificate
     // is in. Tried with none kept and no password, then with all kept and a
     // password. An entry that said otherwise would be false for good in a log
@@ -229,7 +231,9 @@ public sealed class SnapshotApiTest : SignedInAdministrator
         Assert.Equal(HttpStatusCode.OK, (await ImportAsync(Admin, plain)).StatusCode);
         string exported = await NewestDetailAsync(AuditAction.SnapshotExported);
         string imported = await NewestDetailAsync(AuditAction.SnapshotImported);
-        Assert.EndsWith("under a password: no", exported, StringComparison.Ordinal);
+        string file = $", file SHA-256 {Convert.ToHexStringLower(SHA256.HashData(plain))}";
+        Assert.EndsWith("under a password: no" + file, exported, StringComparison.Ordinal);
+        Assert.EndsWith(file, imported, StringComparison.Ordinal);
         Assert.Contains("audit log copied elsewhere: no, four eyes on: no, own HTTPS certificate: no,", exported, StringComparison.Ordinal);
         Assert.Contains("audit log copied elsewhere: no, four eyes on: no, own HTTPS certificate: no,", imported, StringComparison.Ordinal);
         Assert.DoesNotContain("under a password", imported, StringComparison.Ordinal);
@@ -246,7 +250,7 @@ public sealed class SnapshotApiTest : SignedInAdministrator
         exported = await NewestDetailAsync(AuditAction.SnapshotExported);
         imported = await NewestDetailAsync(AuditAction.SnapshotImported);
         Assert.Contains("audit log copied elsewhere: yes, four eyes on: yes, own HTTPS certificate: yes,", exported, StringComparison.Ordinal);
-        Assert.EndsWith("under a password: yes", exported, StringComparison.Ordinal);
+        Assert.Contains("under a password: yes, ", exported, StringComparison.Ordinal);
         Assert.Contains("audit log copied elsewhere: yes, four eyes on: yes, own HTTPS certificate: yes,", imported, StringComparison.Ordinal);
     }
 

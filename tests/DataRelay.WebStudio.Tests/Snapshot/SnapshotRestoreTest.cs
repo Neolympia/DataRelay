@@ -136,7 +136,8 @@ public sealed class SnapshotRestoreTest : IDisposable
         Assert.False(closed.IsClosed("any", DateTimeOffset.UtcNow.AddMinutes(1)));
     }
 
-    // The log says who asked, with their role, and what came in, and never a
+    // The log says who asked, with their role, what came in and what it added
+    // or took away, by name, and never a
     // value: at a start nobody is signed in, so without the name the entry
     // would not say who replaced the data folder, nor without the role what
     // it could reach; a value in it would be copied to the syslog
@@ -152,7 +153,8 @@ public sealed class SnapshotRestoreTest : IDisposable
         AuditEntry entry = Assert.Single(await log.FindAsync(new AuditQuery(), Ct), each => each.Action == AuditAction.SnapshotRestored);
         Assert.Contains("Ada, as Owner,", entry.Detail, StringComparison.Ordinal);
         Assert.Contains("OLD-PC", entry.Detail, StringComparison.Ordinal);
-        Assert.Contains("1 credential(s)", entry.Detail, StringComparison.Ordinal);
+        Assert.Contains("1 credential(s) (\"RESTOREDDB\")", entry.Detail, StringComparison.Ordinal);
+        Assert.Contains("; added station \"restored\"; removed station \"before\"; added online station \"restored\"", entry.Detail, StringComparison.Ordinal);
         foreach (string file in Directory.GetFiles(Path.Combine(_root, "audit"), "*", SearchOption.AllDirectories))
         {
             Assert.DoesNotContain("the old password", await File.ReadAllTextAsync(file, Ct), StringComparison.Ordinal);

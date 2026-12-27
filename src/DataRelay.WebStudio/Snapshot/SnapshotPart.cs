@@ -24,16 +24,22 @@ public sealed class SnapshotPart
     public const string Protocols = "protocols";
 
     private readonly Func<string, bool> _holds;
+    private readonly SealedFolder? _sealed;
 
-    private SnapshotPart(string name, string folder, bool wholeTree, Func<string, bool> holds)
+    private SnapshotPart(string name, string word, string folder, bool wholeTree, Func<string, bool> holds, SealedFolder? sealedAs = null)
     {
         Name = name;
+        Word = word;
         Folder = folder;
         WholeTree = wholeTree;
         _holds = holds;
+        _sealed = sealedAs;
     }
 
     public string Name { get; }
+
+    // What one of its files is, for the audit log.
+    public string Word { get; }
 
     public string Folder { get; }
 
@@ -42,6 +48,22 @@ public sealed class SnapshotPart
     public bool WholeTree { get; }
 
     public bool Holds(string path) => _holds(path);
+
+    // What a file of the part is called, a sealed one as what it holds, and
+    // what it says, out of its seal: sealed twice, the same content gives two
+    // files with nothing in common. One that will not open is told by its
+    // bytes.
+    public (string Name, byte[] Said) Told(SnapshotEntry file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        if (_sealed is null)
+        {
+            return (file.Path, file.Content);
+        }
+
+        string name = Path.GetFileNameWithoutExtension(file.Path);
+        return (name, _sealed.Unseal(name, file.Content) ?? file.Content);
+    }
 
     // Left out on purpose: the data key, which the snapshot must not open
     // itself with; the audit log and the stations' versions, which a restore
@@ -54,22 +76,22 @@ public sealed class SnapshotPart
     // ProtocolFolders.IsKept), a file there half saved among it. The
     // HTTPS certificate is DataRelay's own, where SelfSignedCertificate keeps
     // it: one the plant provides is the plant's to keep, wherever it is.
-    public static IReadOnlyList<SnapshotPart> In(string dataDirectory, string stations, string secrets, string protocols)
+    public static IReadOnlyList<SnapshotPart> In(string dataDirectory, string stations, string secrets, string protocols, DataSeal seal)
     {
         string users = UserStore.FileName + DataSeal.Extension;
         string fourEyes = FourEyesSwitch.FileName + DataSeal.Extension;
         string auditCopyTarget = AuditCopySettings.FileName + DataSeal.Extension;
         return
         [
-            new(Stations, stations, false, IsSealed),
-            new(Online, StationFile.OnlineIn(stations), false, IsSealed),
-            new(Drafts, DraftFolder.DirectoryIn(dataDirectory), false, IsSealed),
-            new(FourEyes, dataDirectory, false, path => path == fourEyes),
-            new(Credentials, secrets, false, IsSealed),
-            new(Accounts, dataDirectory, false, path => path == users),
-            new(AuditCopy, AuditCopySetup.DirectoryIn(dataDirectory), false, path => path == auditCopyTarget),
-            new(Https, Path.Combine(dataDirectory, "https"), false, path => path == "certificate.pfx"),
-            new(Protocols, protocols, true, path => ProtocolFolders.IsKept(EngineSetup.Catalog, path) && !path.EndsWith(".saving", StringComparison.Ordinal)),
+            new(Stations, "station", stations, false, IsSealed, StationFile.SealedIn(stations, seal)),
+            new(Online, "online station", StationFile.OnlineIn(stations), false, IsSealed, StationFile.OnlineSealedIn(stations, seal)),
+            new(Drafts, "approvals of", DraftFolder.DirectoryIn(dataDirectory), false, IsSealed, DraftFolder.SealedIn(dataDirectory, seal)),
+            new(FourEyes, "four eyes switch", dataDirectory, false, path => path == fourEyes, FourEyesSwitch.SealedIn(dataDirectory, seal)),
+            new(Credentials, "credential", secrets, false, IsSealed, SealedSecrets.SealedIn(secrets, seal)),
+            new(Accounts, "account", dataDirectory, false, path => path == users),
+            new(AuditCopy, "audit copy setting", AuditCopySetup.DirectoryIn(dataDirectory), false, path => path == auditCopyTarget, AuditCopySetup.FolderIn(dataDirectory, seal)),
+            new(Https, "HTTPS file", Path.Combine(dataDirectory, "https"), false, path => path == "certificate.pfx"),
+            new(Protocols, "protocol file", protocols, true, path => ProtocolFolders.IsKept(EngineSetup.Catalog, path) && !path.EndsWith(".saving", StringComparison.Ordinal)),
         ];
     }
 

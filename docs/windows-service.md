@@ -292,12 +292,12 @@ does not open.
 
 In the studio, open **Backup** and choose **Take a snapshot**. A password is
 optional: leave both fields empty for none. With one, which follows the same
-rules as the key copy's below, the file needs the password as well as the
-key, so a file that leaves the plant stays closed to whoever later finds the key
+rules as the key copy's below, the file needs the password as well as the key,
+so a file that leaves the plant stays closed to whoever later finds the key
 too. The browser downloads `DataRelay-<COMPUTER>-<yyyy-MM-dd>.drsnapshot`.
 DataRelay does not store the file or the password; the audit log records who
 took it, the names of its stations and credentials and how many accounts it
-holds, never a value.
+holds, with the file's SHA-256, never a value.
 
 When another program holds a file open, a backup agent or an antivirus,
 DataRelay retries for about three seconds. If the file is still held, or
@@ -322,20 +322,23 @@ for whoever can restore one, takes the file away.
 Restart-Service DataRelay
 ```
 
-At that start, before anything reads the data folder, the snapshot replaces what
-it holds: whatever it does not hold is deleted, and the stations start on what
-it held. Restored by an administrator, it leaves as they are now the accounts of
-owners, administrators and auditors, where the audit log is copied to and
-whether four eyes are on: a restore is no way around [who manages
+At that start, before anything reads the data folder, the snapshot replaces
+what it holds: whatever it does not hold is deleted, and the stations start on
+what it held. Restored by an administrator, it leaves as they are now the
+accounts of owners, administrators and auditors, where the audit log is copied
+to and whether four eyes are on: a restore is no way around [who manages
 whom](access-and-audit.md#roles-and-permissions). Restored by an owner, it
-replaces them too. The audit log records who asked and what came in, and the log
+replaces them too. The audit log records who asked, what came in and, by name,
+which stations, credentials, accounts, certificates and settings it added,
+changed or removed; the entry of the snapshot brought holds the file's
+SHA-256, the same as when it was taken unless somebody altered it. The log
 says so (event 6012). Every session open before it ends: whoever was signed in
-signs in again. If the snapshot cannot be put in place, DataRelay stops with the
-reason (event 6008) rather than run on a mix of old and new, and does it all
-again at the next start. A snapshot waiting that no longer opens is reported
-(event 6013) and leaves the data folder as it is; one an administrator brought
-before four eyes were turned on is discarded, with an entry in the audit log
-(event 6029).
+signs in again. If the snapshot cannot be put in place, DataRelay stops with
+the reason (event 6008) rather than run on a mix of old and new, and does it
+all again at the next start. A snapshot waiting that no longer opens is
+reported (event 6013) and leaves the data folder as it is; one an
+administrator brought before four eyes were turned on is discarded, with an
+entry in the audit log (event 6029).
 
 **Any later restart applies it too**, even a blackout weeks later: restart when
 you upload, or discard it.

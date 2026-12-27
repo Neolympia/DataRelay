@@ -57,7 +57,7 @@ public static class SnapshotRestore
         }
 
         await log.RecordAsync(
-            new AuditRecord(AuditAction.SnapshotRestored, itself, Detail: $"{asked}: {place.Folders.Summarize(content).Detail()}"),
+            new AuditRecord(AuditAction.SnapshotRestored, itself, Detail: $"{asked}: {place.Folders.Summarize(content).Detail()}; {place.Folders.Differences(content, waiting.Restorer)}"),
             () =>
             {
                 place.Sessions(clock).CloseAll();

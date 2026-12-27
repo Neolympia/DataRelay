@@ -13,7 +13,7 @@ public sealed class SnapshotPlace(string dataDirectory, string stations, string 
     private readonly SealedFolder _kept = SealedIn(dataDirectory, seal);
 
     public SnapshotFolders Folders { get; } = new(
-        SnapshotPart.In(dataDirectory, stations, Path.Combine(dataDirectory, "secrets"), protocols),
+        SnapshotPart.In(dataDirectory, stations, Path.Combine(dataDirectory, "secrets"), protocols, seal),
         AccessSetup.FolderIn(dataDirectory, seal));
 
     public bool CanBeRestored(SnapshotContent content, byte[]? key) =>
