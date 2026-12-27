@@ -7,10 +7,19 @@ namespace DataRelay.Engine.Search;
 // The addresses the stations' PLCs are at. A host written as a name is
 // resolved once for each search, since its answer is asked for at every
 // reading of it.
+#pragma warning disable CA1001 // The semaphore holds nothing to let go of unless its wait handle is asked for
 internal sealed class StationAddresses(Func<string, CancellationToken, Task<IPAddress[]>> resolve, TimeProvider clock)
+#pragma warning restore CA1001
 {
     // A name no server knows must not hold up the list of devices.
     internal static readonly TimeSpan Wait = TimeSpan.FromSeconds(2);
+
+    // A resolver that blocks keeps a thread, past the wait too, and the
+    // engine's runs need them: a station may name any host, and there are up
+    // to 256.
+    internal const int MostAtOnce = 16;
+
+    private readonly SemaphoreSlim _room = new(MostAtOnce);
 
     private readonly ConcurrentDictionary<string, Lazy<Task<IPAddress[]>>> _resolved = new(StringComparer.OrdinalIgnoreCase);
 
@@ -43,11 +52,25 @@ internal sealed class StationAddresses(Func<string, CancellationToken, Task<IPAd
         {
             // Off the caller's thread and no longer than that: a system's
             // resolver may block, or not heed the token.
-            return await Task.Run(() => resolve(name, time.Token), time.Token).WaitAsync(time.Token);
+            await _room.WaitAsync(time.Token);
+            return await Task.Run(() => AskAsync(name, time.Token), CancellationToken.None).WaitAsync(time.Token);
         }
         catch (Exception e) when (e is SocketException or OperationCanceledException or ArgumentException)
         {
             return [];
+        }
+    }
+
+    // The room is given back when the resolver answers, however late.
+    private async Task<IPAddress[]> AskAsync(string name, CancellationToken ct)
+    {
+        try
+        {
+            return await resolve(name, ct);
+        }
+        finally
+        {
+            _room.Release();
         }
     }
 }

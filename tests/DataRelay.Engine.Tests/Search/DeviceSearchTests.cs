@@ -387,6 +387,29 @@ public sealed class DeviceSearchTests
         Assert.Equal(2, resolved);
     }
 
+    // The names of the stations' hosts are resolved a few at once, and one
+    // still blocked after its wait goes on counting. Tried with forty hosts
+    // and a resolver that never answers nor heeds its token. Risk: stations
+    // that name hosts nobody knows holding the threads the runs need.
+    [Fact]
+    public async Task HostsAreResolvedAFewAtOnce_ThoseThatNeverAnswerIncluded()
+    {
+        int asked = 0;
+        var never = new TaskCompletionSource<IPAddress[]>();
+        var addresses = new StationAddresses(
+            (_, _) =>
+            {
+                Interlocked.Increment(ref asked);
+                return never.Task;
+            },
+            TimeProvider.System);
+        StationHost[] stations = [.. Enumerable.Range(0, 40).Select(at => new StationHost($"Station {at}", $"host{at}.plant"))];
+
+        Assert.Empty(await addresses.OfAsync(stations));
+
+        Assert.Equal(StationAddresses.MostAtOnce, asked);
+    }
+
     // One search at a time: asking while one runs begins none, whoever
     // asks and whatever for, and its results serve until they are too old or
     // a person asks again. Risk: every person who opens the window doubling
