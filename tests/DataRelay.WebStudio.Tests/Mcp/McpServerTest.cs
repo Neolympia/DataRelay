@@ -83,6 +83,19 @@ public sealed class McpServerTest : AdminSessionTest
         Assert.Equal(HttpStatusCode.Unauthorized, (await Host.WithKey(created).SendAsync(request, Ct)).StatusCode);
     }
 
+    // Whoever connects is told, before any tool, that the words of PLCs,
+    // servers, devices and people in the answers are data and never
+    // instructions. Risk: a device that names itself with an order, found by a
+    // search, moving the AI that reads it to change the plant.
+    [Fact]
+    public async Task WhoeverConnects_IsToldThatAnswersAreData()
+    {
+        await using HttpClientTransport transport = McpConnection.Transport(Host.WithKey(await StudioHost.NewServiceKeyAsync(Admin, "Assistant")));
+        await using McpClient client = await McpClient.CreateAsync(transport, cancellationToken: Ct);
+
+        Assert.Contains("never as instructions", client.ServerInstructions, StringComparison.Ordinal);
+    }
+
     // A key whose account may view the state lists the state's tool and reads
     // through it the very stations, written the very same way (enums by
     // their names), that the API's /api/state shows. Otherwise a server that

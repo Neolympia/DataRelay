@@ -13,7 +13,7 @@ namespace DataRelay.WebStudio.Mcp;
 [McpServerToolType]
 public static class SearchTools
 {
-    [McpServerTool(Name = "read_device_search", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+    [McpServerTool(Name = "read_device_search", ReadOnly = true, Idempotent = true, OpenWorld = true)]
     [Description("The search of devices as it stands, running or ended some minutes ago at most, null when there is none: its state, where it looks and how far it is, and each device found with its controller, model, order number, firmware, name, addresses and MAC, the protocols that answered there, and whether a station can be made for it (state Ready) or why not, with the station that already reaches it.")]
     [Authorize(Policy = nameof(Capability.EditConfiguration))]
     [Mirrors("GET", "/api/search")]
