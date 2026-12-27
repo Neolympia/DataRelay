@@ -15,9 +15,12 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
     // A file gone between the listing and the reading, as one replaced or
     // rejected meanwhile by a protocol's library, was not there to be taken. One
     // that is there and will not be read stops the snapshot: without it, a
-    // restore would remove that file.
-    public SnapshotContent Collect(string computer, DateTimeOffset at)
+    // restore would remove that file. They are all held in memory, that of the
+    // process the stations run in: the reading stops at the first past most
+    // bytes, before that file is read.
+    public SnapshotContent Collect(string computer, DateTimeOffset at, long most = InstallationSnapshot.MaxFileBytes)
     {
+        long taken = 0;
         List<SnapshotEntry> files = [];
         foreach (SnapshotPart part in parts)
         {
@@ -26,6 +29,12 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
                 string file = OnDisk(part, path);
                 try
                 {
+                    taken += new FileInfo(file).Length;
+                    if (taken > most)
+                    {
+                        throw new SnapshotTooLargeException();
+                    }
+
                     files.Add(new SnapshotEntry { Part = part.Name, Path = path, Content = File.ReadAllBytes(file) });
                 }
                 catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
@@ -190,6 +199,10 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         catch (SnapshotUnreadableException e)
         {
             return $"what it changes is not known, since {e.File} would not be read";
+        }
+        catch (SnapshotTooLargeException)
+        {
+            return "what it changes is not known, since the data folder of now is too large to be compared";
         }
 
         List<string> told = [];

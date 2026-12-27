@@ -99,12 +99,15 @@ public static class SnapshotEndpoints
             return new Refusal("snapshot.unreadable", "A file the snapshot takes will not be read, so no snapshot was made: another program holds it open, or DataRelay may not read it.", new Dictionary<string, object> { ["file"] = unreadable.File })
                 .As(StatusCodes.Status409Conflict);
         }
+        catch (SnapshotTooLargeException)
+        {
+            return TooLarge();
+        }
 
         byte[] file = snapshot.Write(content, password);
         if (file.Length > InstallationSnapshot.MaxFileBytes)
         {
-            return new Refusal("snapshot.tooLarge", "The data folder is larger than a snapshot can bring back, so this one would restore nothing.")
-                .As(StatusCodes.Status500InternalServerError);
+            return TooLarge();
         }
 
         string detail = $"{snapshot.Summarize(content).Detail()}, under a password: {(password is null ? "no" : "yes")}, {IdOf(file)}";
@@ -197,6 +200,10 @@ public static class SnapshotEndpoints
     private static IResult KeyUnavailable() =>
         new Refusal("snapshot.keyUnavailable", "The key that encrypts what DataRelay keeps will not open, or nothing here can keep one.")
             .As(StatusCodes.Status409Conflict);
+
+    private static IResult TooLarge() =>
+        new Refusal("snapshot.tooLarge", "The data folder is larger than a snapshot can bring back, so this one would restore nothing.")
+            .As(StatusCodes.Status500InternalServerError);
 
     private static IResult Busy() => SnapshotChanges.Busy.As(StatusCodes.Status409Conflict);
 }

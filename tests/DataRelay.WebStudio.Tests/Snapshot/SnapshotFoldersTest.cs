@@ -201,6 +201,25 @@ public sealed class SnapshotFoldersTest : IDisposable
         Assert.EndsWith("; the accounts of before would not open", _folders.Differences(snapshot, Role.Administrator), StringComparison.Ordinal);
     }
 
+    // The files are taken up to as many bytes as a snapshot can bring back,
+    // and past that the taking is refused before the file that goes past is
+    // read: it is held open by another program here, so reading it would say
+    // so instead. Risk: a data folder grown by gigabytes read whole into the
+    // memory of the process the stations run in.
+    [Fact]
+    public void FilesPastTheLimit_AreRefusedBeforeTheyAreRead()
+    {
+        LayOut("now");
+        long all = _folders.Collect("PLANT-PC", DateTimeOffset.UnixEpoch).Files.Sum(file => (long)file.Content.Length);
+        Assert.Equal(all, _folders.Collect("PLANT-PC", DateTimeOffset.UnixEpoch, all).Files.Sum(file => (long)file.Content.Length));
+
+        string large = OnDisk("stations", "Line1.sealed");
+        File.WriteAllBytes(large, new byte[all + 1]);
+        using var held = new FileStream(large, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        Assert.Throws<SnapshotTooLargeException>(() => _folders.Collect("PLANT-PC", DateTimeOffset.UnixEpoch, all));
+    }
+
     // A restore that keeps some accounts of now, and finds them unreadable,
     // touches nothing: tried with an administrator's restore over a users
     // file altered on disk. Going on would drop the owners of now, or bring
