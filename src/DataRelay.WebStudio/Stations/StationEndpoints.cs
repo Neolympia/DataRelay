@@ -111,13 +111,13 @@ public static class StationEndpoints
         // A POST rather than a DELETE: the request carries a reason, and a
         // body on a DELETE has no meaning HTTP defines, so proxies may drop it.
         app.MapPost("/api/online/{name}/take-offline", async (string name, ChangeReason? body, HttpContext context, StationEditor editor, CancellationToken ct) =>
-            StationAnswers.Edit(await editor.TakeOfflineAsync(name, AuditActor.Of(context), body?.Reason, ct)).ToResult()).TakesASmallBody().Requires(Capability.ApplyConfiguration);
+            StationAnswers.Edit(await editor.TakeOfflineAsync(RouteName.InPath(name), AuditActor.Of(context), body?.Reason, ct)).ToResult()).TakesASmallBody().Requires(Capability.ApplyConfiguration);
 
         // Whoever operates the stations may have one try again now rather
         // than at the end of its wait: it reaches the PLC, as the station
         // would by itself moments later, and changes nothing it does.
         app.MapPost("/api/online/{name}/retry", (string name, StationSupervisor supervisor) =>
-            StationAnswers.Retry(supervisor, name).ToResult()).Requires(Capability.OperateStations);
+            StationAnswers.Retry(supervisor, RouteName.InPath(name)).ToResult()).Requires(Capability.OperateStations);
     }
 
     // Fields holds the protocol's fields a person chose, by their keys; the

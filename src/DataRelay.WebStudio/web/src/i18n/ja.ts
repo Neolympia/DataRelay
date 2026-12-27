@@ -724,7 +724,8 @@ const ja: Messages = {
     "保護されていない PLC 接続は使用できません。Basic256Sha256、Aes128Sha256RsaOaep、Aes256Sha256RsaPss のいずれかを選んでください。",
   "config.station.connectionNameInvalid":
     "'{name}' には英字、数字、アンダースコアのみ、128 文字まで使用できます。この名前は資格情報を保存するファイルの名前になるためです。",
-  "config.station.nameIsDots": "ステーションの名前を '.' や '..' にすることはできません。",
+  "config.station.nameIsDots": "ステーションの名前を '.' や '..' にすることや、名前に %2F を含めることはできません。",
+  "config.station.nameTooLong": "ステーションの名前は最大 {max} 文字です。",
   "config.station.controllerUnknown": "'{text}' は DataRelay がまだ扱えないコントローラーです。",
   "config.station.plcMissing": 'PLC 接続の設定がありません。ステーションには次のいずれかのセクションを含む "plc" パートが必要です: {sections}。',
   "config.station.plcMany": '"plc" パートに {count} 個のセクションがあります。ステーションは 1 つの方法で PLC に接続します。',

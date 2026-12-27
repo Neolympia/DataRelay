@@ -143,16 +143,19 @@ public sealed class StationParserTests
         AssertRejected(ValidConfig() with { Controller = controller }, "Controller");
     }
 
-    // A station named "." or ".." is refused at its name with its own code,
-    // and gives no link either; a name that only holds dots among other
-    // characters is taken. Risk: a station that runs and that neither the
+    // A station named "." or "..", or with a slash already written as an
+    // address writes it, is refused at its name with its own code, and gives
+    // no link either; a name that only holds dots among other characters, or a
+    // slash as it is, is taken. Risk: a station that runs and that neither the
     // page nor the commands can take offline, since an address drops such a
-    // segment.
+    // segment or reads it as another name.
     [Theory]
     [InlineData(".", false)]
     [InlineData("..", false)]
     [InlineData("...", true)]
     [InlineData("Line.1", true)]
+    [InlineData("Line 1/2", true)]
+    [InlineData("Line 1%2f2", false)]
     public void Parse_AStationNamedAsAPathSegment_IsRefused(string name, bool taken)
     {
         StationConfig config = ValidConfig() with { Name = name };
@@ -162,6 +165,19 @@ public sealed class StationParserTests
         Assert.Equal(taken, result.Succeeded);
         Assert.Equal(taken, StationParser.ParsePlcLink(config, TestCatalog.Instance) is not null);
         Assert.Equal(taken ? [] : [("Name", StationCodes.StationNameIsDots)], result.Errors.Select(error => (error.Path, error.Code)));
+    }
+
+    // A station's name has at most 128 characters. Tried at the limit and one
+    // past it. Risk: a station that runs and cannot be taken offline, since the
+    // web server refuses an address as long as its name makes it.
+    [Theory]
+    [InlineData(128, true)]
+    [InlineData(129, false)]
+    public void Parse_AStationWithAVeryLongName_IsRefused(int length, bool taken)
+    {
+        StationParseResult result = StationParser.Parse(ValidConfig() with { Name = new string('n', length) }, TestCatalog.Instance);
+
+        Assert.Equal(taken ? [] : [("Name", StationCodes.StationNameTooLong)], result.Errors.Select(error => (error.Path, error.Code)));
     }
 
     // A controller left out is refused once, as a value required; one the

@@ -218,6 +218,23 @@ public sealed class StationCommandsTest : IDisposable
         Assert.False(File.Exists(Path.Combine(host.Stations, "line1.sealed")));
     }
 
+    // A station whose name holds a slash is taken offline by its name as any
+    // other. Risk: a line named "Line 1/2" that runs and that neither the
+    // page nor the terminal can stop.
+    [Fact]
+    public async Task AStationWithASlashInItsName_IsTakenOffline()
+    {
+        await using StudioHost host = await IntegratorAsync();
+        await ImportAndApplyAsync(host);
+        host.SealStation("line1", StationFile.Json("Line 1/2"));
+        Run applied = await RunAsync(host, ["stations", "apply", "line1", "--stamp", await host.StampOfAsync("line1"), "--reason", "new name", "--account", Integrator], Password);
+
+        Run offline = await RunAsync(host, ["stations", "take-offline", "Line 1/2", "--reason", "maintenance", "--account", Integrator], Password);
+
+        Assert.True(applied.Exit == ExitCode.Done, applied.Error);
+        Assert.True(offline.Exit == ExitCode.Done, offline.Error);
+    }
+
     // A station's versions are listed with when, by whom and why, the one that
     // runs marked; one is shown, compared with both sides and gone back to
     // with a reason, and the answers give the number applying made; a number

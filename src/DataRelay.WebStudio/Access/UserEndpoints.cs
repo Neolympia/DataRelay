@@ -29,19 +29,19 @@ public static class UserEndpoints
             (await accounts.AddServiceAsync(body.Name, body.Role, body.Grants, AuditActor.Of(context), ct)).ToResult());
 
         manage.MapPost("/{name}/keys", async (string name, KeyRequest body, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
-            (await accounts.CreateKeyAsync(InPath(name), body.Label, AuditActor.Of(context), ct)).ToResult());
+            (await accounts.CreateKeyAsync(RouteName.InPath(name), body.Label, AuditActor.Of(context), ct)).ToResult());
 
         manage.MapDelete("/{name}/keys/{id}", async (string name, string id, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
-            (await accounts.RevokeKeyAsync(InPath(name), id, AuditActor.Of(context), ct)).ToResult());
+            (await accounts.RevokeKeyAsync(RouteName.InPath(name), id, AuditActor.Of(context), ct)).ToResult());
 
         manage.MapPut("/{name}/access", async (string name, AccessChoice body, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
-            (await accounts.SetAccessAsync(InPath(name), body.Role, body.Grants, AuditActor.Of(context), ct)).ToResult());
+            (await accounts.SetAccessAsync(RouteName.InPath(name), body.Role, body.Grants, AuditActor.Of(context), ct)).ToResult());
 
         manage.MapPost("/{name}/password", async (string name, PasswordChoice body, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
-            (await accounts.SetPasswordAsync(InPath(name), body.Password, AuditActor.Of(context), ct)).ToResult());
+            (await accounts.SetPasswordAsync(RouteName.InPath(name), body.Password, AuditActor.Of(context), ct)).ToResult());
 
         manage.MapDelete("/{name}", async (string name, HttpContext context, AccountChanges accounts, CancellationToken ct) =>
-            (await accounts.RemoveAsync(InPath(name), AuditActor.Of(context), ct)).ToResult());
+            (await accounts.RemoveAsync(RouteName.InPath(name), AuditActor.Of(context), ct)).ToResult());
 
         // Anyone signed in may change their own password, given the current
         // one: a session left open on a shared panel must not be enough.
@@ -107,11 +107,6 @@ public static class UserEndpoints
 
         return answer.ToResult();
     }
-
-    // A slash inside a path's segment stays written as %2F, and an account
-    // named before the rules of AccountName may hold one: it has to be reached
-    // to be removed.
-    private static string InPath(string name) => name.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
 
     public sealed record NewAccount(string? Name, string? Password, Role? Role, IReadOnlyList<Grant>? Grants);
 

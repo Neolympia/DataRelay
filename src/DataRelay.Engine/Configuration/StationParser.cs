@@ -15,6 +15,8 @@ public static class StationParser
 {
     public const int DefaultMaxConcurrentExecutions = 4;
 
+    private const int LongestName = 128;
+
     // Stands in for station timeouts that are themselves wrong, only so the
     // transactions can still be checked and their problems listed with the
     // rest; a station in that state never runs.
@@ -168,17 +170,28 @@ public static class StationParser
     }
 
     // Empty for a name that was refused. What takes a running station off is
-    // asked at an address that holds its name, and "." and ".." never arrive
-    // there: the station could run and not be stopped.
+    // asked at an address that holds its name, where "." and ".." never arrive,
+    // a slash already written as %2F reads as a plain one, and a name too long
+    // is refused by the web server: the station could run and not be stopped.
     private static string ParseName(string? name, ErrorList errors)
     {
         string written = FieldRules.Required(name, nameof(StationConfig.Name), errors);
-        if (written is not ("." or ".."))
+        if (written.Length > LongestName)
+        {
+            errors.Add(new ConfigurationError(
+                nameof(StationConfig.Name),
+                StationCodes.StationNameTooLong,
+                $"A station's name has at most {LongestName} characters.",
+                new Dictionary<string, object> { ["max"] = LongestName }));
+            return string.Empty;
+        }
+
+        if (written is not ("." or "..") && !written.Contains("%2F", StringComparison.OrdinalIgnoreCase))
         {
             return written;
         }
 
-        errors.Add(new ConfigurationError(nameof(StationConfig.Name), StationCodes.StationNameIsDots, "A station cannot be named '.' or '..'."));
+        errors.Add(new ConfigurationError(nameof(StationConfig.Name), StationCodes.StationNameIsDots, "A station cannot be named '.' or '..', nor have %2F in its name."));
         return string.Empty;
     }
 

@@ -750,7 +750,8 @@ const de: Messages = {
     "Eine ungesicherte SPS-Verbindung ist nicht zulässig; wählen Sie Basic256Sha256, Aes128Sha256RsaOaep oder Aes256Sha256RsaPss.",
   "config.station.connectionNameInvalid":
     "'{name}' darf nur Buchstaben, Ziffern und Unterstriche enthalten, höchstens 128, da es die Datei benennt, in der die Anmeldedaten gespeichert sind.",
-  "config.station.nameIsDots": "Eine Station kann nicht '.' oder '..' heißen.",
+  "config.station.nameIsDots": "Eine Station kann nicht '.' oder '..' heißen und kein %2F im Namen haben.",
+  "config.station.nameTooLong": "Der Name einer Station hat höchstens {max} Zeichen.",
   "config.station.controllerUnknown": "'{text}' ist keine von DataRelay unterstützte Steuerung.",
   "config.station.plcMissing": 'SPS-Verbindung fehlt: Die Station braucht einen Teil "plc" mit einem dieser Abschnitte: {sections}.',
   "config.station.plcMany": 'Der Teil "plc" enthält {count} Abschnitte; eine Station erreicht ihre SPS über einen.',

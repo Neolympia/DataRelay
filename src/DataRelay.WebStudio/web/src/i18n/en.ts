@@ -725,7 +725,8 @@ const en = {
   "config.station.securityPolicyNone": "An unsecured PLC connection is not allowed; choose Basic256Sha256, Aes128Sha256RsaOaep or Aes256Sha256RsaPss.",
   "config.station.connectionNameInvalid":
     "'{name}' may hold only letters, digits and underscores, up to 128 of them, since it names the file the credential is kept in.",
-  "config.station.nameIsDots": "A station cannot be named '.' or '..'.",
+  "config.station.nameIsDots": "A station cannot be named '.' or '..', nor have %2F in its name.",
+  "config.station.nameTooLong": "A station's name has at most {max} characters.",
   "config.station.controllerUnknown": "'{text}' is not a controller DataRelay can work with yet.",
   "config.station.plcMissing": 'PLC connection missing: the station needs a "plc" part with one of these sections: {sections}.',
   "config.station.plcMany": 'The "plc" part holds {count} sections; a station reaches its PLC by one.',

@@ -60,8 +60,8 @@ internal static class InvalidStations
             InvalidSections.Of(provider.Name).Select(section => "{\"database\":{\"" + provider.Name + "\":" + section + "}}"))
     ];
 
-    // On the test pieces: a controller not in the catalog, and the
-    // transactions of a station that watch one tag more than its protocol
+    // On the test pieces: a controller not in the catalog, two names no
+    // address can hold, and the transactions of a station that watch one tag more than its protocol
     // watches.
     public static IReadOnlyList<StationConfig> Objects()
     {
@@ -71,6 +71,7 @@ internal static class InvalidStations
         [
             TestStation.Config() with { Controller = "Boh" },
             TestStation.Config(".."),
+            TestStation.Config(new string('n', 129)),
             TestStation.Config() with { Transactions = [.. Enumerable.Range(0, TestProtocol.MostWatched + 1).Select(i => valid with { Name = $"t{i}" })] }
         ];
     }

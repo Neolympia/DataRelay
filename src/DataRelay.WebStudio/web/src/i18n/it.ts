@@ -731,7 +731,8 @@ const it: Messages = {
   "config.station.securityPolicyNone": "Una connessione al PLC non protetta non è consentita; scegli Basic256Sha256, Aes128Sha256RsaOaep o Aes256Sha256RsaPss.",
   "config.station.connectionNameInvalid":
     "'{name}' può contenere solo lettere, cifre e trattini bassi, al massimo 128, perché dà il nome al file in cui è conservata la credenziale.",
-  "config.station.nameIsDots": "Una stazione non può chiamarsi '.' o '..'.",
+  "config.station.nameIsDots": "Una stazione non può chiamarsi '.' o '..', né avere %2F nel nome.",
+  "config.station.nameTooLong": "Il nome di una stazione ha al massimo {max} caratteri.",
   "config.station.controllerUnknown": "'{text}' non è un controller supportato da DataRelay.",
   "config.station.plcMissing": 'Connessione al PLC mancante: la stazione richiede una parte "plc" con una di queste sezioni: {sections}.',
   "config.station.plcMany": 'La parte "plc" contiene {count} sezioni; una stazione si connette al PLC con una sola.',
