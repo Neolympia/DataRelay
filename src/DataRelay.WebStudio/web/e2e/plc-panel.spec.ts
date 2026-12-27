@@ -1,7 +1,8 @@
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import en from "../src/i18n/en";
-import { demoTypes, openStep, openWorkability, panel } from "./program";
-import { expect, test, text, withStation } from "./studio";
+import type { PlcNode } from "../src/program/browse";
+import { demoTypes, openBlock, openWorkability, panel } from "./program";
+import { expect, signIn, test, text, withStation } from "./studio";
 
 // Rule: the panel beside the transaction editor lists every saved station's
 // PLC with whether DataRelay reaches it; one it does not reach is shown so
@@ -22,43 +23,59 @@ test("a PLC that cannot be reached is listed and does not open", async ({ page, 
   });
 });
 
-// Variables as the panel hands them over when dragged, dropped by the test
-// itself one after the other in the same instant: each has a type, so taking
-// it asks the PLC nothing. Of the demo controller's first type without a
-// length unless the node says otherwise; at an address in no controller's
-// notation, since the page takes it as the panel gives it.
-async function dropVariables(target: Locator, members: string[], shape: Record<string, unknown> = {}) {
-  const [plain] = (await demoTypes(target.page())).plain;
-  await target.evaluate(
-    (element, { members, shape, plain }) => {
-      for (const member of members) {
-        const data = new DataTransfer();
-        const item = {
-          station: "linea1",
-          node: {
-            name: member,
-            address: `Types/${member}`,
-            kind: "Value",
-            typeName: plain,
-            type: plain,
-            maxLength: null,
-            elements: null,
-            expandable: false,
-            ...shape,
-          },
-          name: `Types.${member}`,
-        };
-        data.setData("application/x-datarelay-plc-node", JSON.stringify(item));
-        for (const type of ["dragover", "drop"]) {
-          element.dispatchEvent(new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }));
-        }
-      }
-    },
-    { members, shape, plain },
-  );
+type Variable = { name: string } & Partial<PlcNode>;
+
+// The READ ALL of the demo transaction open, with a PLC in the panel that
+// holds these variables under one block, answered by the test since no PLC is
+// here to browse. Each has a type, so taking it asks the PLC nothing: the
+// demo controller's first type without a length unless the variable says
+// otherwise, at an address in no controller's notation, since the page takes
+// it as the panel gives it.
+async function openBesideVariables(page: Page, variablesOf: (sized: string) => Variable[]) {
+  await signIn(page);
+  await expect(page.getByRole("link", { name: "Linea1", exact: true })).toBeVisible();
+  const types = await demoTypes(page);
+  const node = (variable: Variable): PlcNode => ({
+    address: `Types/${variable.name}`,
+    kind: "Value",
+    typeName: types.plain[0],
+    type: types.plain[0],
+    maxLength: null,
+    elements: null,
+    expandable: false,
+    ...variable,
+  });
+  const block = node({ name: "Types", address: "Types", kind: "Container", typeName: "", type: null, expandable: true });
+  await page.route("/api/plcs", (route) => route.fulfill({ json: { plcs: [{ id: "linea1", name: "Linea1", endpoint: null, state: "Reachable" }] } }));
+  await page.route(/\/api\/plcs\/linea1\/children/, (route) => {
+    const below = new URL(route.request().url()).searchParams.get("address") === block.address;
+    return route.fulfill({ json: { truncated: false, nodes: below ? variablesOf(types.sized[0]).map(node) : [block] } });
+  });
+  await openWorkability(page);
+  await openBlock(page, "prog.block.readAll");
+  await panel(page)
+    .getByRole("button", { name: /^Linea1/ })
+    .click();
+  await panel(page).getByRole("button", { name: "Types", exact: true }).click();
 }
 
-const dropVariable = (target: Locator, member: string, shape: Record<string, unknown> = {}) => dropVariables(target, [member], shape);
+// Variables dragged from the panel and dropped, one after the other in the
+// same instant.
+async function dropVariables(target: Locator, members: string[]) {
+  const rows = members.map((member) => panel(target.page()).getByTitle(`Types.${member}`, { exact: true }));
+  const dragged = await Promise.all(rows.map((row) => row.elementHandle()));
+  await target.evaluate((element, dragged) => {
+    for (const row of dragged) {
+      const data = new DataTransfer();
+      const move = (at: Element | null, type: string) => at?.dispatchEvent(new DragEvent(type, { dataTransfer: data, bubbles: true, cancelable: true }));
+      move(row, "dragstart");
+      move(element, "dragover");
+      move(element, "drop");
+    }
+  }, dragged);
+}
+
+const dropVariable = (target: Locator, member: string) => dropVariables(target, [member]);
 
 // Rule: a variable dropped on a tag's node field fills that tag alone, and
 // one dropped elsewhere on a table of tags becomes a row at its end, named
@@ -66,7 +83,7 @@ const dropVariable = (target: Locator, member: string, shape: Record<string, unk
 // READ ALL and another on the table's caption. Risk: a drop that one browser
 // ignores, or that fills the field and appends a row too.
 test("a dropped variable fills a tag field or appends to the table", async ({ page }) => {
-  await openStep(page, "prog.block.readAll");
+  await openBesideVariables(page, () => [{ name: "Flag" }, { name: "Ready" }]);
   const nodes = page.getByRole("textbox", { name: text("prog.form.address") });
   const before = await nodes.count();
 
@@ -86,7 +103,7 @@ test("a dropped variable fills a tag field or appends to the table", async ({ pa
 // the same instant. Risk: the second insertion starting from the program as
 // it was before the first, so the first row vanishes without a word.
 test("variables that arrive together are all inserted", async ({ page }) => {
-  await openStep(page, "prog.block.readAll");
+  await openBesideVariables(page, () => [{ name: "First" }, { name: "Second" }]);
   const names = page.getByRole("textbox", { name: text("prog.form.as") });
   const before = await names.count();
 
@@ -104,17 +121,9 @@ test("variables that arrive together are all inserted", async ({ page }) => {
 // Risk: an array row whose elements, start or length the person cannot see
 // or change.
 test("a dropped array is one row of its elements and start", async ({ page }) => {
-  await openStep(page, "prog.block.readAll");
+  await openBesideVariables(page, (sized) => [{ name: "Lines", kind: "Array", typeName: sized, type: sized, maxLength: 8, elements: 10, expandable: true }]);
 
-  const [sized] = (await demoTypes(page)).sized;
-  await dropVariable(page.getByRole("table", { name: text("prog.form.tags") }).locator("caption"), "Lines", {
-    kind: "Array",
-    typeName: sized,
-    type: sized,
-    maxLength: 8,
-    elements: 10,
-    expandable: true,
-  });
+  await dropVariable(page.getByRole("table", { name: text("prog.form.tags") }).locator("caption"), "Lines");
 
   await expect(page.getByRole("textbox", { name: text("prog.form.as") }).last()).toHaveValue("Types.Lines");
   await expect(page.getByRole("spinbutton", { name: text("prog.form.elements") }).last()).toHaveValue("10");
