@@ -500,6 +500,27 @@ public sealed class HttpsCertificateTest : IDisposable
         Assert.False(System.IO.File.Exists(File));
     }
 
+    // When DataRelay's own certificate cannot be read or kept, one made for
+    // this start alone serves and the log says why, with its own warning:
+    // tried with a file where its folder should be. Risk: a full disk that
+    // stops every station over a certificate the page alone needs, or a new
+    // fingerprint at every start with nobody told the reason.
+    [Fact]
+    public void AnOwnCertificateThatCannotBeKept_IsMadeForThisStartAlone()
+    {
+        System.IO.File.WriteAllText(Path.GetDirectoryName(File)!, "not a folder");
+
+        using HttpsCertificate? loaded = HttpsCertificate.Load(_directory, Password, _clock, out string? error);
+
+        Assert.Null(error);
+        Assert.Equal((false, true), (loaded!.Provided, loaded.Created));
+        Assert.NotNull(loaded.NotKept);
+        var logger = new RecordingLogger();
+        StartupReport.WriteNetwork(logger, LocalListening.Default.Url, new HttpsEndpoint(new NetworkListening(new IPEndPoint(IPAddress.Loopback, NetworkListening.DefaultPort)), loaded), _clock);
+        Assert.Equal([6033], logger.Events);
+        Assert.Contains(loaded.NotKept, Assert.Single(logger.Messages), StringComparison.Ordinal);
+    }
+
     // DataRelay's own certificate is never taken for the plant's, nor the
     // plant's for one DataRelay made. Without the variable the studio's own
     // is not provided, and made at the first start only, and the pages of a

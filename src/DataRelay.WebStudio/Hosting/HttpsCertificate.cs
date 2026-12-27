@@ -20,6 +20,10 @@ public sealed class HttpsCertificate(X509Certificate2 certificate, bool provided
 
     public bool Created { get; } = created;
 
+    // Why DataRelay's own could not be read or kept, and one made for this
+    // start alone serves; null for any other.
+    public string? NotKept { get; private init; }
+
     // SHA-256, as browsers show it, so the two can be compared by eye.
     public string Fingerprint => string.Join(':', Convert.ToHexString(Certificate.GetCertHash(HashAlgorithmName.SHA256)).Chunk(2).Select(pair => new string(pair)));
 
@@ -41,9 +45,18 @@ public sealed class HttpsCertificate(X509Certificate2 certificate, bool provided
         string? file = Environment.GetEnvironmentVariable(CertificateVariable);
         if (string.IsNullOrWhiteSpace(file))
         {
-            (X509Certificate2 own, bool created) = SelfSignedCertificate.GetOrCreate(
-                SelfSignedCertificate.FileIn(dataDirectory), SelfSignedCertificate.Names.OfThisMachine(), ownKeyPassword, clock);
-            return new HttpsCertificate(own, provided: false, created);
+            try
+            {
+                (X509Certificate2 own, bool created) = SelfSignedCertificate.GetOrCreate(
+                    SelfSignedCertificate.FileIn(dataDirectory), SelfSignedCertificate.Names.OfThisMachine(), ownKeyPassword, clock);
+                return new HttpsCertificate(own, provided: false, created);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // A full disk must not stop the stations over a certificate
+                // the page alone needs.
+                return Temporary(clock, ex.Message);
+            }
         }
 
         return LoadPlants(file, out error);
@@ -68,10 +81,10 @@ public sealed class HttpsCertificate(X509Certificate2 certificate, bool provided
     }
 
     // One made for this start alone and never written.
-    public static HttpsCertificate Temporary(TimeProvider clock)
+    public static HttpsCertificate Temporary(TimeProvider clock, string? notKept = null)
     {
 #pragma warning disable CA2000 // The HttpsCertificate returned owns it and disposes it
-        return new HttpsCertificate(SelfSignedCertificate.CreateTemporary(SelfSignedCertificate.Names.OfThisMachine(), clock), provided: false, created: true);
+        return new HttpsCertificate(SelfSignedCertificate.CreateTemporary(SelfSignedCertificate.Names.OfThisMachine(), clock), provided: false, created: true) { NotKept = notKept };
 #pragma warning restore CA2000
     }
 

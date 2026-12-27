@@ -118,6 +118,10 @@ public static partial class StartupReport
                 Log.ProvidedCertificateExpired(logger, until, HttpsCertificate.CertificateVariable);
             }
         }
+        else if (certificate.NotKept is { } why)
+        {
+            Log.OwnCertificateNotKept(logger, network.Url, certificate.Fingerprint, why);
+        }
         else if (certificate.Created)
         {
             Log.OwnCertificateCreated(logger, network.Url, certificate.Fingerprint, until);
@@ -311,6 +315,9 @@ public static partial class StartupReport
 
         [LoggerMessage(6006, LogLevel.Warning, "Other computers reach the studio at {Url}, with a new certificate DataRelay made for itself. Browsers will warn about it: accept it only if they show the SHA-256 fingerprint {Fingerprint}. Valid until {Until:u}.")]
         public static partial void OwnCertificateCreated(ILogger logger, string url, string fingerprint, DateTime until);
+
+        [LoggerMessage(6033, LogLevel.Warning, "Other computers reach the studio at {Url}, with a certificate made for this start alone, since DataRelay's own could not be read or kept ({Reason}): put that right and restart, or browsers will warn again at every start. SHA-256 fingerprint {Fingerprint}.")]
+        public static partial void OwnCertificateNotKept(ILogger logger, string url, string fingerprint, string reason);
 
         [LoggerMessage(6007, LogLevel.Information, "Other computers reach the studio at {Url}, with DataRelay's own certificate; SHA-256 fingerprint {Fingerprint}, valid until {Until:u}.")]
         public static partial void OwnCertificate(ILogger logger, string url, string fingerprint, DateTime until);
