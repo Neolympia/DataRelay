@@ -138,16 +138,19 @@ public sealed class ProcedureSignatureReaderTest(SqlServerFixture sql) : IClassF
         Assert.IsType<SignatureUnreachable>(lookup);
     }
 
-    // A pool with no connection to spare within the wait is a database out of
-    // reach, like a server that does not answer, and never an exception out of
-    // the reader: SqlClient says so with an InvalidOperationException rather
-    // than a SqlException. Tried with a pool of one connection, held by the
-    // test, of its own through an application name no other test uses. The
-    // connection string, and with it its ConnectTimeout, is shared by the held
-    // connection and the wait, so the wait is long enough for that connection
-    // to open on a machine busy with other tests.
+    // The reader keeps connections of its own: while the stations hold every
+    // one of theirs on a database it still reads a signature there, so
+    // checking a station neither waits for the runs nor takes a connection
+    // from them. With none of its own to spare within the wait, the database is
+    // out of reach, like a server that does not answer, and never an exception
+    // out of the reader: SqlClient says so with an InvalidOperationException
+    // rather than a SqlException. Tried with the stations' pool of one, held by
+    // the test, then with the reader's held whole, both apart from other tests'
+    // through an application name none uses. The wait is the connection
+    // string's own, long enough for the held connections to open on a machine
+    // busy with other tests.
     [Fact]
-    public async Task Read_PoolWithNoConnectionToSpare_IsUnreachable()
+    public async Task Read_NeedsAConnectionOfItsOwn_AndWithNoneToSpareIsUnreachable()
     {
         sql.SkipWhenAbsent();
         string connection = new SqlConnectionStringBuilder(sql.ConnectionString)
@@ -156,12 +159,32 @@ public sealed class ProcedureSignatureReaderTest(SqlServerFixture sql) : IClassF
             ConnectTimeout = 5,
             ApplicationName = "DataRelay signature pool test"
         }.ConnectionString;
-        await using var held = new SqlConnection(connection);
-        await held.OpenAsync(TestContext.Current.CancellationToken);
+        await using var station = new SqlConnection(connection);
+        await station.OpenAsync(TestContext.Current.CancellationToken);
 
-        SignatureLookup lookup = await Reader.ReadAsync(new Secret(connection), SqlServerFixture.EchoProcedureName, TestContext.Current.CancellationToken);
+        SignatureLookup besideTheStation = await Reader.ReadAsync(new Secret(connection), SqlServerFixture.EchoProcedureName, TestContext.Current.CancellationToken);
 
-        Assert.IsType<SignatureUnreachable>(lookup);
+        SqlConnectionStringBuilder own = ProcedureSignatureReader.Apart(new Secret(connection));
+        SqlConnection[] held = [.. Enumerable.Range(0, own.MaxPoolSize).Select(_ => new SqlConnection(own.ConnectionString))];
+        try
+        {
+            foreach (SqlConnection each in held)
+            {
+                await each.OpenAsync(TestContext.Current.CancellationToken);
+            }
+
+            SignatureLookup withNoneToSpare = await Reader.ReadAsync(new Secret(connection), SqlServerFixture.EchoProcedureName, TestContext.Current.CancellationToken);
+
+            Assert.IsType<SignatureFound>(besideTheStation);
+            Assert.IsType<SignatureUnreachable>(withNoneToSpare);
+        }
+        finally
+        {
+            foreach (SqlConnection each in held)
+            {
+                await each.DisposeAsync();
+            }
+        }
     }
 
     // A server that answers and turns the login away is said to have refused
