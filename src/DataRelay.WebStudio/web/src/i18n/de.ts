@@ -1324,7 +1324,7 @@ const de: Messages = {
     "Die Kopie des Audit-Logs erreicht den Server seit {when} nicht. Solange das so ist, kann die Kette allein nicht beweisen, dass das Audit-Log nicht umgeschrieben wurde.",
   "audit.copyOff":
     "Das Audit-Log wird nicht auf einen anderen Computer kopiert, daher kann seine Kette allein nicht beweisen, dass es nicht umgeschrieben wurde.",
-  "audit.copyOn": "Kopiert nach {destination} bis Eintrag {sequence}.",
+  "audit.copyOn": "An {destination} gesendet bis Eintrag {sequence}.",
   "audit.entries": "Einträge",
   "audit.when": "Zeitpunkt",
   "audit.chain": "Kette",

@@ -113,7 +113,14 @@ export const auditActionTexts: Record<AuditAction, Key> = {
 export const quietActions: ReadonlySet<AuditAction> = new Set(["SignedIn", "SignedOut"]);
 
 // What the log records of something refused or gone wrong.
-export const failureActions: ReadonlySet<AuditAction> = new Set(["WrongPassword", "LockedOut", "ChangeFailed", "AuditCopyInterrupted", "AuditCopyLogShorter", "AuditEndUnknown"]);
+export const failureActions: ReadonlySet<AuditAction> = new Set([
+  "WrongPassword",
+  "LockedOut",
+  "ChangeFailed",
+  "AuditCopyInterrupted",
+  "AuditCopyLogShorter",
+  "AuditEndUnknown",
+]);
 
 // An entry as the server hands it to the auditor (AuditFound): intact is
 // whether its text is still the one its hash was taken over.

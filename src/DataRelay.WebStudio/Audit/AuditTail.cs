@@ -17,6 +17,10 @@ public sealed class AuditTail
     private readonly DataSeal _seal;
     private readonly Dictionary<string, long> _read = new(StringComparer.Ordinal);
 
+    // A file read before is now shorter than what was read of it: lines were
+    // taken out of a log that only grows.
+    public bool Cut { get; private set; }
+
     internal AuditTail(string directory, DataSeal seal)
     {
         _directory = directory;
@@ -66,6 +70,7 @@ public sealed class AuditTail
         long waiting = stream.Length - from;
         if (waiting <= 0)
         {
+            Cut |= waiting < 0;
             return null;
         }
 
@@ -102,10 +107,10 @@ public sealed class AuditTail
         DateTimeOffset? time = line.Entry.TryGetProperty("time", out JsonElement value)
             && value.ValueKind == JsonValueKind.String
             && value.TryGetDateTimeOffset(out DateTimeOffset at) ? at : null;
-        return new AuditLogLine(line.Sequence, time, text!);
+        return new AuditLogLine(line.Sequence, line.Hash, time, text!);
     }
 }
 
 // A line as it was written, opened. Time is null when the line no longer has
 // a readable one.
-public sealed record AuditLogLine(long Sequence, DateTimeOffset? Time, string Text);
+public sealed record AuditLogLine(long Sequence, string Hash, DateTimeOffset? Time, string Text);

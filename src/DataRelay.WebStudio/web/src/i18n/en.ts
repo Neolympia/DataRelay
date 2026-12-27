@@ -1267,7 +1267,7 @@ const en = {
   "auditCopy.certificate": "The text holds no certificate in PEM form, or one that cannot be read.",
   "audit.copyLost": "The copy of the log has not reached the server since {when}. Until it does, the chain alone cannot prove the log was not rewritten.",
   "audit.copyOff": "The log is not being copied to another computer, so its chain alone cannot prove it was not rewritten.",
-  "audit.copyOn": "Copied to {destination} up to entry {sequence}.",
+  "audit.copyOn": "Sent to {destination} up to entry {sequence}.",
   "audit.entries": "Entries",
   "audit.when": "When",
   "audit.chain": "Chain",

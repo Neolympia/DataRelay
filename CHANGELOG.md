@@ -150,6 +150,11 @@ not read; each such change is listed under **Changed** with what to do.
   one written is kept apart, sealed, beside the months. The first entry after
   updating is a note that nothing said yet which entry was the last. Whoever
   archives the log's folder should leave `end.sealed` where it is.
+- The copy of the audit log on a syslog server notices entries removed from the
+  log even once newer ones took their numbers, sends again whatever was sent in
+  the 20 minutes before a connection was lost, and notes as one outage a server
+  that keeps dropping connections. After updating, the whole log goes to the
+  server once more.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

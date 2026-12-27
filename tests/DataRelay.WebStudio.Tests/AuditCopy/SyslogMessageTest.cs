@@ -16,7 +16,7 @@ public sealed class SyslogMessageTest
     [Fact]
     public void Framed_CountsBytes_AndKeepsTheLineUntouched()
     {
-        byte[] framed = SyslogMessage.Framed(new AuditLogLine(42, At, "{\"é\":1}"), "PC-1");
+        byte[] framed = SyslogMessage.Framed(new AuditLogLine(42, "ab", At, "{\"é\":1}"), "PC-1");
 
         const string Message = "<110>1 2026-11-04T07:30:15.250000Z PC-1 DataRelay - 42 - {\"é\":1}";
         string expected = $"{Encoding.UTF8.GetByteCount(Message)} {Message}";
@@ -29,7 +29,7 @@ public sealed class SyslogMessageTest
     [Fact]
     public void Framed_ALineWithNoTime_StillGoes()
     {
-        string framed = Encoding.UTF8.GetString(SyslogMessage.Framed(new AuditLogLine(1, null, "x"), "PC"));
+        string framed = Encoding.UTF8.GetString(SyslogMessage.Framed(new AuditLogLine(1, "ab", null, "x"), "PC"));
 
         Assert.EndsWith("<110>1 - PC DataRelay - 1 - x", framed, StringComparison.Ordinal);
     }
@@ -42,7 +42,7 @@ public sealed class SyslogMessageTest
     [InlineData("è è", "-")]
     public void Framed_TheHostName_KeepsToTheFormat(string machine, string expected)
     {
-        string framed = Encoding.UTF8.GetString(SyslogMessage.Framed(new AuditLogLine(1, null, "x"), machine));
+        string framed = Encoding.UTF8.GetString(SyslogMessage.Framed(new AuditLogLine(1, "ab", null, "x"), machine));
 
         Assert.Contains($" - {expected} DataRelay ", framed, StringComparison.Ordinal);
     }
@@ -51,7 +51,7 @@ public sealed class SyslogMessageTest
     [Fact]
     public void Framed_ALongHostName_IsCut()
     {
-        string framed = Encoding.UTF8.GetString(SyslogMessage.Framed(new AuditLogLine(1, null, "x"), new string('a', 300)));
+        string framed = Encoding.UTF8.GetString(SyslogMessage.Framed(new AuditLogLine(1, "ab", null, "x"), new string('a', 300)));
 
         Assert.Contains($" {new string('a', 255)} DataRelay ", framed, StringComparison.Ordinal);
     }

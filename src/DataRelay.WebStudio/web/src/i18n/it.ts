@@ -1291,7 +1291,7 @@ const it: Messages = {
   "audit.copyLost":
     "La copia del log non raggiunge il server dal {when}: finché non lo raggiunge, la sola catena non può provare che il log non sia stato riscritto.",
   "audit.copyOff": "Il log non viene copiato su un altro computer, quindi la sola catena non può provare che non sia stato riscritto.",
-  "audit.copyOn": "Copiato su {destination} fino alla voce {sequence}.",
+  "audit.copyOn": "Inviato a {destination} fino alla voce {sequence}.",
   "audit.entries": "Voci",
   "audit.when": "Quando",
   "audit.chain": "Catena",

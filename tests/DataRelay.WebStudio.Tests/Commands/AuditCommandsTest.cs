@@ -263,14 +263,14 @@ public sealed class AuditCommandsTest
         }
 
         await RunAsync(host, ["audit-copy", "set", "localhost", "--port", $"{server.Port}", "--trust", pem, "--account", StudioHost.AdminName], StudioHost.AdminPassword);
-        string copying = await ShownWhenAsync(shown => System.Text.RegularExpressions.Regex.IsMatch(shown, @"; the server has entries through #[1-9]"));
+        string copying = await ShownWhenAsync(shown => System.Text.RegularExpressions.Regex.IsMatch(shown, @"; entries sent through #[1-9]"));
         await RunAsync(host, ["audit-copy", "set", "localhost", "--port", $"{server.Port}", "--account", StudioHost.AdminName], StudioHost.AdminPassword);
         string untrusted = await ShownWhenAsync(shown => shown.Contains("Lost", StringComparison.Ordinal));
         await RunAsync(host, ["audit-copy", "set", "localhost", "--port", $"{nobody}", "--trust", pem, "--account", StudioHost.AdminName], StudioHost.AdminPassword);
         string unreachable = await ShownWhenAsync(shown => shown.Contains("Lost", StringComparison.Ordinal));
 
         Assert.Contains("trusting these certificates alone", copying, StringComparison.Ordinal);
-        Assert.Contains("Copying; the server has entries through #", copying, StringComparison.Ordinal);
+        Assert.Contains("Copying; entries sent through #", copying, StringComparison.Ordinal);
         Assert.Contains("trusting the computer's authorities", untrusted, StringComparison.Ordinal);
         Assert.Contains(": the server's certificate is not trusted, or names another host;", untrusted, StringComparison.Ordinal);
         Assert.Contains(": the server does not answer;", unreachable, StringComparison.Ordinal);

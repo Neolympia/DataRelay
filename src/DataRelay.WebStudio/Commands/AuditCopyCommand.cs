@@ -77,7 +77,7 @@ public static class AuditCopyCommand
         }
 
         JsonElement status = view.GetProperty("status");
-        text.AppendLine(CultureInfo.InvariantCulture, $"{State(status)}; the server has entries through #{status.GetProperty("copiedThrough").GetInt64()}.");
+        text.AppendLine(CultureInfo.InvariantCulture, $"{State(status)}; entries sent through #{status.GetProperty("copiedThrough").GetInt64()}.");
         return text.ToString();
     }
 

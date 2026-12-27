@@ -1202,7 +1202,7 @@ const zh: Messages = {
   "auditCopy.certificate": "文本中没有 PEM 格式的证书，或证书无法读取。",
   "audit.copyLost": "自 {when} 起日志副本未能到达服务器：在恢复之前，仅凭哈希链无法证明日志没有被改写。",
   "audit.copyOff": "日志没有复制到另一台计算机，因此仅凭其哈希链无法证明它没有被改写。",
-  "audit.copyOn": "已复制到 {destination}，截至第 {sequence} 条。",
+  "audit.copyOn": "已发送到 {destination}，截至第 {sequence} 条。",
   "audit.entries": "记录",
   "audit.when": "时间",
   "audit.chain": "链",

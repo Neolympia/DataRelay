@@ -1294,7 +1294,7 @@ const es: Messages = {
   "audit.copyLost":
     "La copia del registro no llega al servidor desde {when}: mientras tanto, la cadena por sí sola no puede probar que el registro no se reescribió.",
   "audit.copyOff": "El registro no se copia a otro equipo, así que su cadena por sí sola no puede probar que no se reescribió.",
-  "audit.copyOn": "Copiado en {destination} hasta la entrada {sequence}.",
+  "audit.copyOn": "Enviado a {destination} hasta la entrada {sequence}.",
   "audit.entries": "Entradas",
   "audit.when": "Cuándo",
   "audit.chain": "Cadena",

@@ -23,12 +23,26 @@ public sealed partial class AuditCopier(
     LogAliases aliases,
     ILogger<AuditCopier> logger) : BackgroundService
 {
-    private AuditCopyProgress.Mark _mark = new(0, Interrupted: false);
+    private AuditCopyProgress.Mark _mark = new(0, Interrupted: false, Newest: null);
 
-    // The highest entry written to this server. A loss goes back from here
-    // and not from the mark, so that connections lost one after another do
-    // not walk the mark down to the first entry.
-    private long _written;
+    // The highest entry taken for arrived. A loss goes back from here and not
+    // from the mark, so that connections lost one after another do not walk
+    // the mark down to the first entry.
+    private long _arrived;
+
+    // The last entry written on this connection, or left out as arrived.
+    private long _sent;
+
+    // Written and not yet taken for arrived, oldest first, with when.
+    private readonly Queue<(DateTimeOffset At, long Sequence)> _underway = new();
+
+    // Since when the copy has not held, null while it does; and the wait
+    // before the next attempt.
+    private DateTimeOffset? _lostAt;
+    private TimeSpan _retry;
+
+    // This connection has stayed open long enough for the outage to be over.
+    private bool _held;
 
     private volatile AuditCopyStatus _status = AuditCopyStatus.Off;
 
@@ -85,10 +99,10 @@ public sealed partial class AuditCopier(
         // error names the host alone.
         aliases.Know([target.Host, target.Destination]);
         _mark = progress.Read(target);
-        _written = _mark.Sequence;
+        _arrived = _mark.Sequence;
         _status = new AuditCopyStatus(AuditCopyState.Connecting, null, null, _mark.Sequence);
-        DateTimeOffset? lostAt = null;
-        TimeSpan wait = timing.FirstRetry;
+        _lostAt = null;
+        _retry = timing.FirstRetry;
 
         while (!changed.IsCompleted)
         {
@@ -98,9 +112,9 @@ public sealed partial class AuditCopier(
                 await using SyslogConnection connection = await SyslogConnection.OpenAsync(target, timing, clock, ct);
                 await SettleAsync(connection, ct);
                 settled = true;
-                lostAt = null;
-                wait = timing.FirstRetry;
-                await NoteResumedAsync(target, ct);
+                _sent = _mark.Sequence;
+                _underway.Clear();
+                _held = false;
                 _status = new AuditCopyStatus(AuditCopyState.Copying, null, null, _mark.Sequence);
                 await SendAsync(target, connection, changed, ct);
                 return;
@@ -108,27 +122,28 @@ public sealed partial class AuditCopier(
             catch (Exception ex) when (IsLoss(ex) && !ct.IsCancellationRequested)
             {
                 AuditCopyProblem problem = ProblemOf(ex);
-                if (lostAt is null)
+                if (_lostAt is null)
                 {
                     Log.Lost(logger, target.Destination, ex);
                 }
 
-                lostAt ??= clock.GetUtcNow();
+                _lostAt ??= clock.GetUtcNow();
                 if (settled)
                 {
                     // Saved at once: what is to go again must not depend on
                     // this process living until the next connection.
-                    _mark = _mark with { Sequence = Math.Max(0, _written - timing.ResentAfterLoss) };
+                    TakeForArrived();
+                    _mark = _mark with { Sequence = Math.Max(0, _arrived - timing.ResentAfterLoss) };
                     SaveProgressIfPossible(target);
                 }
 
-                _status = new AuditCopyStatus(AuditCopyState.Lost, problem, lostAt, _mark.Sequence);
-                await NoteInterruptedAsync(target, problem, lostAt.Value, ct);
+                _status = new AuditCopyStatus(AuditCopyState.Lost, problem, _lostAt, _mark.Sequence);
+                await NoteInterruptedAsync(target, problem, _lostAt.Value, ct);
             }
 
-            await Task.WhenAny(Task.Delay(UntilNextAttempt(wait, lostAt), clock, ct), changed);
+            await Task.WhenAny(Task.Delay(UntilNextAttempt(_retry, _lostAt), clock, ct), changed);
             ct.ThrowIfCancellationRequested();
-            wait = wait * 2 < timing.LastRetry ? wait * 2 : timing.LastRetry;
+            _retry = _retry * 2 < timing.LastRetry ? _retry * 2 : timing.LastRetry;
         }
     }
 
@@ -160,27 +175,32 @@ public sealed partial class AuditCopier(
     // this server should be told too.
     private async Task SendAsync(AuditCopyTarget target, SyslogConnection connection, Task changed, CancellationToken ct)
     {
+        DateTimeOffset holdsAt = clock.GetUtcNow() + timing.InterruptedAfter;
         AuditTail tail = audit.NewTail();
-        long highest = 0;
+        var against = new CopiedLog(_mark.Newest);
         while (!changed.IsCompleted)
         {
+            await NoteHeldAsync(target, holdsAt, ct);
             Task recorded = audit.NextRecorded;
             IReadOnlyList<AuditLogLine> lines = await tail.ReadAsync(ct);
+            if (tail.Cut || !against.StillHolds(lines))
+            {
+                await NoteLogShorterAsync(target, against.Highest, ct);
+                tail = audit.NewTail();
+                against = new CopiedLog(null);
+                continue;
+            }
+
             if (lines.Count == 0)
             {
-                if (highest < _mark.Sequence)
+                await WaitAsync(Task.WhenAny(recorded, changed, connection.Closed), holdsAt, ct);
+                if (TakeForArrived())
                 {
-                    await NoteLogShorterAsync(target, highest, ct);
-                    tail = audit.NewTail();
-                    highest = 0;
-                    continue;
+                    SaveProgressIfPossible(target);
                 }
-
-                await Task.WhenAny(recorded, changed, connection.Closed).WaitAsync(ct);
             }
             else
             {
-                highest = Math.Max(highest, lines.Max(line => line.Sequence));
                 await WriteAsync(target, connection, lines, ct);
             }
 
@@ -190,16 +210,75 @@ public sealed partial class AuditCopier(
         await WriteAsync(target, connection, await tail.ReadAsync(ct), ct);
     }
 
+    // Until something happens, or time alone changes something: the outage is
+    // over, or an entry sent can be taken for arrived.
+    private async Task WaitAsync(Task happens, DateTimeOffset holdsAt, CancellationToken ct)
+    {
+        DateTimeOffset? due = _held ? null : holdsAt;
+        if (_underway.TryPeek(out (DateTimeOffset At, long _) oldest) && (due is null || oldest.At + timing.ArrivedAfter < due))
+        {
+            due = oldest.At + timing.ArrivedAfter;
+        }
+
+        if (due is null)
+        {
+            await happens.WaitAsync(ct);
+            return;
+        }
+
+        using var over = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        TimeSpan left = due.Value - clock.GetUtcNow();
+        await Task.WhenAny(happens, Task.Delay(left > TimeSpan.Zero ? left : TimeSpan.Zero, clock, over.Token));
+        await over.CancelAsync();
+        ct.ThrowIfCancellationRequested();
+    }
+
+    // An outage is over once a connection has stayed open as long as it takes
+    // one to be noted: a server, or whoever stands between, that keeps
+    // dropping connections soon after taking them is one long outage, not a
+    // hundred short ones nobody is told of.
+    private async Task NoteHeldAsync(AuditCopyTarget target, DateTimeOffset holdsAt, CancellationToken ct)
+    {
+        if (!_held && clock.GetUtcNow() >= holdsAt)
+        {
+            _held = true;
+            _lostAt = null;
+            _retry = timing.FirstRetry;
+            await NoteResumedAsync(target, ct);
+        }
+    }
+
+    // True when the mark moved on.
+    private bool TakeForArrived()
+    {
+        DateTimeOffset before = clock.GetUtcNow() - timing.ArrivedAfter;
+        long arrived = _arrived;
+        while (_underway.TryPeek(out (DateTimeOffset At, long Sequence) oldest) && oldest.At <= before)
+        {
+            _underway.Dequeue();
+            _arrived = Math.Max(_arrived, oldest.Sequence);
+        }
+
+        _mark = _mark with { Sequence = Math.Max(_mark.Sequence, _arrived) };
+        return _arrived > arrived;
+    }
+
     private async Task WriteAsync(AuditCopyTarget target, SyslogConnection connection, IReadOnlyList<AuditLogLine> lines, CancellationToken ct)
     {
-        foreach (AuditLogLine[] chunk in lines.Where(line => line.Sequence > _mark.Sequence).Chunk(timing.MostLinesAtOnce))
+        foreach (AuditLogLine[] chunk in lines.Where(line => line.Sequence > _sent).Chunk(timing.MostLinesAtOnce))
         {
             ThrowIfClosed(connection);
             await connection.WriteAsync(Framed(chunk), ct);
-            _mark = _mark with { Sequence = chunk[^1].Sequence };
-            _written = Math.Max(_written, _mark.Sequence);
+            _sent = chunk[^1].Sequence;
+            _underway.Enqueue((clock.GetUtcNow(), _sent));
+            if (_sent > (_mark.Newest?.Sequence ?? 0))
+            {
+                _mark = _mark with { Newest = new AuditCopyProgress.Sent(_sent, chunk[^1].Hash) };
+            }
+
+            TakeForArrived();
             SaveProgressIfPossible(target);
-            _status = _status with { CopiedThrough = _mark.Sequence };
+            _status = _status with { CopiedThrough = _sent };
             if (chunk.Length == timing.MostLinesAtOnce)
             {
                 await Task.Delay(timing.RestBetweenChunks, clock, ct);
@@ -220,20 +299,21 @@ public sealed partial class AuditCopier(
     private static byte[] Framed(AuditLogLine[] lines) =>
         [.. lines.SelectMany(line => SyslogMessage.Framed(line, Environment.MachineName))];
 
-    // The log ends before what the server already holds: its newest lines or
-    // its files were removed, or an old backup was restored. Numbering then
-    // starts again from where the files end, so new entries may carry numbers
-    // already sent, and nothing tells which: the log goes again as it now
-    // stands. That is also exactly what the copy exists to reveal, so the log
-    // says so.
+    // The log no longer holds what the server does: its newest lines or its
+    // files were removed, or an old backup was restored. New entries may carry
+    // numbers already sent, and nothing tells which: the log goes again as it
+    // now stands. That is also exactly what the copy exists to reveal, so the
+    // log says so.
     private async Task NoteLogShorterAsync(AuditCopyTarget target, long highest, CancellationToken ct)
     {
-        long sent = _written;
-        _mark = _mark with { Sequence = 0 };
-        _written = 0;
+        long sent = _mark.Newest?.Sequence ?? 0;
+        _mark = _mark with { Sequence = 0, Newest = null };
+        _arrived = 0;
+        _sent = 0;
+        _underway.Clear();
         SaveProgressIfPossible(target);
         _status = _status with { CopiedThrough = 0 };
-        await TryNoteAsync(AuditAction.AuditCopyLogShorter, target, $"Copied through entry {sent}; the log now ends at entry {highest}.", ct);
+        await TryNoteAsync(AuditAction.AuditCopyLogShorter, target, $"Entry {sent}, copied already, is no longer in the log, which now reaches entry {highest}.", ct);
     }
 
     // A short interruption, a server restarted, is not worth an entry in a log

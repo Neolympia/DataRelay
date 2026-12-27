@@ -194,11 +194,13 @@ nothing stops: changes go on being recorded, the entries are sent when it
 returns, the page warns the auditor, the administrators and the owners, and
 after a minute the log itself notes the interruption. Until they arrive, those
 entries are as exposed as the local file. Syslog over TLS has no
-acknowledgement, so after a lost connection the last 500 entries are sent again;
-a repeated entry is told apart by its sequence number. An entry written just
-before the server fails can still be lost if the connection never reports the
-failure or this machine loses power at that moment. If the log turns out shorter
-than what was already copied, because its newest lines or files are gone or an
+acknowledgement, so the page says up to which entry was sent, and an entry is
+taken for arrived only once its connection has stayed open for 20 minutes more:
+after a lost connection, or a restart, the ones sent since go again, and after a
+loss the 500 before them too. A repeated entry is told apart by its sequence
+number. An outage is over once a connection has held for a minute: a server that
+takes connections and drops them is one outage, noted once. If the newest entry
+sent is no longer in the log, because its newest lines or files are gone or an
 old backup was restored, the log notes it and goes to the server again as it now
 stands; the server then holds the same sequence numbers twice, perhaps with
 different text. DataRelay does not authenticate itself to the server (no client

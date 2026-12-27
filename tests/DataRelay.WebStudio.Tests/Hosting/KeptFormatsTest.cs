@@ -204,13 +204,13 @@ public sealed class KeptFormatsTest : IDisposable
     public void TheAuditCopy_IsReadAsItWasKept()
     {
         Keep("audit-copy/target.sealed", "DataRelay audit copy TARGET", """{"Host":"syslog.plant","Port":6514,"TrustedCertificates":null}""");
-        Keep("audit-copy/progress.sealed", "DataRelay audit copy PROGRESS", """{"Destination":"syslog.plant:6514","Sequence":42,"Interrupted":true}""");
+        Keep("audit-copy/progress.sealed", "DataRelay audit copy PROGRESS", """{"Destination":"syslog.plant:6514","Sequence":42,"Interrupted":true,"Newest":{"Sequence":43,"Hash":"ab"}}""");
         SealedFolder folder = AuditCopySetup.FolderIn(_data, Seal);
 
         var target = new AuditCopySettings(folder).Current;
 
         Assert.Equal(new AuditCopyTarget("syslog.plant", 6514, null), target);
-        Assert.Equal(new AuditCopyProgress.Mark(42, Interrupted: true), new AuditCopyProgress(folder).Read(target!));
+        Assert.Equal(new AuditCopyProgress.Mark(42, Interrupted: true, new AuditCopyProgress.Sent(43, "ab")), new AuditCopyProgress(folder).Read(target!));
     }
 
     // A value's alias is drawn from the data key alone, and the dictionary is

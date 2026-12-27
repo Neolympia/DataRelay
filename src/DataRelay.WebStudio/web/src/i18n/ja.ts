@@ -1266,7 +1266,7 @@ const ja: Messages = {
   "auditCopy.certificate": "テキストに PEM 形式の証明書がないか、読み取れない証明書です。",
   "audit.copyLost": "{when} からログのコピーがサーバーに届いていません。届くまでは、チェーンだけではログが書き換えられていないことを証明できません。",
   "audit.copyOff": "ログは別のコンピューターにコピーされていないため、チェーンだけでは書き換えられていないことを証明できません。",
-  "audit.copyOn": "{destination} にエントリ {sequence} までコピー済みです。",
+  "audit.copyOn": "{destination} にエントリ {sequence} まで送信済みです。",
   "audit.entries": "エントリ",
   "audit.when": "日時",
   "audit.chain": "チェーン",

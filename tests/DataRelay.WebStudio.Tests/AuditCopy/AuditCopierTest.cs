@@ -23,6 +23,7 @@ public sealed class AuditCopierTest : IAsyncLifetime
         FirstRetry: TimeSpan.FromMilliseconds(20),
         LastRetry: TimeSpan.FromMilliseconds(100),
         InterruptedAfter: TimeSpan.FromHours(1),
+        ArrivedAfter: TimeSpan.Zero,
         ResentAfterLoss: 2,
         MostLinesAtOnce: 2,
         RestBetweenChunks: TimeSpan.FromMilliseconds(1));
@@ -349,6 +350,136 @@ public sealed class AuditCopierTest : IAsyncLifetime
         Assert.Single(await _log.FindAsync(new AuditQuery(Action: AuditAction.AuditCopyLogShorter), Ct));
     }
 
+    // An entry sent and then taken out of the log is missed even when the ones
+    // written after have gone past its number, or taken it: the log goes
+    // again as it stands and notes it. Tried with the last of three entries
+    // removed, and with it what the log keeps to know its end, then three more
+    // recorded. Risk: whoever cut the log only having to wait for as many
+    // entries as they removed, for the copy to call it whole and never send
+    // the ones that took those numbers.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnEntrySentAndRemoved_IsMissed_EvenOnceOthersWentPastIt(bool numbersTakenAgain)
+    {
+        await using var server = new SyslogListener();
+        await RecordAsync(3);
+        _settings.Save(server.Target);
+        AuditCopier first = await StartCopierAsync();
+        await UntilCopiedAsync(server, 3);
+        await first.StopAsync(Ct);
+        _log.Dispose();
+        string month = Directory.GetFiles(AuditDirectory, "audit-*.sealed").Single();
+        await File.WriteAllLinesAsync(month, (await File.ReadAllLinesAsync(month, Ct))[..2], Ct);
+        if (numbersTakenAgain)
+        {
+            File.Delete(Path.Combine(AuditDirectory, "end.sealed"));
+        }
+
+        _log = new AuditLog(AuditDirectory, TestSeal.In(_root), TimeProvider.System);
+        await RecordAsync(3);
+        await StartCopierAsync();
+
+        await UntilNotedAsync(AuditAction.AuditCopyLogShorter);
+        await UntilAsync(() => server.Messages.Count == 3 + ReadLog().Length);
+        Assert.Equal(ReadLog(), server.Lines.Skip(3));
+    }
+
+    // Lines taken out while the copy runs are missed at the next entry
+    // written, whether the file is then shorter than what was read of it or
+    // has grown past it, and no entry written after is passed over. Tried
+    // with the last two of three entries removed and one recorded, and with
+    // the last removed and two recorded. Risk: the copy reading on from the
+    // middle of a line, dropping entries nobody then knows were written.
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    public async Task LinesRemovedWhileTheCopyRuns_AreMissed(int kept, int recorded)
+    {
+        await using var server = new SyslogListener();
+        await RecordAsync(3);
+        _settings.Save(server.Target);
+        await StartCopierAsync();
+        await UntilCopiedAsync(server, 3);
+
+        string month = Directory.GetFiles(AuditDirectory, "audit-*.sealed").Single();
+        await File.WriteAllLinesAsync(month, (await File.ReadAllLinesAsync(month, Ct))[..kept], Ct);
+        await RecordAsync(recorded);
+
+        await UntilNotedAsync(AuditAction.AuditCopyLogShorter);
+        await UntilAsync(() => server.Messages.Count == 3 + ReadLog().Length);
+        Assert.Equal(ReadLog(), server.Lines.Skip(3));
+    }
+
+    // What was sent too recently to be taken for arrived goes again after a
+    // loss, however many entries it is, and after a restart too. Tried with
+    // four entries where a loss alone sends the last two again. Risk: whoever
+    // stands between dropping what is sent, one connection after another, and
+    // entries the server never had counted as copied.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WhatIsNotYetTakenForArrived_GoesAgain(bool restart)
+    {
+        AuditCopyTiming slow = Quick with { ArrivedAfter = TimeSpan.FromHours(1) };
+        await using var server = new SyslogListener();
+        await RecordAsync(4);
+        _settings.Save(server.Target);
+        AuditCopier copier = await StartCopierAsync(slow);
+        await UntilCopiedAsync(server, 4);
+
+        if (restart)
+        {
+            await copier.StopAsync(Ct);
+            await StartCopierAsync(slow);
+        }
+        else
+        {
+            server.DropConnections();
+        }
+
+        await UntilAsync(() => server.Messages.Count == 8);
+        Assert.Equal([.. ReadLog(), .. ReadLog()], server.Lines);
+    }
+
+    // An entry is taken for arrived by time alone, with nothing else sent, so
+    // that a restart long after does not send it again. Risk: a large log
+    // copied once and going whole again at every restart until the next change.
+    [Fact]
+    public async Task AnEntrySentLongAgo_IsTakenForArrived_WithNothingElseHappening()
+    {
+        await using var server = new SyslogListener();
+        await RecordAsync(3);
+        _settings.Save(server.Target);
+        await StartCopierAsync(Quick with { ArrivedAfter = TimeSpan.FromMilliseconds(300) });
+        await UntilCopiedAsync(server, 3);
+
+        await Task.Delay(TimeSpan.FromSeconds(1), Ct);
+
+        Assert.Equal(3, _progress.Read(server.Target).Sequence);
+    }
+
+    // A server that keeps taking connections and dropping them soon after is
+    // one outage: noted once it has lasted as long as one that never answers,
+    // and never resumed. Tried with connections that each live past the time
+    // that makes them count. Risk: whoever stands between keeping the copy
+    // from ever arriving with the log saying nothing, or saying at every
+    // connection that it came back.
+    [Fact]
+    public async Task ConnectionsThatNeverLast_AreOneOutage()
+    {
+        await using var server = new SyslogListener(closesAfter: TimeSpan.FromMilliseconds(200));
+        await RecordAsync(1);
+        _settings.Save(server.Target);
+        await StartCopierAsync(Quick with { InterruptedAfter = TimeSpan.FromSeconds(1) });
+
+        await UntilNotedAsync(AuditAction.AuditCopyInterrupted);
+        await Task.Delay(TimeSpan.FromSeconds(1.5), Ct);
+
+        Assert.Equal(1, await CountAsync(AuditAction.AuditCopyInterrupted));
+        Assert.Equal(0, await CountAsync(AuditAction.AuditCopyResumed));
+    }
+
     // The entry written just before the settings change still goes to the
     // server being left, even when the copier is busy as both happen, since it
     // is the one saying the copy was stopped or moved. Tried while the copier
@@ -381,7 +512,7 @@ public sealed class AuditCopierTest : IAsyncLifetime
         await using var server = new SyslogListener(closesAtOnce: true);
         await RecordAsync(3);
         _settings.Save(server.Target);
-        _progress.Save(server.Target, new AuditCopyProgress.Mark(3, Interrupted: false));
+        _progress.Save(server.Target, new AuditCopyProgress.Mark(3, Interrupted: false, await NewestAsync()));
         AuditCopier copier = await StartCopierAsync(NotingAtOnce);
 
         await UntilNotedAsync(AuditAction.AuditCopyInterrupted);
@@ -500,14 +631,15 @@ public sealed class AuditCopierTest : IAsyncLifetime
         await using var server = new SyslogListener();
         await RecordAsync(2);
         _settings.Save(server.Target);
-        _progress.Save(server.Target, new AuditCopyProgress.Mark(3, Interrupted: true));
-        AuditCopier copier = await StartCopierAsync();
+        AuditCopyProgress.Sent newest = await NewestAsync();
+        _progress.Save(server.Target, new AuditCopyProgress.Mark(3, Interrupted: true, newest));
+        AuditCopier copier = await StartCopierAsync(NotingAtOnce);
 
         await UntilCountAsync(AuditAction.AuditCopyResumed, 1);
         await UntilAsync(() => copier.Status.State == AuditCopyState.Copying);
         await copier.StopAsync(Ct);
 
-        Assert.Equal(new AuditCopyProgress.Mark(3, Interrupted: false), _progress.Read(server.Target));
+        Assert.Equal(new AuditCopyProgress.Mark(3, Interrupted: false, newest), _progress.Read(server.Target));
     }
 
     // A note that the copy stopped is followed by one that it resumed, each
@@ -661,7 +793,7 @@ public sealed class AuditCopierTest : IAsyncLifetime
         var clock = new SteppedClock();
         AuditCopyTiming timing = SteppedTiming with { InterruptedAfter = TimeSpan.FromSeconds(3) };
         AuditCopyTarget target = await SaveARefusingServerAsync();
-        _progress.Save(target, new AuditCopyProgress.Mark(0, Interrupted: true));
+        _progress.Save(target, new AuditCopyProgress.Mark(0, Interrupted: true, Newest: null));
         await StartCopierAsync(timing, clock);
 
         for (int attempt = 0; attempt < FullPaceRetries.Length; attempt++)
@@ -720,7 +852,7 @@ public sealed class AuditCopierTest : IAsyncLifetime
     {
         await using var server = new SyslogListener(closesAfter: TimeSpan.FromMilliseconds(150));
         _settings.Save(server.Target);
-        _progress.Save(server.Target, new AuditCopyProgress.Mark(0, Interrupted: true));
+        _progress.Save(server.Target, new AuditCopyProgress.Mark(0, Interrupted: true, Newest: null));
         AuditCopier copier = await StartCopierAsync(Quick with { Settling = TimeSpan.FromSeconds(10) });
 
         await UntilAsync(() => server.Accepted >= 3);
@@ -754,8 +886,8 @@ public sealed class AuditCopierTest : IAsyncLifetime
 
     // A progress file that cannot be trusted starts the copy from the first
     // entry and says nothing was interrupted: one that is not JSON, one about
-    // another server, one with a number below zero, one that is not a sealed
-    // file at all. Even when it said an interruption was noted, it is not
+    // another server, one with a number below zero, one that does not say
+    // which entry the number was, one that is not a sealed file at all. Even when it said an interruption was noted, it is not
     // believed, since it may belong to something else. Tried with each of
     // those, the damaged ones saying interrupted. The risk: a start that
     // believes damaged evidence and writes a note of resuming that nothing
@@ -764,6 +896,7 @@ public sealed class AuditCopierTest : IAsyncLifetime
     [InlineData("corrupt")]
     [InlineData("anotherServer")]
     [InlineData("negative")]
+    [InlineData("numberAlone")]
     [InlineData("notSealed")]
     public void AProgressThatCannotBeTrusted_StartsAgainAndSaysNothingWasInterrupted(string how)
     {
@@ -779,12 +912,13 @@ public sealed class AuditCopierTest : IAsyncLifetime
                 {
                     "corrupt" => "{ not json",
                     "anotherServer" => """{"Destination":"elsewhere:6514","Sequence":5,"Interrupted":true}""",
+                    "numberAlone" => """{"Destination":"localhost:6514","Sequence":5,"Interrupted":true}""",
                     _ => """{"Destination":"localhost:6514","Sequence":-1,"Interrupted":true}""",
                 }));
                 break;
         }
 
-        Assert.Equal(new AuditCopyProgress.Mark(0, Interrupted: false), _progress.Read(target));
+        Assert.Equal(new AuditCopyProgress.Mark(0, Interrupted: false, Newest: null), _progress.Read(target));
     }
 
     // A server that takes the connection but never completes the handshake is
@@ -924,6 +1058,13 @@ public sealed class AuditCopierTest : IAsyncLifetime
         {
             await _log.RecordAsync(new AuditRecord(AuditAction.SignedIn, Mario, Detail: "perché"), Ct);
         }
+    }
+
+    // The newest entry in the log, as one that was sent.
+    private async Task<AuditCopyProgress.Sent> NewestAsync()
+    {
+        AuditLogLine newest = (await _log.NewTail().ReadAsync(Ct))[^1];
+        return new AuditCopyProgress.Sent(newest.Sequence, newest.Hash);
     }
 
     private string[] ReadLog() =>
