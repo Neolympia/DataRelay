@@ -1,6 +1,8 @@
 using DataRelay.Engine.Pieces;
 using DataRelay.Engine.Secrets;
+using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.Credentials;
+using Microsoft.AspNetCore.Http;
 using Xunit;
 
 namespace DataRelay.WebStudio.Tests.Credentials;
@@ -106,6 +108,59 @@ public sealed class DatabaseStandingsTest : IDisposable
 
         Assert.Equal([("OTHERDB", ConnectionStanding.Online), ("PLANTDB", ConnectionStanding.Unreachable)], standings.Select(each => (each.Name, each.Standing)));
     }
+
+    // The fifth login refused to one account, among the connections it types,
+    // makes it wait, longer with each one after, and a login that works in
+    // between clears nothing; another account still tries. Risk: whoever may
+    // set a credential finding a SQL Server password by trying one after
+    // another from DataRelay's computer.
+    [Fact]
+    public async Task LoginsRefusedToOneAccount_MakeItWait_AndNoOtherOne()
+    {
+        _check.Answering = (connection, _) => Task.FromResult(new ConnectionAnswer(
+            connection.Reveal().EndsWith("right", StringComparison.Ordinal) ? ConnectionStanding.Online : ConnectionStanding.LoginRefused));
+        for (int wrong = 1; wrong <= TypedTries.RefusedLogins; wrong++)
+        {
+            Assert.False((await TryAsync("wrong", "ivo")).Failed);
+            if (wrong < TypedTries.RefusedLogins)
+            {
+                Assert.False((await TryAsync("right", "ivo")).Failed);
+            }
+        }
+
+        Reply shut = await TryAsync("right", "Ivo");
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        Reply after = await TryAsync("wrong", "ivo");
+        _clock.Advance(TimeSpan.FromMinutes(1));
+        Reply longer = await TryAsync("wrong", "ivo");
+
+        Assert.Equal((StatusCodes.Status429TooManyRequests, "credentials.triesShut", 60), (shut.Status, shut.Refusal!.Code, shut.Refusal.Values!["seconds"]));
+        Assert.False(after.Failed);
+        Assert.Equal(60, longer.Refusal!.Values!["seconds"]);
+        Assert.False((await TryAsync("wrong", "olga")).Failed);
+    }
+
+    // No more connections are tried at once than TypedTries.MostUnderWay, by
+    // everybody together, and one that ends leaves its place. Risk: one
+    // account's tries to an address that never answers keeping the driver too
+    // busy to ask any other database.
+    [Fact]
+    public async Task ConnectionsTried_AreFewAtOnce()
+    {
+        var answer = new TaskCompletionSource<ConnectionAnswer>();
+        _check.Answering = (_, _) => answer.Task;
+        Task<Reply>[] underWay = [.. Enumerable.Range(0, TypedTries.MostUnderWay).Select(at => TryAsync("first", $"account {at}"))];
+
+        Reply oneMore = await TryAsync("first", "olga").WaitAsync(TimeSpan.FromSeconds(5), Ct);
+        answer.SetResult(new ConnectionAnswer(ConnectionStanding.Online));
+        await Task.WhenAll(underWay);
+
+        Assert.Equal((StatusCodes.Status429TooManyRequests, "credentials.triesBusy"), (oneMore.Status, oneMore.Refusal!.Code));
+        Assert.False((await TryAsync("first", "olga")).Failed);
+    }
+
+    private Task<Reply> TryAsync(string password, string account) => _standings.TryAsync(
+        new TypedConnection { Provider = TestDatabaseProvider.TestName, Value = $"sql01;Plant;dr;{password}" }, account, Ct);
 
     // A credential removed is no longer asked about nor listed. Risk: a
     // database shown that nobody can open any more.

@@ -1167,6 +1167,8 @@ const it: Messages = {
   "credentials.providerUnknown": "Scegli il provider di database.",
   "credentials.nameInvalid": "Il nome può contenere solo lettere, cifre e trattini bassi.",
   "credentials.notFound": "Questo database non è più impostato.",
+  "credentials.triesShut": "Il server del database ha rifiutato troppi accessi provati da te. Riprova tra {seconds} s.",
+  "credentials.triesBusy": "Si stanno provando altre connessioni; riprova tra qualche secondo.",
   "databases.keyLockedShort": "Chiave bloccata",
   "databases.keyUnreadableShort": "Chiave illeggibile",
   "databases.keyLocked":

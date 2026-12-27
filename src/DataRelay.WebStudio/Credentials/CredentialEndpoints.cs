@@ -31,8 +31,8 @@ public static class CredentialEndpoints
             (await standings.CheckAsync(name, ct)).ToResult())
             .Requires(Capability.ManageCredentials);
 
-        changes.MapPost("/check", async (TypedConnection body, DatabaseStandings standings, CancellationToken ct) =>
-            (await standings.TryAsync(body, ct)).ToResult())
+        changes.MapPost("/check", async (TypedConnection body, HttpContext context, DatabaseStandings standings, CancellationToken ct) =>
+            (await standings.TryAsync(body, AuditActor.Of(context).Name ?? string.Empty, ct)).ToResult())
             .Requires(Capability.ManageCredentials)
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
 

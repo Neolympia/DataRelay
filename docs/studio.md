@@ -167,7 +167,7 @@ The databases' API needs the right to manage credentials:
 | `DELETE /api/credentials/{name}` | removes one |
 | `GET /api/credentials/standings` | whether each one's database answers: `Online`, `Unreachable`, `CertificateRefused`, `LoginRefused` or `DatabaseRefused`, with the driver's message; an answer is shared for 20 s |
 | `POST /api/credentials/{name}/check` | asks one now, waiting at most 5 s |
-| `POST /api/credentials/check` | tries a connection without keeping it; the body is that of `PUT` |
+| `POST /api/credentials/check` | tries a connection without keeping it; the body is that of `PUT`. 429 when four are being tried already, or for a while after the fifth login refused to the same account |
 
 Accounts are managed from `/api/users` (by administrators and owners, each
 [within their reach](access-and-audit.md#roles-and-permissions)), one's own

@@ -1150,6 +1150,8 @@ const en = {
   "credentials.providerUnknown": "Choose the database provider.",
   "credentials.nameInvalid": "The name may hold only letters, digits and underscores.",
   "credentials.notFound": "This database is no longer set.",
+  "credentials.triesShut": "The database server refused too many logins you tried. Try again in {seconds} s.",
+  "credentials.triesBusy": "Other connections are being tried; try again in a few seconds.",
   "databases.keyLockedShort": "Key locked",
   "databases.keyUnreadableShort": "Key unreadable",
   "databases.keyLocked":

@@ -1098,6 +1098,8 @@ const zh: Messages = {
   "credentials.providerUnknown": "请选择数据库提供程序。",
   "credentials.nameInvalid": "名称只能包含字母、数字和下划线。",
   "credentials.notFound": "此数据库已不再设置。",
+  "credentials.triesShut": "数据库服务器拒绝了您尝试的过多登录。请在 {seconds} 秒后重试。",
+  "credentials.triesBusy": "正在尝试其他连接；请在几秒后重试。",
   "databases.keyLockedShort": "密钥已锁定",
   "databases.keyUnreadableShort": "密钥无法读取",
   "databases.keyLocked": "数据密钥密码保护已启用，启动后尚无管理员解锁数据密钥，因此无法保存任何内容。管理员可在 DataRelay 启动后显示的页面上解锁。",

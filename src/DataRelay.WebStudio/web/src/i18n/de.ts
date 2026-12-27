@@ -1196,6 +1196,8 @@ const de: Messages = {
   "credentials.providerUnknown": "Wählen Sie den Datenbankanbieter.",
   "credentials.nameInvalid": "Der Name darf nur Buchstaben, Ziffern und Unterstriche enthalten.",
   "credentials.notFound": "Diese Datenbank ist nicht mehr festgelegt.",
+  "credentials.triesShut": "Der Datenbankserver hat zu viele Ihrer Anmeldeversuche abgelehnt. Versuchen Sie es in {seconds} s erneut.",
+  "credentials.triesBusy": "Es werden gerade andere Verbindungen geprüft; versuchen Sie es in einigen Sekunden erneut.",
   "databases.keyLockedShort": "Schlüssel gesperrt",
   "databases.keyUnreadableShort": "Schlüssel nicht lesbar",
   "databases.keyLocked":

@@ -1149,6 +1149,8 @@ const ja: Messages = {
   "credentials.providerUnknown": "データベースの種類を選択してください。",
   "credentials.nameInvalid": "名前に使えるのは英数字とアンダースコアのみです。",
   "credentials.notFound": "このデータベースはもう設定されていません。",
+  "credentials.triesShut": "データベースサーバーが、試したログインを何度も拒否しました。{seconds} 秒後にもう一度お試しください。",
+  "credentials.triesBusy": "ほかの接続を確認しています。数秒後にもう一度お試しください。",
   "databases.keyLockedShort": "鍵ロック中",
   "databases.keyUnreadableShort": "鍵読み取り不可",
   "databases.keyLocked":

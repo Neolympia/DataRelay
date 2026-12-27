@@ -18,6 +18,7 @@ public sealed class DatabaseStandings(SealedSecrets secrets, PieceCatalog catalo
     private static readonly TimeSpan DatabaseWait = TimeSpan.FromSeconds(5);
 
     private readonly TimeSpan _wait = wait ?? DatabaseWait;
+    private readonly TypedTries _tries = new(time);
     private readonly Lock _lock = new();
     private readonly Dictionary<string, Asking> _asked = new(StringComparer.OrdinalIgnoreCase);
 
@@ -43,13 +44,32 @@ public sealed class DatabaseStandings(SealedSecrets secrets, PieceCatalog catalo
             ? Reply.Ok(await asking.WaitAsync(ct))
             : Reply.No(new Refusal("credentials.notFound", "No such credential is kept."), StatusCodes.Status404NotFound);
 
-    // A connection typed and not kept: tried once, and forgotten.
-    public async Task<Reply> TryAsync(TypedConnection typed, CancellationToken ct)
+    // A connection typed and not kept: tried once, and forgotten. Account is
+    // whoever typed it.
+    public async Task<Reply> TryAsync(TypedConnection typed, string account, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(typed);
-        return typed.Read(catalog, out Reply? refused) is (var provider, var connection)
-            ? Reply.Ok(await AskAsync(provider, connection, ct))
-            : refused!;
+        ArgumentNullException.ThrowIfNull(account);
+        if (typed.Read(catalog, out Reply? refused) is not (var provider, var connection))
+        {
+            return refused!;
+        }
+
+        if (_tries.Enter(account) is { } shut)
+        {
+            return shut;
+        }
+
+        ConnectionAnswer? answer = null;
+        try
+        {
+            answer = await AskAsync(provider, connection, ct);
+            return Reply.Ok(answer);
+        }
+        finally
+        {
+            _tries.Leave(account, answer?.Standing == ConnectionStanding.LoginRefused);
+        }
     }
 
     private Task<DatabaseStanding>? Ask(string name, bool again)
