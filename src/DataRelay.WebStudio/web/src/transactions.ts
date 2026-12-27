@@ -68,8 +68,12 @@ export function parseStation(text: string | null): StationFile | null {
   }
   try {
     // A null says no more than a missing key, and a file written by hand may
-    // hold one where the page tells blocks apart by which key is present.
-    const parsed: unknown = JSON.parse(text, (_, value: unknown) => (value === null ? undefined : value));
+    // hold one where the page tells blocks apart by which key is present. In
+    // a list it keeps its place, as something with nothing in it: the server
+    // names what is wrong in the others by theirs.
+    const parsed: unknown = JSON.parse(text, (_, value: unknown) =>
+      Array.isArray(value) ? Array.from(value, (item: unknown) => item ?? {}) : value === null ? undefined : value,
+    );
     return typeof parsed === "object" && parsed !== null ? parsed : null;
   } catch {
     return null;

@@ -205,6 +205,17 @@ describe("parseStation", () => {
     });
     expect(parseStation(null)).toBeNull();
   });
+
+  // A null in a list, which the server takes in a draft, keeps its place as
+  // an item with nothing in it. Risk: one bad file, saved by a program, that
+  // makes the page of its station fail for everybody who opens it.
+  it("reads a null in a list as an item with nothing in it", () => {
+    const file = parseStation('{ "transactions": [null, { "name": "Load", "steps": [null] }] }');
+
+    expect(file?.transactions?.[0]).toEqual({});
+    expect(file?.transactions?.findIndex((transaction) => transaction.name === "Load")).toBe(1);
+    expect(transactionCards(file, null, [], []).map((card) => card.name)).toEqual(["#1", "Load"]);
+  });
 });
 
 describe("newNameProblem", () => {
