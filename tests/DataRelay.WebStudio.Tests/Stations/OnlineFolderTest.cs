@@ -25,5 +25,22 @@ public sealed class OnlineFolderTest : IDisposable
         Assert.Equal(0, online.Count);
     }
 
+    // A station applied under another spelling of its id is written over the
+    // file it runs from, on a system where the two spellings would be two
+    // files. Risk: the old file taken away first and a full disk then refusing
+    // the new one, which leaves a running station out of the next start.
+    [Fact]
+    public void AnotherSpelling_IsWrittenOverTheFileThereIs()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "On Windows the two spellings are one file.");
+        OnlineFolder online = TestStationFolder.OnlineIn(_directory);
+        online.Keep("Press", "Press", "{}");
+        string[] before = [.. Directory.EnumerateFiles(_directory, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal)];
+
+        online.Keep("press", "press", """{"name":"Press"}""");
+
+        Assert.Equal(before, Directory.EnumerateFiles(_directory, "*", SearchOption.AllDirectories).Order(StringComparer.Ordinal));
+    }
+
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 }
