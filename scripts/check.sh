@@ -183,12 +183,16 @@ web=src/DataRelay.WebStudio/web
 # knip), never by what is installed.
 web_vulnerable() {
     # npm audit exits 1 whenever it lists anything, waived or not; an audit
-    # that could not run leaves no report, and reading it fails below.
+    # that could not run answers with its error in place of the report.
     { npm audit --prefix "$web" --json || true; } | node -e '
         const waived = new Set(["GHSA-fc5q-39xc-vjpf"]);
         const levels = ["moderate", "high", "critical"];
         const report = JSON.parse(require("fs").readFileSync(0, "utf8"));
-        const found = Object.values(report.vulnerabilities ?? {})
+        if (!report.vulnerabilities) {
+            console.log(`Severity: unknown, npm audit gave no report: ${report.message ?? "no reason given"}`);
+            process.exit(1);
+        }
+        const found = Object.values(report.vulnerabilities)
             .flatMap((entry) => entry.via.filter((via) => typeof via === "object"))
             .filter((via) => levels.includes(via.severity) && !waived.has(via.url.split("/").pop()));
         for (const via of new Map(found.map((via) => [via.url, via])).values()) {
