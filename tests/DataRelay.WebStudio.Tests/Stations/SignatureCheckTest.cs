@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using DataRelay.Contracts;
 using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Pieces;
@@ -55,6 +56,24 @@ public sealed class SignatureCheckTest
 
         Assert.Equal(path, Assert.Single(result.Errors).Path);
         Assert.Empty(result.Unchecked);
+    }
+
+    // What the check costs grows with the parameters a block names and not with
+    // their square: twenty thousand the procedure lacks are each told under
+    // their own path in moments. Risk: every station's changes, which wait for
+    // one another, held for minutes by one saved file.
+    [Fact]
+    public async Task ThousandsOfUnknownParameters_AreToldInMoments()
+    {
+        const int Many = 20_000;
+        Station station = Parse(Rewritten(execute => execute with { Inputs = [.. Enumerable.Range(0, Many).Select(index => new ProcedureInputConfig($"P{index}", "whole", "In"))] }));
+        long start = Stopwatch.GetTimestamp();
+
+        SignatureCheckResult result = await Check(new StandInReader(new SignatureFound([]))).CheckAsync(station, Connection, Ct);
+
+        Assert.InRange(Stopwatch.GetElapsedTime(start), TimeSpan.Zero, TimeSpan.FromSeconds(10));
+        Assert.Equal(Many, result.Errors.Count);
+        Assert.Equal($"{Block}.Inputs[{Many - 1}].Parameter", result.Errors[^1].Path);
     }
 
     // A parameter the procedure declares and the block leaves out is only a
