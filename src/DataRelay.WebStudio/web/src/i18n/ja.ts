@@ -23,6 +23,7 @@ const ja: Messages = {
   "access.createAccount": "アカウントを作成",
   "access.signIn": "サインイン",
   "access.signOut": "サインアウト",
+  "access.stillSignedIn": "まだサインインしたままです。DataRelay がセッションを終了できませんでした。もう一度お試しください。",
   "access.wrongCredentials": "ユーザー名またはパスワードが正しくありません。",
   "access.forgot": "パスワードを忘れましたか？",
   "access.forgotAsk": "アカウントを管理する人（管理者またはオーナー）が、「ユーザー」ページで新しいパスワードを設定します。",

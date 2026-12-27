@@ -12,6 +12,7 @@ import { RestartAskedNotice } from "./snapshot/RestartAskedNotice";
 import { FirstStartScreen } from "./firstStart/FirstStartScreen";
 import { useRoute } from "./route";
 import { Loading } from "./Loading";
+import { Problem } from "./Problem";
 import { Shell, type View } from "./Shell";
 import { notice } from "./ui";
 import { StationsView } from "./StationsView";
@@ -44,6 +45,7 @@ export default function App() {
   const [attempt, setAttempt] = useState(0);
   const [languageNotSaved, setLanguageNotSaved] = useState(false);
   const [motionNotSaved, setMotionNotSaved] = useState(false);
+  const [stillSignedIn, setStillSignedIn] = useState(false);
   const { route, go, leave, leaving } = useRoute();
   const [booting, setBooting] = useState(true);
   const booted = useCallback(() => setBooting(false), []);
@@ -61,6 +63,8 @@ export default function App() {
         }
         if (next.user) {
           setStill(next.user.still);
+        } else {
+          setStillSignedIn(false);
         }
         setUnreachable(false);
         setAccess(next);
@@ -143,6 +147,7 @@ export default function App() {
   };
   const notices = (
     <>
+      {stillSignedIn && <Problem>{t("access.stillSignedIn")}</Problem>}
       {languageNotSaved && <p className={notice}>{t("language.notSaved")}</p>}
       {motionNotSaved && <p className={notice}>{t("motion.notSaved")}</p>}
       {can("RestoreSnapshots") && shown !== "backup" && <RestartAskedNotice key={shown} onOpen={() => go("backup")} />}
@@ -161,7 +166,11 @@ export default function App() {
         wide={shown === "stations" && (route.station === null || typeof route.inside === "string")}
         onSignOut={() =>
           leave(() => {
-            void send("/api/access/sign-out").then(refresh);
+            // Asked again either way: a session that had already ended is a refusal too.
+            void send("/api/access/sign-out").then((outcome) => {
+              setStillSignedIn(!outcome.ok);
+              refresh();
+            });
           })
         }
       >

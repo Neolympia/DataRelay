@@ -21,6 +21,7 @@ const zh: Messages = {
   "access.createAccount": "创建账户",
   "access.signIn": "登录",
   "access.signOut": "退出登录",
+  "access.stillSignedIn": "您仍处于登录状态：DataRelay 未能关闭会话。请重试。",
   "access.wrongCredentials": "用户名或密码错误。",
   "access.forgot": "忘记密码？",
   "access.forgotAsk": "由管理您账户的人（管理员或所有者）在“用户”页面设置新密码。",

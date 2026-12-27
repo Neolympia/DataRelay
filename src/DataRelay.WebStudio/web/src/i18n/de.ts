@@ -23,6 +23,7 @@ const de: Messages = {
   "access.createAccount": "Konto anlegen",
   "access.signIn": "Anmelden",
   "access.signOut": "Abmelden",
+  "access.stillSignedIn": "Sie sind noch angemeldet: DataRelay konnte die Sitzung nicht beenden. Versuchen Sie es erneut.",
   "access.wrongCredentials": "Name oder Passwort falsch.",
   "access.forgot": "Passwort vergessen?",
   "access.forgotAsk": "Wer Ihr Konto verwaltet, legt auf der Seite Benutzer ein neues fest: ein Administrator oder ein Eigentümer.",

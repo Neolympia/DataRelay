@@ -23,6 +23,7 @@ const es: Messages = {
   "access.createAccount": "Crear cuenta",
   "access.signIn": "Iniciar sesión",
   "access.signOut": "Cerrar sesión",
+  "access.stillSignedIn": "Sigue con la sesión iniciada: DataRelay no pudo cerrarla. Inténtelo de nuevo.",
   "access.wrongCredentials": "Nombre o contraseña incorrectos.",
   "access.forgot": "¿Ha olvidado la contraseña?",
   "access.forgotAsk": "Quien gestiona su cuenta establece una nueva en la página Usuarios: un administrador o un propietario.",

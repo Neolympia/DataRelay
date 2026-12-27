@@ -25,6 +25,7 @@ const en = {
   "access.createAccount": "Create account",
   "access.signIn": "Sign in",
   "access.signOut": "Sign out",
+  "access.stillSignedIn": "You are still signed in: DataRelay could not close the session. Try again.",
   "access.wrongCredentials": "Wrong name or password.",
   "access.forgot": "Forgot your password?",
   "access.forgotAsk": "Whoever manages your account sets a new one on the Users page: an administrator or an owner.",
