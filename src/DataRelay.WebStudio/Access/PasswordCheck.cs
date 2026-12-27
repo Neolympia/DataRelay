@@ -82,6 +82,16 @@ public static class PasswordCheck
 
     private static string OverLoopback(string typed) => $"loopback as {typed.Trim()}";
 
+    // Whoever has just set this name's password here has signed in from here
+    // as much as if they had typed it once more.
+    public static void SignedInFrom(SignInThrottle throttle, HttpContext context, string name)
+    {
+        ArgumentNullException.ThrowIfNull(throttle);
+        ArgumentNullException.ThrowIfNull(context);
+        string typed = AsTyped(name);
+        throttle.Succeeded(CountedOrigin(context, typed), typed);
+    }
+
     // The wrong passwords typed for a name forgotten, those of this
     // computer's page included, which are counted apart. An address on the
     // network stays shut: others may be guessing from it.

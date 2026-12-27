@@ -159,6 +159,24 @@ public sealed class AccessFlowTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/state", Ct)).StatusCode);
     }
 
+    // The place the first account is made from is one its owner signed in
+    // from: with the name's own count full of wrong passwords typed elsewhere,
+    // they still get in there. Risk: whoever reaches the page keeping out,
+    // for as long as they like, the only account that can add others.
+    [Fact]
+    public async Task TheFirstAccountsOwnPlace_IsNotShutByGuessesFromElsewhere()
+    {
+        await StudioHost.PostAsync(Host.NewClient(), "/api/access/setup", new { name = "Admin", password = StudioHost.AdminPassword });
+        for (int machine = 1; machine <= SignInThrottle.AllowedForName; machine++)
+        {
+            Host.Service<SignInThrottle>().Failed($"10.1.0.{machine}", "Admin");
+        }
+
+        HttpResponseMessage response = await StudioHost.PostAsync(Host.NewClient(), "/api/access/sign-in", new { name = "Admin", password = StudioHost.AdminPassword });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     // On a new installation, a request that reaches this computer under
     // another name, with the studio's own header, makes no account and is
     // refused, although it comes over loopback. It is what a page of another

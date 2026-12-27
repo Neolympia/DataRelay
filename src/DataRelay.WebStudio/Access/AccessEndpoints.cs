@@ -57,7 +57,7 @@ public static class AccessEndpoints
         // KeyPasswords asks for a password at every restart from the start,
         // under the first account's slot; only from this computer, as turning
         // them on later from the settings.
-        changes.MapPost("/setup", async (FirstAccount body, HttpContext context, SetupGate gate, UserStore users, IAdministratorSlots slots, CancellationToken ct) =>
+        changes.MapPost("/setup", async (FirstAccount body, HttpContext context, SetupGate gate, UserStore users, SignInThrottle throttle, IAdministratorSlots slots, CancellationToken ct) =>
         {
             if (body.KeyPasswords && slots.WhyNotHere(context) is { } elsewhere)
             {
@@ -89,6 +89,7 @@ public static class AccessEndpoints
                     await users.SetLanguageAsync(user.Name, body.Language, ct);
                 }
 
+                PasswordCheck.SignedInFrom(throttle, context, user.Name);
                 await AccessSetup.SignInAsync(context, user);
                 bool keyPasswordsOn = body.KeyPasswords && await slots.TurnOnAtFirstStartAsync(user, new Secret(password), founder, ct);
                 return Reply.Ok(new { keyPasswords = keyPasswordsOn });
