@@ -30,8 +30,9 @@ seconds, and reads at most 256 rows of a table.
 The community is the password of reading of SNMP v1, sent in clear: `public`
 unless another is typed in the window's **SNMP community** field, or with
 `--ask snmp.community` from a terminal. One community serves the whole
-search. DataRelay does not keep it, and it goes neither into the logs nor
-into the audit log.
+search, and every address searched receives it, whatever answers there: type
+one only for networks and ranges whose computers may know it. DataRelay does
+not keep it, and it goes neither into the logs nor into the audit log.
 
 A device whose SNMP is off, or that has another community, does not answer;
 the [PROFINET probe](profinet.md) may still find it.

@@ -81,15 +81,16 @@ export const searches = {
 // What the window shows: the search, and the ranges the next one is asked.
 export type Searching = { search: Search | null; ranges: string[] };
 
-// A search seen for the first time brings its ranges, so that repeating it
-// goes where it went, whoever began it; the same one read again does not, or
-// a range taken away would come back. Results that are no longer kept stay
-// as they were shown.
+// The search found when the window opens brings its ranges, so that repeating
+// it goes where it went, whoever began it. One begun later does not: somebody
+// else's ranges would join this person's while they type what the probes ask,
+// a password of reading among it, and the next search would send it there.
+// Results that are no longer kept stay as they were shown.
 export function arrived(before: Searching, search: Search | null): Searching {
   if (search === null) {
     return before;
   }
-  if (search.started === before.search?.started) {
+  if (before.search !== null) {
     return { ...before, search };
   }
   const brought = search.sources.filter((source) => source.kind === "Range").map((source) => source.name);

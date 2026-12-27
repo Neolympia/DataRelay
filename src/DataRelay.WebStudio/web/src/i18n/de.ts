@@ -186,7 +186,7 @@ const de: Messages = {
   "piece.snmp": "SNMP",
   "piece.snmp.community": "SNMP-Community",
   "piece.snmp.communityHint":
-    'Nur-Lese-Community (SNMP) der Geräte. Wird nur für diese Suche verwendet und nicht gespeichert. Geräte mit Werkseinstellungen verwenden "public".',
+    'Nur-Lese-Community (SNMP) der Geräte. Wird nur für diese Suche verwendet und nicht gespeichert, aber unverschlüsselt an jede durchsuchte Adresse gesendet. Geräte mit Werkseinstellungen verwenden "public".',
   "stations.create": "Anlegen",
   "stations.cancel": "Abbrechen",
   "stations.notFound": "Diese Station gibt es nicht mehr.",

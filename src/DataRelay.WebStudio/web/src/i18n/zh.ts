@@ -169,7 +169,7 @@ const zh: Messages = {
   "config.probe.otherSystem": "PROFINET DCP 仅在 Windows 和 Linux 上可用。",
   "piece.snmp": "SNMP",
   "piece.snmp.community": "SNMP 团体名",
-  "piece.snmp.communityHint": "设备的只读 SNMP 团体名。仅用于本次搜索，不保存。出厂设置的设备使用“public”。",
+  "piece.snmp.communityHint": "设备的只读 SNMP 团体名。仅用于本次搜索，不保存，但会以明文发送到每个被搜索的地址。出厂设置的设备使用“public”。",
   "stations.create": "创建",
   "stations.cancel": "取消",
   "stations.notFound": "此站点已不存在。",

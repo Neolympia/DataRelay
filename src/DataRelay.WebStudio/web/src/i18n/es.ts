@@ -180,7 +180,7 @@ const es: Messages = {
   "piece.snmp": "SNMP",
   "piece.snmp.community": "Comunidad SNMP",
   "piece.snmp.communityHint":
-    'Comunidad SNMP de solo lectura de los dispositivos. Solo se usa para esta búsqueda y no se guarda. Los dispositivos con la configuración de fábrica usan "public".',
+    'Comunidad SNMP de solo lectura de los dispositivos. Solo se usa para esta búsqueda y no se guarda; se envía sin cifrar a cada dirección buscada. Los dispositivos con la configuración de fábrica usan "public".',
   "stations.create": "Crear",
   "stations.cancel": "Cancelar",
   "stations.notFound": "Esta estación ya no existe.",

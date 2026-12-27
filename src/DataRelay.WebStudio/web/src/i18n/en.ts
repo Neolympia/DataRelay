@@ -180,7 +180,8 @@ const en = {
   "config.probe.otherSystem": "PROFINET DCP works on Windows and Linux only.",
   "piece.snmp": "SNMP",
   "piece.snmp.community": "SNMP community",
-  "piece.snmp.communityHint": 'Read-only SNMP community of the devices. Used for this search only and not stored. Devices with factory settings use "public".',
+  "piece.snmp.communityHint":
+    'Read-only SNMP community of the devices. Used for this search only and not stored. It is sent unencrypted to every address searched. Devices with factory settings use "public".',
   "stations.create": "Create",
   "stations.cancel": "Cancel",
   "stations.notFound": "This station does not exist any more.",

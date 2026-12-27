@@ -179,7 +179,8 @@ const ja: Messages = {
   "config.probe.otherSystem": "PROFINET DCP は Windows と Linux でのみ動作します。",
   "piece.snmp": "SNMP",
   "piece.snmp.community": "SNMP コミュニティ",
-  "piece.snmp.communityHint": "デバイスの読み取り専用 SNMP コミュニティ。この検索にのみ使用し、保存しません。工場出荷時設定のデバイスは「public」を使います。",
+  "piece.snmp.communityHint":
+    "デバイスの読み取り専用 SNMP コミュニティ。この検索にのみ使用し、保存しませんが、検索するすべてのアドレスに暗号化せずに送信します。工場出荷時設定のデバイスは「public」を使います。",
   "stations.create": "作成",
   "stations.cancel": "キャンセル",
   "stations.notFound": "このステーションはもう存在しません。",

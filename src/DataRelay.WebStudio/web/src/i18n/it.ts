@@ -182,7 +182,7 @@ const it: Messages = {
   "piece.snmp": "SNMP",
   "piece.snmp.community": "Community SNMP",
   "piece.snmp.communityHint":
-    'Community SNMP di sola lettura dei dispositivi. Usata solo per questa ricerca e non memorizzata. I dispositivi con impostazioni di fabbrica usano "public".',
+    'Community SNMP di sola lettura dei dispositivi. Usata solo per questa ricerca e non memorizzata, viene inviata in chiaro a ogni indirizzo cercato. I dispositivi con impostazioni di fabbrica usano "public".',
   "stations.create": "Crea",
   "stations.cancel": "Annulla",
   "stations.notFound": "Questa stazione non esiste più.",

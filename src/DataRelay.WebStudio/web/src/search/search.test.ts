@@ -17,14 +17,16 @@ const searchOf = (parts: Partial<Search>): Search => ({ state: "Running", starte
 
 const range = (name: string) => source({ kind: "Range", name });
 
-// A search seen for the first time brings its ranges beside those kept; read
-// again it does not, and none to show leaves what was shown. Risk: a range
-// taken away that comes back, or a repeated search that skips a range.
-test("a search brings its ranges once", () => {
+// The first search seen brings its ranges beside those kept; read again it
+// does not, nor does a later one, whoever began it, and none to show leaves
+// what was shown. Risk: a range taken away that comes back, a repeated search
+// that skips a range, or a community typed here sent to addresses somebody
+// else chose meanwhile.
+test("only the first search seen brings its ranges", () => {
   const first = arrived({ search: null, ranges: ["mine"] }, searchOf({ sources: [range("theirs"), source({})] }));
   expect(first.ranges).toEqual(["mine", "theirs"]);
   expect(arrived({ ...first, ranges: [] }, first.search).ranges).toEqual([]);
-  expect(arrived(first, searchOf({ started: "2", sources: [range("theirs")] })).ranges).toEqual(["mine", "theirs"]);
+  expect(arrived(first, searchOf({ started: "2", sources: [range("others")] })).ranges).toEqual(["mine", "theirs"]);
   expect(arrived(first, null)).toBe(first);
 });
 
