@@ -46,7 +46,7 @@ public sealed partial class EncryptedFromOutside(RequestDelegate next, ILogger<E
 
         if (Interlocked.Exchange(ref _reported, 1) == 0)
         {
-            Log.Refused(logger, context.Request.Path.Value ?? string.Empty, context.Connection.RemoteIpAddress?.ToString() ?? "an unknown address");
+            Log.Refused(logger, context.Connection.RemoteIpAddress?.ToString() ?? "an unknown address");
         }
 
         if (ForPrograms(context.Request.Path))
@@ -63,7 +63,7 @@ public sealed partial class EncryptedFromOutside(RequestDelegate next, ILogger<E
 
     private static partial class Log
     {
-        [LoggerMessage(6101, LogLevel.Warning, "A request to {Path} from {Address} came over plain HTTP from outside this machine, or was sent to a name other than localhost, and was refused. A reverse proxy in front of DataRelay must serve its clients over HTTPS, send X-Forwarded-Proto and be listed among the trusted proxies.")]
-        public static partial void Refused(ILogger logger, string path, string address);
+        [LoggerMessage(6101, LogLevel.Warning, "A request from {Address} came over plain HTTP from outside this machine, or was sent to a name other than localhost, and was refused. A reverse proxy in front of DataRelay must serve its clients over HTTPS, send X-Forwarded-Proto and be listed among the trusted proxies.")]
+        public static partial void Refused(ILogger logger, string address);
     }
 }

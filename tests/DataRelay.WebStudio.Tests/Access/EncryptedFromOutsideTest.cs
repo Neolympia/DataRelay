@@ -12,7 +12,9 @@ public sealed class EncryptedFromOutsideTest
     // A refused request is written to the log once, however many follow: it
     // usually means a proxy in front of DataRelay serves plain HTTP, which
     // its owner must hear of, and a log filled with one line per request
-    // would hide everything else.
+    // would hide everything else. The line says from where, never the path
+    // asked for: whoever sends the request writes it, line breaks included,
+    // and it may name a station, a credential or an account in clear.
     [Fact]
     public async Task ARefusal_IsLoggedOnce()
     {
@@ -24,7 +26,10 @@ public sealed class EncryptedFromOutsideTest
         await guard.InvokeAsync(RemotePlainRequest());
 
         Assert.False(reached);
-        Assert.Equal([6101], logger.Events);
+        (int id, string text) = Assert.Single(logger.Events);
+        Assert.Equal(6101, id);
+        Assert.Contains("192.168.1.50", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Press7", text, StringComparison.Ordinal);
     }
 
     private static DefaultHttpContext RemotePlainRequest()
@@ -33,6 +38,7 @@ public sealed class EncryptedFromOutsideTest
         {
             RequestServices = new ServiceCollection().AddLogging().BuildServiceProvider()
         };
+        context.Request.Path = "/api/stations/Press7";
         context.Connection.RemoteIpAddress = IPAddress.Parse("192.168.1.50");
         context.Response.Body = new MemoryStream();
         return context;
@@ -40,9 +46,9 @@ public sealed class EncryptedFromOutsideTest
 
     private sealed class Recording : ILogger<EncryptedFromOutside>
     {
-        private readonly List<int> _events = [];
+        private readonly List<(int Id, string Text)> _events = [];
 
-        public IReadOnlyList<int> Events => _events;
+        public IReadOnlyList<(int Id, string Text)> Events => _events;
 
         public IDisposable? BeginScope<TState>(TState state)
             where TState : notnull => null;
@@ -50,6 +56,6 @@ public sealed class EncryptedFromOutsideTest
         public bool IsEnabled(LogLevel logLevel) => true;
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-            _events.Add(eventId.Id);
+            _events.Add((eventId.Id, formatter(state, exception)));
     }
 }
