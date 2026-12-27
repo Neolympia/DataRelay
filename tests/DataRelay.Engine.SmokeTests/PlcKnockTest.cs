@@ -27,6 +27,23 @@ public sealed class PlcKnockTest(S7PlcFixture plc) : IClassFixture<S7PlcFixture>
         Assert.Equal(4840, (await knock.KnockAsync(address.ToString(), limit.Token))?.Port);
     }
 
+    // An address the system will not even try, one that names no computer or
+    // a host longer than any name, is no answer, like one where nothing
+    // listens. Risk: a typing mistake in a new station's address answered as
+    // a fault of DataRelay's, with the address written in the process log.
+    [Theory]
+    [InlineData("0.0.0.0")]
+    [InlineData("LongHost")]
+    public async Task Knock_AtAnAddressNothingCanBeAt_IsNoAnswer(string address)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        var knock = new OpcUaKnock(await plc.CreateClientAsync(trustServer: false, ct));
+
+        string asked = address == "LongHost" ? string.Join('.', Enumerable.Repeat(new string('a', 60), 5)) : address;
+
+        Assert.Null(await knock.KnockAsync(asked, ct));
+    }
+
     // A port that takes the connection but speaks no OPC UA is no answer,
     // and the knock comes back on its own, about when its wait is over.
     // Tried with a listener on the registered port of a loopback address,

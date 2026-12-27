@@ -35,9 +35,12 @@ internal sealed class OpcUaKnock(OpcUaClient client) : IPlcKnock
                 ? new KnockAnswer(endpoint.Port, new Dictionary<string, IReadOnlyList<string>> { [OpcUaProtocol.Policy.Key] = OpcUaPolicies.Offered(endpoints) })
                 : null;
         }
-        catch (ServiceResultException)
+        catch (Exception ex) when (ex is ServiceResultException or ArgumentException)
         {
-            // The library reports a cancelled request as a fault of its own.
+            // The system refuses some addresses, 0.0.0.0 or a host longer than
+            // any name, as an argument rather than a connection: no server
+            // answers there either. The library reports a cancelled request as
+            // a fault of its own.
             ct.ThrowIfCancellationRequested();
             return null;
         }
