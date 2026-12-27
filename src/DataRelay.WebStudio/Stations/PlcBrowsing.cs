@@ -180,10 +180,9 @@ public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, Pi
     {
         lock (_lock)
         {
-            DateTimeOffset now = time.GetUtcNow();
-            if (!_checks.TryGetValue(id, out Check? last) || last.Text != text || last.Answer.IsFaulted || now - last.At >= SharedFor)
+            if (!_checks.TryGetValue(id, out Check? last) || last.Text != text || last.Answer.IsFaulted || time.GetElapsedTime(last.At) >= SharedFor)
             {
-                last = new Check(text, now, Task.Run(() => WithinWaitAsync(browser.ReachWait, token => browser.IsReachableAsync(plc, token), CancellationToken.None)));
+                last = new Check(text, time.GetTimestamp(), Task.Run(() => WithinWaitAsync(browser.ReachWait, token => browser.IsReachableAsync(plc, token), CancellationToken.None)));
                 _checks[id] = last;
             }
 
@@ -201,6 +200,7 @@ public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, Pi
         return plc;
     }
 
-    // The check of the PLC a station's file named, and when it was asked.
-    private sealed record Check(string Text, DateTimeOffset At, Task<bool> Answer);
+    // The check of the PLC a station's file named, and when it was asked, by a
+    // count no change of the computer's clock moves.
+    private sealed record Check(string Text, long At, Task<bool> Answer);
 }

@@ -29,8 +29,9 @@ public sealed class DatabaseStandingsTest : IDisposable
     public void Dispose() => Directory.Delete(_folder, recursive: true);
 
     // An answer is shared by whoever reads within its time, and asked again
-    // after it. Risk: each open page adding its own connections to the server,
-    // or a database shown online long after it went away.
+    // after it, wherever the computer's clock is set meanwhile. Risk: each open
+    // page adding its own connections to the server, or a database shown online
+    // long after it went away.
     [Fact]
     public async Task AnAnswer_IsShared_ThenAskedAgain()
     {
@@ -38,6 +39,7 @@ public sealed class DatabaseStandingsTest : IDisposable
         await _standings.ListAsync(Ct);
         int shared = _check.Asked.Count;
         _check.Answering = (_, _) => Task.FromResult(new ConnectionAnswer(ConnectionStanding.Unreachable, "gone"));
+        _clock.Set(TimeSpan.FromHours(-1));
         _clock.Advance(DatabaseStandings.SharedFor);
 
         DatabaseStanding standing = Assert.Single(await _standings.ListAsync(Ct));

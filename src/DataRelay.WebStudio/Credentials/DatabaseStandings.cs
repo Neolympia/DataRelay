@@ -81,14 +81,14 @@ public sealed class DatabaseStandings(SealedSecrets secrets, PieceCatalog catalo
 
         lock (_lock)
         {
-            if (_asked.TryGetValue(name, out Asking? last) && last.Holds(kept, again, time.GetUtcNow()))
+            if (_asked.TryGetValue(name, out Asking? last) && last.Holds(kept, again))
             {
                 return last.Answer;
             }
 
             // Not under the caller's cancellation: others may be waiting for
             // the same answer.
-            var asking = new Asking(kept, () => StandingAsync(name, provider, kept.Connection));
+            var asking = new Asking(kept, () => StandingAsync(name, provider, kept.Connection), time);
             _asked[name] = asking;
             return asking.Answer;
         }
@@ -126,23 +126,33 @@ public sealed class DatabaseStandings(SealedSecrets secrets, PieceCatalog catalo
     private sealed class Asking
     {
         private readonly Credential _credential;
-        private volatile DatabaseStanding? _given;
+        private readonly TimeProvider _time;
+        private volatile Given? _given;
 
-        public Asking(Credential credential, Func<Task<DatabaseStanding>> ask)
+        public Asking(Credential credential, Func<Task<DatabaseStanding>> ask, TimeProvider time)
         {
             _credential = credential;
+            _time = time;
             Answer = RememberedAsync(ask);
         }
 
         public Task<DatabaseStanding> Answer { get; }
 
-        // Whether this answer still stands for the credential as kept now.
-        public bool Holds(Credential now, bool again, DateTimeOffset at) =>
+        // Whether this answer still stands for the credential as kept now. Its
+        // age is a count no change of the computer's clock moves.
+        public bool Holds(Credential now, bool again) =>
             _credential.Provider == now.Provider
             && _credential.Connection.Reveal() == now.Connection.Reveal()
             && (!Answer.IsCompleted
-                || (!again && _given is { } given && (given.Standing == ConnectionStanding.LoginRefused || at - given.CheckedAt < SharedFor)));
+                || (!again && _given is { } given && (given.Standing == ConnectionStanding.LoginRefused || _time.GetElapsedTime(given.At) < SharedFor)));
 
-        private async Task<DatabaseStanding> RememberedAsync(Func<Task<DatabaseStanding>> ask) => _given = await ask();
+        private async Task<DatabaseStanding> RememberedAsync(Func<Task<DatabaseStanding>> ask)
+        {
+            DatabaseStanding standing = await ask();
+            _given = new Given(standing.Standing, _time.GetTimestamp());
+            return standing;
+        }
+
+        private sealed record Given(ConnectionStanding Standing, long At);
     }
 }

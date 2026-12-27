@@ -81,9 +81,10 @@ public sealed class PlcBrowsingTest : IDisposable
     // A PLC's check is shared for a few seconds among everybody asking for
     // the list, and made anew after them, or at once when the station has
     // been saved again. Tried with ten lists together, one more, one after
-    // the station changed its PLC and one after the time. Risk: many pages, or
-    // a client that asks without pause, opening connections to every PLC of
-    // the plant until one has none left for the line.
+    // the station changed its PLC and one after the time, the computer's clock
+    // set back an hour meanwhile. Risk: many pages, or a client that asks
+    // without pause, opening connections to every PLC of the plant until one
+    // has none left for the line; or a PLC shown as it was for an hour.
     [Fact]
     public async Task ACheck_IsSharedForAWhile_AmongWhoeverAsks()
     {
@@ -99,6 +100,7 @@ public sealed class PlcBrowsingTest : IDisposable
         Assert.Equal(PlcState.Unreachable, Assert.Single(await browsing.ListAsync(Ct)).State);
         Assert.Equal(2, browser.ReachChecks);
 
+        _clock.Set(TimeSpan.FromHours(-1));
         _clock.Advance(PlcBrowsing.SharedFor);
         await browsing.ListAsync(Ct);
         Assert.Equal(3, browser.ReachChecks);
