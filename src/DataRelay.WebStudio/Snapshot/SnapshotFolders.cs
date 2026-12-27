@@ -74,6 +74,53 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
             && UserStore.AccountsIn(Encoding.UTF8.GetString(text))?.Any(account => account.Role == Role.Owner) == true;
     }
 
+    // Whether this computer can hold every file of a snapshot that
+    // CanBeRestored, by writing each under its name, empty, in a folder made
+    // for it and removed: only the system knows which names it takes, their
+    // length, and that one file cannot be another's folder. One it refuses, or
+    // keeps under another name, would stop the restore half way, and every
+    // start after it. A folder of the installation's own standing where a file
+    // goes would stop it too.
+    public bool CanBeWritten(SnapshotContent content, string trial)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        try
+        {
+            // One left there by a check cut short would count among the files.
+            Clear();
+            foreach (SnapshotEntry file in content.Files)
+            {
+                if (Directory.Exists(OnDisk(PartOf(file)!, file.Path)))
+                {
+                    return false;
+                }
+
+                PrivateFile.Replace(InTrial(file), _ => { });
+            }
+
+            return Directory.EnumerateFiles(trial, "*", SearchOption.AllDirectories).ToHashSet(StringComparer.OrdinalIgnoreCase)
+                .SetEquals(content.Files.Select(InTrial));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return false;
+        }
+        finally
+        {
+            Clear();
+        }
+
+        void Clear()
+        {
+            if (Directory.Exists(trial))
+            {
+                Directory.Delete(trial, recursive: true);
+            }
+        }
+
+        string InTrial(SnapshotEntry file) => Path.Combine(trial, file.Part, file.Path.Replace('/', Path.DirectorySeparatorChar));
+    }
+
     // Every part the restorer reaches ends as the snapshot holds it: what it
     // does not hold goes, by the exact name, since on a file system that tells
     // case apart a Line1 of before would otherwise run beside the snapshot's

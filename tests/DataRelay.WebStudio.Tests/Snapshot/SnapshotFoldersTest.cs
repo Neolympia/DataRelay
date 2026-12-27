@@ -284,6 +284,36 @@ public sealed class SnapshotFoldersTest : IDisposable
         }
     }
 
+    // A snapshot whose files this computer cannot all hold under their names is
+    // refused before it waits for a start, and the try leaves nothing behind:
+    // tried with a file that is another's folder, in both orders, a name longer
+    // than a file system takes, a file where the installation has a folder and,
+    // on Windows, names it refuses, gives to a device or shortens; one with
+    // plain names, some in folders, passes. Risk: a snapshot accepted that stops
+    // half way at the start, and again at each start after it, with every
+    // station down until somebody deletes a file by hand.
+    [Fact]
+    public void ASnapshotWhoseFilesCannotAllBeWritten_IsRefused()
+    {
+        string trial = Path.Combine(_root, "snapshot", "trial");
+        Directory.CreateDirectory(OnDisk("protocols", "opcUa/trusted/certs"));
+        string[][] wrong =
+        [
+            ["opcUa/trusted/a", "opcUa/trusted/a/b"],
+            ["opcUa/trusted/a/b", "opcUa/trusted/a"],
+            ["opcUa/trusted/" + new string('a', 300)],
+            ["opcUa/trusted/certs"],
+            .. OperatingSystem.IsWindows() ? new string[][] { ["opcUa/trusted/a?b"], ["opcUa/trusted/NUL"], ["opcUa/trusted/plc."] } : [],
+        ];
+
+        Assert.All(wrong, paths => Assert.False(_folders.CanBeWritten(Holding(paths), trial), string.Join(' ', paths)));
+        Assert.True(_folders.CanBeWritten(Holding("opcUa/trusted/certs/plc.der", "opcUa/trusted/plc.der"), trial));
+        Assert.False(Directory.Exists(trial));
+
+        static SnapshotContent Holding(params string[] paths) =>
+            With([.. paths.Select(path => new SnapshotEntry { Part = SnapshotPart.Protocols, Path = path, Content = [1] })]);
+    }
+
     // Putting a snapshot back holds the same rules itself and touches nothing
     // when one is broken: tried with a protocol's file whose path steps out of the
     // data folder, beside a station already on the disk. A caller that did

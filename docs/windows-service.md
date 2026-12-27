@@ -310,12 +310,13 @@ when a key copy is due.
 
 ### Restoring it on this computer
 
-Open **Backup**, choose **Restore a snapshot**, pick the file, type its password
-if it has one, and confirm. A wrong password, a file taken under another data
-key, or another file is refused and nothing changes. The page then shows what
-the file holds, and a request to restart appears on every page for anyone who
-can take snapshots. Until then nothing changes, and **Discard it**, for whoever
-can restore one, takes the file away.
+Open **Backup**, choose **Restore a snapshot**, pick the file, type its
+password if it has one, and confirm. A wrong password, a file taken under
+another data key, another file, or a snapshot holding a file this computer
+cannot write under its name is refused and nothing changes. The page then
+shows what the file holds, and a request to restart appears on every page for
+anyone who can take snapshots. Until then nothing changes, and **Discard it**,
+for whoever can restore one, takes the file away.
 
 ```powershell
 Restart-Service DataRelay

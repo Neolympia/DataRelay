@@ -340,8 +340,8 @@ public sealed class SnapshotApiTest : SignedInAdministrator
 
     // Whatever cannot be restored is refused with its own reason and leaves no
     // entry and nothing waiting: not base64, a file of something else, a
-    // snapshot of another computer's key, and one sealed here holding no
-    // owner's account. A file that passed would replace the plant's
+    // snapshot of another computer's key, and two sealed here, one holding no
+    // owner's account and one a file whose name is too long for the disk. A file that passed would replace the plant's
     // data folder at the next start.
     [Fact]
     public async Task WhatCannotBeRestored_IsRefused_AndNothingWaits()
@@ -358,12 +358,23 @@ public sealed class SnapshotApiTest : SignedInAdministrator
             Computer = "PC",
             Files = [new SnapshotEntry { Part = SnapshotPart.Accounts, Path = UserStore.FileName + DataSeal.Extension, Content = SealedUsers("{\"schemaVersion\":1,\"users\":[]}") }],
         });
+        byte[] unwritable = SealedHere(new SnapshotContent
+        {
+            MadeAt = DateTimeOffset.UnixEpoch,
+            Computer = "PC",
+            Files =
+            [
+                new SnapshotEntry { Part = SnapshotPart.Accounts, Path = UserStore.FileName + DataSeal.Extension, Content = SealedUsers("""{"schemaVersion":1,"users":[{"name":"Ada","role":"Owner","grants":[],"passwordHash":"x","stamp":"s"}]}""") },
+                new SnapshotEntry { Part = SnapshotPart.Stations, Path = new string('a', 300) + DataSeal.Extension, Content = [1] },
+            ],
+        });
         long before = await NewestSequenceAsync();
 
         Assert.Equal("snapshot.damaged", await CodeOfAsync(await StudioHost.PostAsync(Admin, "/api/snapshot/import", new { file = "not base64!" })));
         Assert.Equal("snapshot.damaged", await CodeOfAsync(await ImportAsync(Admin, Encoding.UTF8.GetBytes("a file of something else"))));
         Assert.Equal("snapshot.otherKey", await CodeOfAsync(await ImportAsync(Admin, otherKey)));
         Assert.Equal("snapshot.notRestorable", await CodeOfAsync(await ImportAsync(Admin, noAdmin)));
+        Assert.Equal("snapshot.notRestorable", await CodeOfAsync(await ImportAsync(Admin, unwritable)));
 
         Assert.Equal(before, await NewestSequenceAsync());
         Assert.Equal(JsonValueKind.Null, (await StatusAsync(Admin)).GetProperty("pending").ValueKind);

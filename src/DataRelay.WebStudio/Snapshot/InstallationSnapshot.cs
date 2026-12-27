@@ -91,7 +91,7 @@ public sealed class InstallationSnapshot(SnapshotPlace place, SnapshotFile file,
     public SnapshotContent ReadUnder(byte[] key, byte[] bytes, Secret? password) => Restorable(file.ReadUnder(key, bytes, password), key);
 
     private SnapshotContent Restorable(SnapshotContent content, byte[]? key) =>
-        place.Folders.CanBeRestored(content, key) ? content : throw new SnapshotException(SnapshotRefusal.NotRestorable);
+        place.CanBeRestored(content, key) ? content : throw new SnapshotException(SnapshotRefusal.NotRestorable);
 
     // A restore puts stations online that nobody approved, and brings back
     // accounts with the passwords they had: with four eyes on it is only for

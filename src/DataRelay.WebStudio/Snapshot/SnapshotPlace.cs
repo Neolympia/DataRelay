@@ -16,6 +16,9 @@ public sealed class SnapshotPlace(string dataDirectory, string stations, string 
         SnapshotPart.In(dataDirectory, stations, Path.Combine(dataDirectory, "secrets"), protocols),
         AccessSetup.FolderIn(dataDirectory, seal));
 
+    public bool CanBeRestored(SnapshotContent content, byte[]? key) =>
+        Folders.CanBeRestored(content, key) && Folders.CanBeWritten(content, Path.Combine(FolderIn(dataDirectory), "trial"));
+
     public LastSnapshot Last => new(_kept);
 
     public PendingRestore Pending => new(_kept);
