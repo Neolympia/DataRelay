@@ -1,4 +1,5 @@
 using DataRelay.Controllers.Siemens;
+using DataRelay.Engine.Diagnostics;
 using DataRelay.Engine.Pieces;
 
 namespace DataRelay.Protocols.OpcUa.Siemens;
@@ -38,5 +39,5 @@ internal static class S7Characters
             : throw S7Values.NotFitting($"{what} gets '{letter}' (U+{(int)letter:X4}), which no byte of a {type} carries.");
     }
 
-    private static string Describe(object? value) => value is null ? "nothing" : $"{value} ({value.GetType().Name})";
+    private static string Describe(object? value) => value is null ? "nothing" : $"{ForeignText.Abridged($"{value}")} ({value.GetType().Name})";
 }

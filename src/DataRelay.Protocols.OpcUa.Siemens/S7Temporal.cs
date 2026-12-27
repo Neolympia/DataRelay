@@ -80,7 +80,7 @@ internal static class S7Temporal
 
         if (value is not DateTime moment)
         {
-            throw S7Values.NotFitting($"{what} holds {value} ({value.GetType().Name}), which is no {type}.");
+            throw S7Values.NotFitting($"{what} holds {Describe(value)}, which is no {type}.");
         }
 
         if (S7Values.Is(type, SiemensTypes.Date))
@@ -192,8 +192,8 @@ internal static class S7Temporal
     private static string Describe(object? value) => value switch
     {
         null => "nothing",
-        byte[] bytes => Convert.ToHexString(bytes),
-        ExtensionObject structure when structure.TryGetAsBinary(out ByteString body) => body.ToHexString(),
-        _ => $"{value} ({value.GetType().Name})"
+        byte[] bytes => ForeignText.Abridged(Convert.ToHexString(bytes)),
+        ExtensionObject structure when structure.TryGetAsBinary(out ByteString body) => ForeignText.Abridged(body.ToHexString()),
+        _ => $"{ForeignText.Abridged($"{value}")} ({value.GetType().Name})"
     };
 }

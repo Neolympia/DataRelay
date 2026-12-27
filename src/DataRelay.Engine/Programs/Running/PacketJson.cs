@@ -134,7 +134,7 @@ public static class PacketJson
         return shape.Type.Admits(converted) ? converted : throw PlcConvert.NotAdmitted($"'{what}'", converted, shape.Type);
     }
 
-    private static string Abridged(JsonElement value) => PlcConvert.Abridged(value.GetRawText());
+    private static string Abridged(JsonElement value) => ForeignText.Abridged(value.GetRawText());
 
     private static void WriteValue(Utf8JsonWriter writer, PacketValue value)
     {

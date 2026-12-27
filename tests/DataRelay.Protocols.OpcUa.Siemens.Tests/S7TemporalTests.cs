@@ -122,6 +122,18 @@ public sealed class S7TemporalTests
         Assert.Equal(ErrorCode.ValueNotConvertible, ex.Error.Code);
     }
 
+    // What the server gave in place of a moment is told by its start alone.
+    // Tried with a million bytes and a text of a million characters. Risk: a
+    // server that decides how long a line of the logs, of the page and of the
+    // answer to the PLC is.
+    [Fact]
+    public void ALongValueThatIsNoMoment_IsToldByItsStart()
+    {
+        Assert.All(
+            new object[] { new byte[1_000_000], new string('a', 1_000_000) },
+            value => Assert.InRange(Assert.Throws<TransactionException>(() => S7Temporal.FromServer(value, SiemensTypes.Dtl, What)).Error.Detail.Length, 1, 200));
+    }
+
     // A moment the encoding cannot carry is refused before anything is
     // written, a step past each end: a DATE counts the days from 1990-01-01
     // in a UInt16, a DATE_AND_TIME names its year by two digits, 1990 to

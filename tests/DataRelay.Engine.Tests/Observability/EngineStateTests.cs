@@ -27,6 +27,22 @@ public sealed class EngineStateTests
         Assert.Null(transaction.LastRunAt);
     }
 
+    // Why a station is not connected is kept no longer than any other text the
+    // studio shows. Tried with a reason of a million characters. Risk: a
+    // server at the PLC's address that writes a long error, sent whole to
+    // every open page at each change.
+    [Fact]
+    public void Snapshot_OfALongConnectionError_HoldsItsStart()
+    {
+        var state = new EngineState([_station]);
+
+        state.ForStation(_station).Disconnected("Refused: " + new string('x', 1_000_000));
+
+        string? shown = state.Snapshot().Stations[0].LastConnectionError;
+        Assert.StartsWith("Refused: xxx", shown, StringComparison.Ordinal);
+        Assert.InRange(shown!.Length, 1, 510);
+    }
+
     // A failed run is counted as a run and as a failure, and its message and
     // duration are kept as reported, so the dashboard shows the operator what
     // the PLC was told rather than a second wording.

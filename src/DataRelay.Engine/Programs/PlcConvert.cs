@@ -122,29 +122,11 @@ public static class PlcConvert
         return type.Form == ValueForm.TimeOfDay && value is uint milliseconds ? TimeSpan.FromMilliseconds(milliseconds) : value;
     }
 
-    // A long text is cut in a message, which goes to the PLC and the log.
-    private const int LongestShown = 80;
-
-    // A long text is cut in a message, which goes to the PLC and the log,
-    // never inside a character of two UTF-16 units.
-    internal static string Abridged(string text)
-    {
-        ArgumentNullException.ThrowIfNull(text);
-
-        if (text.Length <= LongestShown)
-        {
-            return text;
-        }
-
-        int cut = char.IsHighSurrogate(text[LongestShown - 1]) ? LongestShown - 1 : LongestShown;
-        return $"{text[..cut]}...";
-    }
-
     // Written the same whatever language the computer speaks: the PLC and the
     // log are read elsewhere too.
     private static string? Shown(object value) => value switch
     {
-        string text => Abridged(text),
+        string text => ForeignText.Abridged(text),
         DateTime moment => Shown(moment),
         IFormattable number => number.ToString(null, CultureInfo.InvariantCulture),
         _ => value.ToString()

@@ -54,9 +54,9 @@ public sealed class PlcConvertTests
     [Fact]
     public void ATextInAMessage_IsCutAtEighty_NeverInsideACharacter()
     {
-        Assert.Equal(new string('a', 80), PlcConvert.Abridged(new string('a', 80)));
-        Assert.Equal(new string('a', 80) + "...", PlcConvert.Abridged(new string('a', 81)));
-        Assert.Equal(new string('a', 79) + "...", PlcConvert.Abridged(new string('a', 79) + "😀b"));
+        Assert.Equal(new string('a', 80), ForeignText.Abridged(new string('a', 80)));
+        Assert.Equal(new string('a', 80) + "...", ForeignText.Abridged(new string('a', 81)));
+        Assert.Equal(new string('a', 79) + "...", ForeignText.Abridged(new string('a', 79) + "😀b"));
     }
 
     // The message of a text its tag cannot hold names the first character

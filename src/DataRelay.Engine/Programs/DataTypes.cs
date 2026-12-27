@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using DataRelay.Engine.Diagnostics;
 using DataRelay.Engine.Pieces;
 
 namespace DataRelay.Engine.Programs;
@@ -55,7 +56,7 @@ public static class DataTypes
     {
         ArgumentNullException.ThrowIfNull(type);
 
-        var output = new OutputType(PlcConvert.Abridged(written), type);
+        var output = new OutputType(ForeignText.Abridged(written), type);
         int most = mostArrayElements ?? int.MaxValue;
         return type.Family switch
         {

@@ -63,4 +63,16 @@ public sealed class S7CharactersTests
 
         Assert.Equal(ErrorCode.ValueNotConvertible, error.Error.Code);
     }
+
+    // What the server gave in place of a character is told by its start
+    // alone. Tried with a text of a million characters. Risk: a server that
+    // decides how long a line of the logs, of the page and of the answer to
+    // the PLC is.
+    [Fact]
+    public void ALongValueOfAnotherType_IsToldByItsStart()
+    {
+        TransactionException error = Assert.Throws<TransactionException>(() => S7Characters.FromServer(new string('a', 1_000_000), SiemensTypes.Char, "x"));
+
+        Assert.InRange(error.Error.Detail.Length, 1, 200);
+    }
 }

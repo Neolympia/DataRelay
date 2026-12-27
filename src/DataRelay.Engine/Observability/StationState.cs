@@ -1,4 +1,5 @@
 using DataRelay.Engine.Configuration;
+using DataRelay.Engine.Diagnostics;
 using DataRelay.Engine.Pieces;
 
 namespace DataRelay.Engine.Observability;
@@ -79,13 +80,17 @@ internal sealed class StationState : IStationObserver
         });
     }
 
+    private const int LongestReason = 500;
+
     // A disconnection that gives no reason keeps the last one given: it is
-    // still why the station is not connected.
+    // still why the station is not connected. Whatever answers at the PLC's
+    // address writes part of the reason, which goes to every open page at
+    // each change: it is cut to what anybody reads.
     public void Disconnected(string? reason)
     {
         Change(() =>
         {
-            _lastConnectionError = reason ?? _lastConnectionError;
+            _lastConnectionError = reason is null ? _lastConnectionError : ForeignText.Abridged(reason, LongestReason);
             MoveTo(StationStatus.Waiting);
         });
     }

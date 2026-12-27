@@ -57,8 +57,9 @@ public sealed class ModuleMapTests
         ["Configuration"] = ["Validation", "Secrets", "Pieces", "Programs", "Programs.Reading"],
 
         // What the dashboard shows is read from the stations and their
-        // programs, never from the runtime, which reports to it.
-        ["Observability"] = ["Configuration", "Pieces", "Programs"],
+        // programs, never from the runtime, which reports to it; why a
+        // station is not connected is cut as any text from outside.
+        ["Observability"] = ["Configuration", "Diagnostics", "Pieces", "Programs"],
 
         // The runtime runs stations already read and never reads one.
         ["Runtime"] = ["Configuration", "Diagnostics", "Dispatch", "Observability", "Pieces", "Programs", "Programs.Running"],
