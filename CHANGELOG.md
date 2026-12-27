@@ -177,6 +177,10 @@ not read; each such change is listed under **Changed** with what to do.
 - The audit log's copy downloads no certificate a syslog server's own one names:
   a server whose certificate an intermediate authority signed has to send that
   authority's too.
+- The Linux guide runs DataRelay's commands with `sudo` rather than as the
+  service's account with `systemd-run --uid=datarelay`: a process of that account
+  outside the unit opened the rest of the machine's files to a service taken
+  over.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

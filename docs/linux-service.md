@@ -146,19 +146,16 @@ your own, and never the key systemd hands over. The page shown while the data
 key will not open puts it back, as on Windows, and so does
 `DataRelay key-copy restore` from a terminal, the way for a service run with
 `--no-web`. The command reaches the running service over its local channel,
-run as the service like `unlock` below; it asks for the copy's password
+run as root like `unlock` below; it asks for the copy's password
 without echo, and the service checks that the copy's key opens what is kept,
-puts it in place under the key handed over now and sets aside the one that would not open. No
-code is asked: the channel opens only to the service's account and root, who
-can read it. The audit log records it as done from a terminal on the local
-channel. The copy has to be readable by the service's account:
+puts it in place under the key handed over now and sets aside the one that
+would not open. No code is asked: the channel opens only to the service's
+account and root, who can read it. The audit log records it as done from a
+terminal on the local channel:
 
 ```bash
-sudo install -o datarelay -g datarelay -m 600 DataRelay-host-date.drkey /var/lib/datarelay/
-sudo systemd-run --pty --wait --quiet --uid=datarelay \
-  --setenv=DATARELAY_DATA=/var/lib/datarelay \
-  /opt/datarelay/DataRelay key-copy restore /var/lib/datarelay/DataRelay-host-date.drkey
-sudo rm /var/lib/datarelay/DataRelay-host-date.drkey
+sudo env DATARELAY_DATA=/var/lib/datarelay \
+  /opt/datarelay/DataRelay key-copy restore DataRelay-host-date.drkey
 sudo systemctl restart datarelay
 ```
 
@@ -175,12 +172,17 @@ folder, from another computer where
 `DATARELAY_KEY_PAGES_ON_NETWORK` is `true` (see
 [container.md](container.md#key-passwords)), or from a terminal here. The
 local channel is open only to the service's account and root, so run the
-command as the service, with its data folder:
+command with `sudo`, naming the service's data folder:
 
 ```bash
-sudo systemd-run --pty --wait --quiet --uid=datarelay \
-  --setenv=DATARELAY_DATA=/var/lib/datarelay /opt/datarelay/DataRelay unlock
+sudo env DATARELAY_DATA=/var/lib/datarelay \
+  /opt/datarelay/DataRelay unlock
 ```
+
+Do not run it as the service's account (`sudo -u datarelay`, `systemd-run
+--uid=datarelay`): the unit shuts the service inside its data folder, and a
+process of the same account outside the unit would open the rest of the
+machine's files to whatever took the service over.
 
 With the passwords on, the service stays `activating` after a restart until
 an administrator unlocks it, however long that takes: the unit sets
@@ -191,29 +193,26 @@ waits too: unlock from another terminal, or use `--no-block`.
 Stations written as JSON files and connection strings can also come from a
 terminal, without the studio (the way for a service run with `--no-web`),
 once the service runs (step 6) and its first account exists. The commands
-reach it over its local channel, run as the service like `unlock` above, and
+reach it over its local channel, run with `sudo` like `unlock` above, and
 sign in with a DataRelay account whose role allows the change; the audit
 trail records it. `accounts recover`, for
 [an owner's forgotten password](access-and-audit.md#a-forgotten-password), is
 run the same way and signs in with no account.
 
-For stations, put the files in a folder the service's account can read and
-write: each is saved as the page saves a station, under its file's name, and
-deleted once kept.
+For stations, put the files in a folder of root's: each is saved as the page
+saves a station, under its file's name, and deleted once kept.
 
 ```bash
-sudo -u datarelay mkdir -m 700 /var/lib/datarelay/incoming
-sudo systemd-run --pty --wait --quiet --uid=datarelay \
-  --setenv=DATARELAY_DATA=/var/lib/datarelay \
-  /opt/datarelay/DataRelay stations import /var/lib/datarelay/incoming
+sudo install -d -m 700 /root/incoming
+sudo env DATARELAY_DATA=/var/lib/datarelay \
+  /opt/datarelay/DataRelay stations import /root/incoming
 ```
 
 A connection string is asked without echo. The name is the one the
 station's `database.credential` gives:
 
 ```bash
-sudo systemd-run --pty --wait --quiet --uid=datarelay \
-  --setenv=DATARELAY_DATA=/var/lib/datarelay \
+sudo env DATARELAY_DATA=/var/lib/datarelay \
   /opt/datarelay/DataRelay credentials set PlantDb
 ```
 

@@ -31,7 +31,7 @@ DataRelay runs as and the system's administrators (`root` on Linux;
 | --- | --- |
 | By hand, in a terminal | In a second terminal of the same account, with the same `DATARELAY_DATA` |
 | Windows service | In a terminal opened as administrator, with `DATARELAY_DATA` set to the service's data folder ([windows-service.md](windows-service.md)) |
-| systemd service | With `sudo`, or as the service's account with `systemd-run --uid=datarelay` ([linux-service.md](linux-service.md)) |
+| systemd service | With `sudo env DATARELAY_DATA=/var/lib/datarelay /opt/datarelay/DataRelay <command>`, never as the service's account ([linux-service.md](linux-service.md)) |
 | Container | `docker compose exec datarelay /app/DataRelay <command>`, or a second container of the same service with `docker compose run --rm datarelay <command>`, which reaches the socket on the shared data volume ([container.md](container.md)) |
 
 No DataRelay answering on the channel, or on Windows a pipe that does not
