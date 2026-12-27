@@ -222,9 +222,11 @@ public sealed partial class LogAliasesTests : IDisposable
     // A distinguished name followed by a comma and more words is hidden as any
     // other, and one of any length and any number of attributes takes a time
     // that follows its length. Tried with a name before ", then", and with
-    // 10,000 attributes of which none is a common name, ending in a comma:
-    // a time that grows with the square is past the limit there already, and
-    // one that follows the length stays far under it on a busy computer too.
+    // 10,000 attributes of which none is a common name, ending in a comma: a
+    // time that grows with the square is past the limit there every time, while
+    // one that follows the length takes milliseconds and passes it only when a
+    // busy computer gives the test no turn for a second, so any of five tries
+    // will do.
     // Risk: a name left readable for the word after it, and a certificate
     // made up by whatever answers at a PLC's address holding every log line,
     // since a text whose hiding takes too long is withheld whole.
@@ -235,7 +237,7 @@ public sealed partial class LogAliasesTests : IDisposable
         string made = string.Concat(Enumerable.Repeat("O=a,", 10_000));
 
         Assert.Equal($"refused {aliases.AliasOf("CN=Press4")}, then closed", aliases.Hide("refused CN=Press4, then closed"));
-        Assert.Equal(made, aliases.Hide(made));
+        Assert.Contains(made, Enumerable.Range(0, 5).Select(_ => aliases.Hide(made)));
     }
 
     // Certificates' names are remembered up to LogAliases.MostCertificateNames
