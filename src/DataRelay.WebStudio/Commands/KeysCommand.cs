@@ -64,7 +64,7 @@ public static class KeysCommand
     // in it; a key made but not kept is named, to be revoked.
     private static async Task<string> KeptAsync(StudioClient client, string path, UserEndpoints.KeyRequest body, string account, string file, CancellationToken cancel)
     {
-        FileStream stream = NewPrivateFile.Create(file, "The key file");
+        (FileStream stream, string plain) = NewPrivateFile.Create(file, "The key file");
         string? answer = null;
         string? id = null;
         try
@@ -93,7 +93,7 @@ public static class KeysCommand
             {
             }
 
-            string left = NewPrivateFile.Removed(file) ? "" : $" Delete {file}, which may hold part of it.";
+            string left = NewPrivateFile.Removed(plain) ? "" : $" Delete {file}, which may hold part of it.";
             if (answer is null)
             {
                 if (NewPrivateFile.Naming(exception, left) is { } named)

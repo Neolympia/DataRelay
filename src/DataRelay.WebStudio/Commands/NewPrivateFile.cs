@@ -13,16 +13,18 @@ namespace DataRelay.WebStudio.Commands;
 // of something.
 public static class NewPrivateFile
 {
-    // What names the file in a refusal ("The key file").
-    public static FileStream Create(string path, string what)
+    // What names the file in a refusal ("The key file"). Plain is where
+    // the file really is, which Removed takes.
+    public static (FileStream Stream, string Plain) Create(string path, string what)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         string full = Path.GetFullPath(path);
         try
         {
-            return OperatingSystem.IsWindows()
-                ? CreateOnWindows(full)
-                : new FileStream(full, PrivateFile.Options(FileMode.CreateNew, FileAccess.Write));
+            string plain = PlainPath.Of(full);
+            return (OperatingSystem.IsWindows()
+                ? CreateOnWindows(plain)
+                : new FileStream(plain, PrivateFile.Options(FileMode.CreateNew, FileAccess.Write)), plain);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -39,7 +41,7 @@ public static class NewPrivateFile
     {
         ArgumentNullException.ThrowIfNull(make);
         string full = Path.GetFullPath(path);
-        FileStream stream = Create(full, what);
+        (FileStream stream, string plain) = Create(full, what);
         bool made = false;
         try
         {
@@ -63,7 +65,7 @@ public static class NewPrivateFile
             {
             }
 
-            string left = Removed(full) ? "" : $" Delete {full}, which {(made ? "holds part of it" : "is empty")}.";
+            string left = Removed(plain) ? "" : $" Delete {full}, which {(made ? "holds part of it" : "is empty")}.";
             if (!made)
             {
                 if (Naming(exception, left) is { } named)
@@ -93,7 +95,7 @@ public static class NewPrivateFile
     {
         try
         {
-            File.Delete(path);
+            PlainPath.Delete(path);
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using DataRelay.WebStudio.Commands;
@@ -45,7 +46,7 @@ public sealed class NewPrivateFileTest : IDisposable
         string there = Path.Combine(shared, "there.key");
         File.WriteAllText(there, "drk_in-use");
 
-        using (NewPrivateFile.Create(made, "The key file"))
+        using (NewPrivateFile.Create(made, "The key file").Stream)
         {
         }
 
@@ -72,6 +73,70 @@ public sealed class NewPrivateFileTest : IDisposable
         Assert.Equal([1, 2, 3], await File.ReadAllBytesAsync(kept, Ct));
         Assert.Same(refusal, thrown);
         Assert.False(File.Exists(refused));
+    }
+
+    // A file that has to go is deleted where it was made, and nowhere else: a
+    // folder put in the place of its own meanwhile, which leads to another
+    // with a file of the same name, keeps that file, and the command says the
+    // one it made was left. Tried with the folder's name given to a link while
+    // DataRelay is being asked. Risk: an administrator's command, run in a
+    // folder another account controls, deleting any file that account likes.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFileThatHasToGo_IsNeverSoughtThroughALinkPutThereMeanwhile(bool linkBefore)
+    {
+        string real = Directory.CreateDirectory(Path.Combine(_folder, "real")).FullName;
+        string victims = Directory.CreateDirectory(Path.Combine(_folder, "victims")).FullName;
+        string given = Path.Combine(_folder, "given");
+        await File.WriteAllTextAsync(Path.Combine(victims, "copy.drsnap"), "somebody's", Ct);
+        if (linkBefore)
+        {
+            Link(given, real);
+        }
+        else
+        {
+            Directory.CreateDirectory(given);
+        }
+
+        CommandException refused = await Assert.ThrowsAsync<CommandException>(() => NewPrivateFile.FillAsync(Path.Combine(given, "copy.drsnap"), "The snapshot file", () =>
+        {
+            if (linkBefore)
+            {
+                Directory.Delete(given);
+            }
+            else if (OperatingSystem.IsWindows())
+            {
+                // The system keeps a folder with an open file in its place.
+                Assert.ThrowsAny<IOException>(() => Directory.Move(given, given + ".moved"));
+                throw new CommandException(ExitCode.Declined, "No.");
+            }
+            else
+            {
+                Directory.Move(given, given + ".moved");
+            }
+
+            Link(given, victims);
+            throw new CommandException(ExitCode.Declined, "No.");
+        }, Ct));
+
+        Assert.Equal("somebody's", await File.ReadAllTextAsync(Path.Combine(victims, "copy.drsnap"), Ct));
+        Assert.Empty(Directory.GetFiles(real));
+        Assert.Equal(!linkBefore && !OperatingSystem.IsWindows(), refused.Message.Contains("Delete ", StringComparison.Ordinal));
+    }
+
+    // A junction on Windows, which any account may make.
+    private static void Link(string at, string to)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Directory.CreateSymbolicLink(at, to);
+            return;
+        }
+
+        using Process made = Process.Start(new ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", at, to]) { CreateNoWindow = true, RedirectStandardOutput = true })!;
+        made.WaitForExit();
+        Assert.Equal(0, made.ExitCode);
     }
 
     // A refusal from DataRelay before it made anything keeps its exit code,

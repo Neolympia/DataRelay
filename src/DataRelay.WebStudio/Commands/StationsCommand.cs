@@ -246,9 +246,11 @@ public static class StationsCommand
     {
         TextWriter report = kit.Terminal.Error;
         JsonElement station;
+        string plain;
         try
         {
-            using var reader = new StreamReader(file, Strict, detectEncodingFromByteOrderMarks: false);
+            plain = PlainPath.Of(file);
+            using var reader = new StreamReader(plain, Strict, detectEncodingFromByteOrderMarks: false);
             using JsonDocument json = JsonDocument.Parse((await reader.ReadToEndAsync(cancel)).TrimStart(PipedLine.ByteOrderMark));
             station = json.RootElement.Clone();
         }
@@ -283,7 +285,7 @@ public static class StationsCommand
         using JsonDocument saved = JsonDocument.Parse(answer);
         bool clash = saved.RootElement.GetProperty("errors").EnumerateArray()
             .Any(problem => problem.GetProperty("code").GetString() == StationCodes.StationNameClash);
-        string? left = Removed(file);
+        string? left = Removed(plain);
         // The station is saved by now: what was done, and a file left
         // readable, is said whole even after Ctrl+C.
         if (parsed.GetValue(kit.Json))
@@ -309,7 +311,7 @@ public static class StationsCommand
     {
         try
         {
-            File.Delete(file);
+            PlainPath.Delete(file);
             return null;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

@@ -161,6 +161,9 @@ not read; each such change is listed under **Changed** with what to do.
   there. A text with one alias repeated no longer comes back many times as long.
 - Trying a database connection before keeping it is held back after five logins
   the server refused, as signing in is, and four are tried at once at most.
+- A command that makes a file and has to take it away again, or imports stations
+  and deletes their files, never deletes through a link put in the folder's
+  place meanwhile.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that
