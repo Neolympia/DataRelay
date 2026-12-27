@@ -52,23 +52,17 @@ public static class KeyPasswordEndpoints
     }
 
     private static async Task<IResult> TurnOffAsync(
-        PasswordRequest body, HttpContext context, KeyPasswords passwords, UserStore users, SignInThrottle throttle, AuditLog audit, CancellationToken ct)
+        PasswordRequest body, HttpContext context, KeyPasswords passwords, AdministratorSlots slots, UserStore users, SignInThrottle throttle, AuditLog audit, CancellationToken ct)
     {
-        (UserAccount? _, IResult? refused) = await WhyNotAsync(body, context, passwords, users, throttle, audit, wantOn: false);
+        (UserAccount? verified, IResult? refused) = await WhyNotAsync(body, context, passwords, users, throttle, audit, wantOn: false);
         if (refused is not null)
         {
             return refused;
         }
 
-        return await ChangeAsync(async () =>
-        {
-            await audit.RecordAsync(new AuditRecord(AuditAction.KeyPasswordsOff, AuditActor.Of(context)), () =>
-            {
-                passwords.TurnOff();
-                return Task.CompletedTask;
-            }, ct);
-            return Results.Ok();
-        });
+        return await ChangeAsync(async () => await slots.TryTurnOffAsync(verified!, AuditActor.Of(context), ct)
+            ? Results.Ok()
+            : Results.Unauthorized());
     }
 
     private static async Task<IResult> ChangeAsync(Func<Task<IResult>> change)

@@ -73,6 +73,33 @@ public sealed class AdministratorSlots(KeyPasswords passwords, UserStore users, 
         }
     }
 
+    // The passwords turned off by who has just typed theirs again, as
+    // TryTurnOnAsync: an account removed, or given another password, while
+    // its old one was being checked no longer decides how the key is kept.
+    public async Task<bool> TryTurnOffAsync(UserAccount verified, AuditActor by, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(verified);
+        await _turn.WaitAsync(ct);
+        try
+        {
+            if (users.Find(verified.Name) is not { HoldsKeySlot: true } now || now.Stamp != verified.Stamp)
+            {
+                return false;
+            }
+
+            await audit.RecordAsync(new AuditRecord(AuditAction.KeyPasswordsOff, by), () =>
+            {
+                passwords.TurnOff();
+                return Task.CompletedTask;
+            }, ct);
+            return true;
+        }
+        finally
+        {
+            _turn.Release();
+        }
+    }
+
     // The names among names that hold a slot, for the users' page; null when
     // the passwords are off or the key's file cannot be read just now.
     public IReadOnlySet<string>? HoldersAmong(IEnumerable<string> names)

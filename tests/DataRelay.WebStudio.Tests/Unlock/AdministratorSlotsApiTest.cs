@@ -396,6 +396,27 @@ public sealed class AdministratorSlotsApiTest
         Assert.Empty(await host.Audit.FindAsync(new AuditQuery(Action: AuditAction.KeyPasswordsOn), Ct));
     }
 
+    // The passwords are turned off only for the account as it was when its
+    // password was checked: once it has another password they stay on and the
+    // log holds no change. Whoever the new one shuts out would otherwise have
+    // the plant start with nobody unlocking it.
+    [Fact]
+    public async Task TurningOff_AfterThePasswordChanged_WritesNothing()
+    {
+        await using StudioHost host = await StudioHost.StartAsync(slotKeeper: new SlotKeeper(new PlainKeyKeeper()));
+        HttpClient admin = await host.AdminAsync();
+        await TurnOnAsync(admin);
+        UserAccount verified = host.Users.Find(StudioHost.AdminName)!;
+        await host.Users.SetOwnPasswordAsync(verified, "another long password", By, Ct);
+        byte[] before = await KeyFileAsync(host);
+
+        bool turnedOff = await host.Service<AdministratorSlots>().TryTurnOffAsync(verified, By, Ct);
+
+        Assert.False(turnedOff);
+        Assert.Equal(before, await KeyFileAsync(host));
+        Assert.Empty(await host.Audit.FindAsync(new AuditQuery(Action: AuditAction.KeyPasswordsOff), Ct));
+    }
+
     // A rewrite of one's own slot lets go of its turn when it is done: a
     // second one, asked after the first, is done too. A turn kept would leave
     // every sign-in, removal and password change waiting for good.
