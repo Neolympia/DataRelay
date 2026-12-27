@@ -52,7 +52,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for job in build image; do
+          for job in build windows image; do
             ended="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/check-runs?check_name=$job" --jq '.check_runs[0].conclusion // "not ended"')"
             if [ "$ended" != success ]; then
               echo "::error::CI's job $job on this commit: ${ended:-none}"; exit 1
