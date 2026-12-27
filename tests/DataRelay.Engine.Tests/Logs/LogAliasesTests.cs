@@ -357,14 +357,18 @@ public sealed partial class LogAliasesTests : IDisposable
 
     // An address DataRelay itself connects to is remembered even when log
     // lines have brought as many as are remembered of theirs. Tried with that
-    // many met in free text, then one more met and one of a PLC. Risk:
+    // many met in free text, a few hundred a line since a line that takes a
+    // second to hide is withheld whole, then one more met and one of a PLC. Risk:
     // whoever can put addresses in a log line, or in a request that reaches
     // one, leaving the next PLC's alias untellable for good.
     [Fact]
     public void AnAddressOfThePlants_IsRemembered_WhateverTheLogsBrought()
     {
         LogAliases aliases = Begun("plant");
-        aliases.Hide(string.Join(' ', Enumerable.Range(0, LogAliases.MostAddresses).Select(at => $"10.{at / 65536}.{at / 256 % 256}.{at % 256}")));
+        foreach (int[] line in Enumerable.Range(0, LogAliases.MostAddresses).Chunk(256))
+        {
+            aliases.Hide(string.Join(' ', line.Select(at => $"10.{at / 65536}.{at / 256 % 256}.{at % 256}")));
+        }
 
         string met = aliases.Hide("10.200.0.1");
         aliases.Know("10.200.0.2");
