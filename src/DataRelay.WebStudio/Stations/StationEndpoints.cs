@@ -53,7 +53,7 @@ public static class StationEndpoints
         // A controller's script for the page, to the same accounts: it is
         // part of the product, as the page is.
         app.MapGet("/api/catalog/controllers/{name}/page.js", (string name, PieceCatalog catalog) => StationAnswers.Page(catalog, name))
-            .WithMetadata(new ImportedByThePage())
+            .WithMetadata(new ImportedByThePage(), AskedByThePageItself.Mark)
             .RequireAuthorization();
 
         app.MapGet("/api/schema/transaction", (string? controller, TransactionSchemas schemas) =>

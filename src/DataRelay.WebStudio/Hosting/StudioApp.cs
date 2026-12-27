@@ -167,7 +167,10 @@ public static class StudioApp
         AuditCopyEndpoints.Map(app);
         AliasesEndpoints.Map(app);
         McpEndpoints.Map(app);
-        app.MapHub<LiveHub>(LiveChannelGuard.Path).Requires(Capability.ViewState);
+
+        // Where no WebSocket gets through, the channel is a request after
+        // another, for as long as the page is open.
+        app.MapHub<LiveHub>(LiveChannelGuard.Path).Requires(Capability.ViewState).WithMetadata(AskedByThePageItself.Mark);
         ServePage(app, listening);
 
         return app;

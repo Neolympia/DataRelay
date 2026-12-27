@@ -3,6 +3,8 @@ using System.Text.Json;
 using DataRelay.Engine.Pieces;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Tests.Hosting;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.Extensions.Options;
 using Xunit;
 
 namespace DataRelay.WebStudio.Tests.Stations;
@@ -62,5 +64,26 @@ public sealed class ControllerPageTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await auditor.GetAsync("/api/catalog/controllers/Plain/page.js", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await auditor.GetAsync("/api/catalog/controllers/Nobody/page.js", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await Host.NewClient().GetAsync("/api/catalog/controllers/Paged/page.js", Ct)).StatusCode);
+    }
+
+    // The script, which any page of this computer's name may load with the
+    // cookie alone, does not lengthen the session: tried past half of the idle
+    // time, when a request the person makes renews the cookie. Risk: a page of
+    // another port that keeps a forgotten session from ever ending.
+    [Fact]
+    public async Task AControllersPage_DoesNotLengthenTheSession()
+    {
+        var clock = new ManualClock();
+        Host.Service<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme).TimeProvider = clock;
+        await Host.AdminAsync();
+        SessionCopy session = await Host.SessionCopyAsync(StudioHost.AdminName, StudioHost.AdminPassword);
+        clock.Advance(TimeSpan.FromMinutes(20));
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/catalog/controllers/Paged/page.js");
+        session.SendWith(request);
+
+        HttpResponseMessage served = await Host.NewCookielessClient().SendAsync(request, Ct);
+
+        Assert.Equal(HttpStatusCode.OK, served.StatusCode);
+        Assert.False(served.Headers.Contains("Set-Cookie"));
     }
 }
