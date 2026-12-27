@@ -366,6 +366,23 @@ public sealed class SignInThrottleTest : IDisposable
         Assert.Equal(TimeSpan.FromMinutes(2), restarted.LockedFor(Guesser.ToString(), "mario"));
     }
 
+    // A lock set by a clock that ran ahead ends when the clock is set right:
+    // none ever lasts longer than the longest, so one with more left was not
+    // meant to. A clock put back by less than that leaves the lock as it is.
+    // Risk: everybody who mistyped a password before the clock was corrected
+    // kept out for as long as it was wrong.
+    [Fact]
+    public void ALockSetByAClockAhead_IsOver()
+    {
+        Fail(Guesser, "mario", SignInThrottle.AllowedForNameFromAddress);
+
+        _clock.Advance(-TimeSpan.FromMinutes(5));
+        Assert.NotNull(_throttle.LockedFor(Guesser.ToString(), "mario"));
+
+        _clock.Advance(-TimeSpan.FromDays(1));
+        Assert.Null(_throttle.LockedFor(Guesser.ToString(), "mario"));
+    }
+
     // A lock file that cannot be read is treated as empty: the throttle
     // starts with no locks instead of failing or refusing every sign-in.
     // Otherwise a damaged file would stop everybody from signing in until

@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Net;
+using System.Security.Claims;
 using System.Text;
 using System.Text.Json;
 using DataRelay.Contracts;
@@ -501,6 +503,24 @@ public sealed class AccessFlowTest : IAsyncLifetime
 
         Assert.Equal(HttpStatusCode.Forbidden, (await auditor.GetAsync("/api/state", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await auditor.GetAsync("/api/stations", Ct)).StatusCode);
+    }
+
+    // A session that began in the future is refused, but for the few minutes
+    // a clock is put back by while people work. Risk: one opened while the
+    // clock ran ahead, or ended by a restore made then, still valid once the
+    // clock is set right, for longer than any session lasts.
+    [Theory]
+    [InlineData(4, true)]
+    [InlineData(6, false)]
+    public async Task ASessionBegunInTheFuture_IsRefused(int minutes, bool valid)
+    {
+        await Host.AdminAsync();
+        UserAccount admin = Host.Users.Find(StudioHost.AdminName)!;
+        string began = (DateTimeOffset.UtcNow + TimeSpan.FromMinutes(minutes)).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+        var session = new ClaimsPrincipal(new ClaimsIdentity(
+            [new(ClaimTypes.Name, admin.Name), new("datarelay:stamp", admin.Stamp), new("datarelay:signed-in", began), new("datarelay:session", "one")], "test"));
+
+        Assert.Equal(valid, AccessSetup.StillValid(session, Host.Users, Host.ClosedSessions) is not null);
     }
 
     // After signing out, the session's cookie no longer opens the API, nor

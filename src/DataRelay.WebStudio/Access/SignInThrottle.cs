@@ -151,8 +151,8 @@ public sealed class SignInThrottle
         DateTimeOffset now = _clock.GetUtcNow();
         lock (_counts)
         {
-            DateTimeOffset until = HeldTo(address, name).Max(door => (_counts.GetValueOrDefault(door.Key) ?? Count.None).LockedUntil);
-            return until > now ? until - now : null;
+            TimeSpan wait = HeldTo(address, name).Max(door => (_counts.GetValueOrDefault(door.Key) ?? Count.None).Wait(now));
+            return wait > TimeSpan.Zero ? wait : null;
         }
     }
 
@@ -319,6 +319,11 @@ public sealed class SignInThrottle
         public Count OrStricter(Count other) => new(
             ForgottenAt > other.ForgottenAt ? ForgottenAt : other.ForgottenAt,
             LockedUntil > other.LockedUntil ? LockedUntil : other.LockedUntil);
+
+        // A lock with more left than the longest one lasts was set by a clock
+        // ahead of this one, and would hold until that time comes: it is over.
+        public TimeSpan Wait(DateTimeOffset now) =>
+            LockedUntil > now && LockedUntil - now <= WrongPasswordWait.Longest ? LockedUntil - now : TimeSpan.Zero;
 
         public int Wrong(DateTimeOffset now) => ForgottenAt <= now ? 0 : (int)Math.Ceiling((ForgottenAt - now) / ForgetsOneIn);
 

@@ -67,6 +67,28 @@ public sealed class ClosedSessionsTest : IDisposable
         Assert.True(_closed.IsClosed("c", Now));
     }
 
+    // A mark left by a clock that ran ahead, set right since, or by a clock
+    // set back after it, still closes every session begun before now, and none
+    // begun after, also once restarted. Risk: nobody able to sign in until the
+    // time the mark names, days or years away, or a session a restore had
+    // ended open again.
+    [Fact]
+    public void AMarkAheadOfTheClock_ClosesOnlyWhatBeganBeforeNow()
+    {
+        _closed.CloseAll();
+        _clock.Advance(-TimeSpan.FromDays(400));
+
+        _closed.Begins();
+        DateTimeOffset begun = Now;
+        _clock.Advance(TimeSpan.FromSeconds(1));
+
+        Assert.False(_closed.IsClosed("new", begun));
+        Assert.True(_closed.IsClosed("old", begun - TimeSpan.FromSeconds(1)));
+        var restarted = new ClosedSessions(_clock, Folder);
+        Assert.False(restarted.IsClosed("new", begun));
+        Assert.True(restarted.IsClosed("old", begun - TimeSpan.FromSeconds(1)));
+    }
+
     // A session that has already expired is not listed: no cookie of it
     // can be used, and listing it would only grow the file.
     [Fact]

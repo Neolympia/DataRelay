@@ -46,12 +46,23 @@ public sealed class ClosedSessions
         }
     }
 
+    // Called as a session begins, so that a mark set by a clock then ahead
+    // does not refuse it.
+    public void Begins()
+    {
+        lock (_sessions)
+        {
+            KeepUpWithTheClock();
+        }
+    }
+
     public bool IsClosed(string session, DateTimeOffset signedIn)
     {
         ArgumentNullException.ThrowIfNull(session);
 
         lock (_sessions)
         {
+            KeepUpWithTheClock();
             return signedIn < _closedBefore || _sessions.ContainsKey(session);
         }
     }
@@ -108,6 +119,20 @@ public sealed class ClosedSessions
                 _sessions.Remove(session);
             }
 
+            Save();
+        }
+    }
+
+    // A mark still to come was set while the clock ran ahead, or the clock was
+    // set back since: it would refuse every session until the time it names,
+    // for years if need be. It becomes this moment, which still refuses all
+    // those begun before; to the second, as sessions say when they began.
+    private void KeepUpWithTheClock()
+    {
+        DateTimeOffset now = _clock.GetUtcNow();
+        if (_closedBefore > now)
+        {
+            _closedBefore = DateTimeOffset.FromUnixTimeSeconds(now.ToUnixTimeSeconds());
             Save();
         }
     }

@@ -24,6 +24,9 @@ public static class AccessSetup
     private static readonly TimeSpan IdleTimeout = TimeSpan.FromMinutes(30);
     public static readonly TimeSpan LongestSession = TimeSpan.FromHours(12);
 
+    // How far a clock put right by a time server steps back while people work.
+    private static readonly TimeSpan ClockSteps = TimeSpan.FromMinutes(5);
+
     // Where the accounts and what guards them are kept, under the data key: the
     // names of who signs in, and from where, are no business of the disk's.
     public static SealedFolder FolderIn(string dataDirectory, DataSeal seal) => new(dataDirectory, "access", seal);
@@ -102,6 +105,7 @@ public static class AccessSetup
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(user);
 
+        context.RequestServices.GetRequiredService<ClosedSessions>().Begins();
         string session = SessionProof.Give(context.Response);
         return context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, Principal(user, DateTimeOffset.UtcNow, session));
     }
@@ -179,9 +183,13 @@ public static class AccessSetup
             return user.Keys?.Any(key => key.Id == keyId) == true ? user : null;
         }
 
+        // A session begun well after now was opened while the clock ran ahead:
+        // nothing says how old it is, nor whether it was closed since.
         DateTimeOffset signedIn = SignedIn(principal);
+        TimeSpan age = DateTimeOffset.UtcNow - signedIn;
         return principal.FindFirstValue(StampClaim) == user.Stamp
-            && DateTimeOffset.UtcNow - signedIn <= LongestSession
+            && age >= -ClockSteps
+            && age <= LongestSession
             && principal.FindFirstValue(SessionClaim) is { } session
             && !closed.IsClosed(session, signedIn)
             ? user
