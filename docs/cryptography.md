@@ -65,7 +65,7 @@ Not encrypted, because not secret: the public certificates in
 | The terminal's commands | The local channel: a named pipe or a Unix socket that only DataRelay's account and the system's administrators can open |
 | PLC, over OPC UA | Always signed and encrypted, with the station's policy (below). DataRelay's certificate for these is RSA 2048 with SHA-256; the library also makes four on elliptic curves, which none of these policies uses |
 | SQL Server | Always encrypted: a connection string that turns encryption off is refused. Its certificate is checked unless the connection string says `TrustServerCertificate=true`, which leaves the link open to whoever can put themselves in the middle |
-| Audit log copy | Syslog over TLS, in the versions the system allows; the server's certificate and name are always checked, its revocation is not |
+| Audit log copy | Syslog over TLS 1.2 or 1.3; the server's certificate and name are always checked, its revocation is not |
 | The search for devices | None: SNMP v1 and PROFINET have no encryption. It only reads, and what it finds is a hint, never trusted. An SNMP community crosses the network in the clear |
 
 The three OPC UA policies, strongest first:

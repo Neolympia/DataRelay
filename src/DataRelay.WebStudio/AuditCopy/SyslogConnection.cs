@@ -1,6 +1,7 @@
 using System.Net.Security;
 using System.Net.Sockets;
 using System.Security.Cryptography.X509Certificates;
+using System.Security.Authentication;
 
 namespace DataRelay.WebStudio.AuditCopy;
 
@@ -86,8 +87,10 @@ public sealed class SyslogConnection : IAsyncDisposable
         _closing.Dispose();
     }
 
-    private static SslClientAuthenticationOptions Options(AuditCopyTarget target, X509Certificate2Collection trusted)
+    public static SslClientAuthenticationOptions Options(AuditCopyTarget target, X509Certificate2Collection trusted)
     {
+        ArgumentNullException.ThrowIfNull(target);
+
         // Whoever answers at the address chooses its certificate, and with it
         // the addresses a missing issuer would be downloaded from before
         // anything is trusted: none is, and a server sends its intermediates.
@@ -98,7 +101,16 @@ public sealed class SyslogConnection : IAsyncDisposable
             DisableCertificateDownloads = true,
         };
         policy.CustomTrustStore.AddRange(trusted);
-        return new SslClientAuthenticationOptions { TargetHost = target.Host, CertificateChainPolicy = policy };
+        return new SslClientAuthenticationOptions
+        {
+            TargetHost = target.Host,
+            CertificateChainPolicy = policy,
+            // Named rather than left to the operating system: an older system
+            // would still agree to TLS 1.0 or 1.1, and the log must not.
+#pragma warning disable CA5398 // Deliberate: see the comment above
+            EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13
+#pragma warning restore CA5398
+        };
     }
 
     // A server that vanished without closing anything sends no news at all;
