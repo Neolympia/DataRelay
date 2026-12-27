@@ -179,29 +179,31 @@ it opens and marks in red every entry changed after it was written, with
 
 ## A copy on another machine
 
-An owner can have every entry **copied to a syslog server** on another machine,
-on the studio's Audit log copy page or with `DataRelay audit-copy set`. The copy
-goes over TLS only (RFC 5425, port 6514 by default), checking the server's
-certificate and its name against the machine's authorities or a certificate
-given on the page: the authority that signed the server's, or the server's own
-if it is self-signed. Each entry is one RFC 5424 message, facility `log audit`
-(code 13), whose text is the line exactly as it stands in the file and whose
-message id is its sequence number, so the copy can be compared with the
-original. Set the server's maximum message size to at least 64 KB: rsyslog's
-default of 8 KB would cut a long entry. When a copy is first set up, the whole
-log goes, at up to about 2000 lines a second. If the server cannot be reached
-nothing stops: changes go on being recorded, the entries are sent when it
-returns, the page warns the auditor, the administrators and the owners, and
-after a minute the log itself notes the interruption. Until they arrive, those
-entries are as exposed as the local file. Syslog over TLS has no
-acknowledgement, so the page says up to which entry was sent, and an entry is
-taken for arrived only once its connection has stayed open for 20 minutes more:
-after a lost connection, or a restart, the ones sent since go again, and after a
-loss the 500 before them too. A repeated entry is told apart by its sequence
-number. An outage is over once a connection has held for a minute: a server that
-takes connections and drops them is one outage, noted once. If the newest entry
-sent is no longer in the log, because its newest lines or files are gone or an
-old backup was restored, the log notes it and goes to the server again as it now
-stands; the server then holds the same sequence numbers twice, perhaps with
-different text. DataRelay does not authenticate itself to the server (no client
+An owner can have every entry **copied to a syslog server** on another
+machine, on the studio's Audit log copy page or with `DataRelay audit-copy
+set`. The copy goes over TLS only (RFC 5425, port 6514 by default), checking
+the server's certificate and its name against the machine's authorities or a
+certificate given on the page: the authority that signed the server's, or the
+server's own if it is self-signed. The server has to send any intermediate
+certificate between its own and that authority's: DataRelay downloads none.
+Each entry is one RFC 5424 message, facility `log audit` (code 13), whose text
+is the line exactly as it stands in the file and whose message id is its
+sequence number, so the copy can be compared with the original. Set the
+server's maximum message size to at least 64 KB: rsyslog's default of 8 KB
+would cut a long entry. When a copy is first set up, the whole log goes, at up
+to about 2000 lines a second. If the server cannot be reached nothing stops:
+changes go on being recorded, the entries are sent when it returns, the page
+warns the auditor, the administrators and the owners, and after a minute the
+log itself notes the interruption. Until they arrive, those entries are as
+exposed as the local file. Syslog over TLS has no acknowledgement, so the page
+says up to which entry was sent, and an entry is taken for arrived only once
+its connection has stayed open for 20 minutes more: after a lost connection,
+or a restart, the ones sent since go again, and after a loss the 500 before
+them too. A repeated entry is told apart by its sequence number. An outage is
+over once a connection has held for a minute: a server that takes connections
+and drops them is one outage, noted once. If the newest entry sent is no
+longer in the log, because its newest lines or files are gone or an old backup
+was restored, the log notes it and goes to the server again as it now stands;
+the server then holds the same sequence numbers twice, perhaps with different
+text. DataRelay does not authenticate itself to the server (no client
 certificate).

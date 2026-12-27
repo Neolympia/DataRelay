@@ -29,13 +29,14 @@ internal sealed class SyslogListener : IAsyncDisposable
     // client or shutting down does. closesAfter: finishes TLS, then closes
     // after that long, as a server shutting down a moment after accepting does.
     // talks: finishes TLS, then sends without end and reads nothing, as no
-    // syslog server does.
-    public SyslogListener(string certificateName = "localhost", int port = 0, bool closesAtOnce = false, TimeSpan? closesAfter = null, bool talks = false)
+    // syslog server does. issuerAt: the certificate is one an authority
+    // signed, whose own certificate is to be had at that address.
+    public SyslogListener(string certificateName = "localhost", int port = 0, bool closesAtOnce = false, TimeSpan? closesAfter = null, bool talks = false, Uri? issuerAt = null)
     {
         _talks = talks;
         _closesAtOnce = closesAtOnce;
         _closesAfter = closesAfter;
-        _certificate = NewCertificate(certificateName);
+        _certificate = NewCertificate(certificateName, issuerAt);
         _listener = new TcpListener(IPAddress.Loopback, port);
         _listener.Start();
         _accepting = AcceptAsync();
@@ -90,17 +91,31 @@ internal sealed class SyslogListener : IAsyncDisposable
         _stop.Dispose();
     }
 
-    private static X509Certificate2 NewCertificate(string name)
+    private static X509Certificate2 NewCertificate(string name, Uri? issuerAt)
     {
         using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
         var request = new CertificateRequest($"CN={name}", key, HashAlgorithmName.SHA256);
         var names = new SubjectAlternativeNameBuilder();
         names.AddDnsName(name);
         request.CertificateExtensions.Add(names.Build());
-        using X509Certificate2 made = request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1));
+        using X509Certificate2 made = issuerAt is null
+            ? request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(1))
+            : SignedByAnother(request, key, issuerAt);
 
         // Windows' TLS needs the key in a form it can find again.
         return X509CertificateLoader.LoadPkcs12(made.Export(X509ContentType.Pfx), null);
+    }
+
+    private static X509Certificate2 SignedByAnother(CertificateRequest request, ECDsa key, Uri issuerAt)
+    {
+        using var authorityKey = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var authority = new CertificateRequest("CN=Somebody's authority", authorityKey, HashAlgorithmName.SHA256);
+        authority.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        using X509Certificate2 issuer = authority.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(2));
+
+        request.CertificateExtensions.Add(new X509AuthorityInformationAccessExtension([], [issuerAt.AbsoluteUri]));
+        using X509Certificate2 signed = request.Create(issuer, issuer.NotBefore, issuer.NotAfter.AddDays(-1), RandomNumberGenerator.GetBytes(8));
+        return signed.CopyWithPrivateKey(key);
     }
 
     private async Task AcceptAsync()
@@ -133,7 +148,9 @@ internal sealed class SyslogListener : IAsyncDisposable
         try
         {
             await using var stream = new SslStream(client.GetStream());
-            await stream.AuthenticateAsServerAsync(new SslServerAuthenticationOptions { ServerCertificate = _certificate }, _stop.Token);
+            // Offline, or this server would itself look for its missing issuer.
+            var options = new SslServerAuthenticationOptions { ServerCertificateContext = SslStreamCertificateContext.Create(_certificate, additionalCertificates: null, offline: true) };
+            await stream.AuthenticateAsServerAsync(options, _stop.Token);
             if (_closesAtOnce)
             {
                 client.Dispose();

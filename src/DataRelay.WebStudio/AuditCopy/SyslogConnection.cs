@@ -88,19 +88,17 @@ public sealed class SyslogConnection : IAsyncDisposable
 
     private static SslClientAuthenticationOptions Options(AuditCopyTarget target, X509Certificate2Collection trusted)
     {
-        var options = new SslClientAuthenticationOptions { TargetHost = target.Host };
-        if (target.TrustedCertificates is not null)
+        // Whoever answers at the address chooses its certificate, and with it
+        // the addresses a missing issuer would be downloaded from before
+        // anything is trusted: none is, and a server sends its intermediates.
+        var policy = new X509ChainPolicy
         {
-            options.CertificateChainPolicy = new X509ChainPolicy
-            {
-                TrustMode = X509ChainTrustMode.CustomRootTrust,
-                RevocationMode = X509RevocationMode.NoCheck,
-                DisableCertificateDownloads = true,
-            };
-            options.CertificateChainPolicy.CustomTrustStore.AddRange(trusted);
-        }
-
-        return options;
+            TrustMode = target.TrustedCertificates is null ? X509ChainTrustMode.System : X509ChainTrustMode.CustomRootTrust,
+            RevocationMode = X509RevocationMode.NoCheck,
+            DisableCertificateDownloads = true,
+        };
+        policy.CustomTrustStore.AddRange(trusted);
+        return new SslClientAuthenticationOptions { TargetHost = target.Host, CertificateChainPolicy = policy };
     }
 
     // A server that vanished without closing anything sends no news at all;

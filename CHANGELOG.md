@@ -174,6 +174,9 @@ not read; each such change is listed under **Changed** with what to do.
   key: through the MCP server it had no limit. Those already kept stay.
 - DataRelay's own HTTPS certificate is taken from its file only when the data
   key vouches for it: a file with its key in clear was served as it was.
+- The audit log's copy downloads no certificate a syslog server's own one names:
+  a server whose certificate an intermediate authority signed has to send that
+  authority's too.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that
