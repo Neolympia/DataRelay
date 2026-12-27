@@ -1,4 +1,6 @@
-namespace DataRelay.WebStudio.Access;
+using DataRelay.WebStudio.Access;
+
+namespace DataRelay.WebStudio.Commands;
 
 // A client that keeps a session's proof as the page does: taken from the
 // answer that opened the session, sent with every request after it.

@@ -9,6 +9,7 @@ using DataRelay.Engine.Pieces;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Audit;
+using DataRelay.WebStudio.Commands;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.Hosting;
 using DataRelay.WebStudio.Tests.Access;
