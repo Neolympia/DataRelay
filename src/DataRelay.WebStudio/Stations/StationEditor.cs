@@ -98,8 +98,8 @@ public sealed class StationEditor(
         return await OneAtATimeAsync(
             async () =>
             {
-                Dictionary<string, string?> names = await _checks.NamesAsync(ct);
-                if (names.FirstOrDefault(pair => string.Equals(pair.Value, trimmed, StringComparison.OrdinalIgnoreCase)) is { Key: { } taken })
+                Dictionary<string, StationClaims> claims = await _checks.ClaimsAsync(ct);
+                if (claims.FirstOrDefault(pair => string.Equals(pair.Value.Name, trimmed, StringComparison.OrdinalIgnoreCase)) is { Key: { } taken })
                 {
                     return EditRefusals.NameTaken(trimmed, taken);
                 }
@@ -205,8 +205,7 @@ public sealed class StationEditor(
                     () => approvals.SavingAsync(id, before, text, by, () => folder.WriteAsync(id, text, CancellationToken.None)),
                     ct);
 
-                Dictionary<string, string?> names = await _checks.NamesAsync(ct);
-                return EditOutcome.Done([.. _checks.Problems(text), .. StationChecks.Clashes(id, config.Name, names)]) with { Stamp = StationStamp.Of(text) };
+                return EditOutcome.Done([.. _checks.Problems(text), .. StationChecks.Clashes(id, config.Name, await _checks.ClaimsAsync(ct))]) with { Stamp = StationStamp.Of(text) };
             },
             ct);
     }
@@ -484,7 +483,7 @@ public sealed class StationEditor(
     private async Task<ApplyCheck> CheckTextAsync(string id, string text, CancellationToken ct)
     {
         StationParseResult parsed = StationFile.Parse(text, catalog);
-        List<ConfigurationError> errors = [.. parsed.Errors, .. StationChecks.Clashes(id, StationReader.NameIn(text), await _checks.NamesAsync(ct))];
+        List<ConfigurationError> errors = [.. parsed.Errors, .. StationChecks.Clashes(id, StationReader.NameIn(text), await _checks.ClaimsAsync(ct))];
         if (errors.Count > 0 || !parsed.Succeeded)
         {
             return new ApplyCheck.Refused(new EditOutcome(EditStatus.Invalid, errors));

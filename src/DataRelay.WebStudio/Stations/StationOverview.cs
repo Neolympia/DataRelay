@@ -14,30 +14,34 @@ public sealed class StationOverview(StationFolder folder, OnlineStations online,
     public async Task<IReadOnlyList<StationSummary>> ListAsync(CancellationToken ct)
     {
         List<StationSummary> summaries = [];
-        Dictionary<string, string?> texts = await _checks.ReadAllAsync(ct);
-        Dictionary<string, StationConfig?> configs = texts.ToDictionary(pair => pair.Key, pair => StationReader.Read(pair.Value), StringComparer.OrdinalIgnoreCase);
-        Dictionary<string, string?> names = configs.ToDictionary(pair => pair.Key, pair => pair.Value?.Name, StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, StationClaims> claims = new(StringComparer.OrdinalIgnoreCase);
 
-        foreach ((string id, string? text) in texts)
+        // One text is held at a time, as in StationChecks.ClaimsAsync.
+        foreach (string id in folder.Ids())
         {
+            string? text = await folder.ReadAsync(id, ct);
             OnlineStation? running = online.ById(id);
-            StationConfig? config = configs[id];
+            StationConfig? config = StationReader.Read(text);
+            claims[id] = StationChecks.ClaimsOf(config);
             summaries.Add(new StationSummary(
                 id,
-                names[id],
+                config?.Name,
                 PlcLinkParser.AddressWritten(config?.Plc, catalog),
                 config?.Transactions?.Count ?? 0,
                 Overclocked(config),
-                [.. _checks.Problems(id, text), .. StationChecks.Clashes(id, names[id], names)],
+                _checks.Problems(id, text),
                 running?.Name,
                 running is null || text is null ? null : ConfigurationDiff.Compare(running.Json, text, catalog).Count > 0,
                 OnDisk: true,
                 approvals.ViewOf(id, text)));
         }
 
+        // A name another file claims is told once every file was read.
+        summaries = [.. summaries.Select(summary => summary with { Errors = [.. summary.Errors, .. StationChecks.Clashes(summary.Id, summary.Name, claims)] })];
+
         // A running station whose file has since been deleted is still
         // running, and has to stay visible until somebody takes it offline.
-        foreach (OnlineStation running in online.All.Where(station => !texts.ContainsKey(station.Id)))
+        foreach (OnlineStation running in online.All.Where(station => !claims.ContainsKey(station.Id)))
         {
             StationConfig? config = StationReader.Read(running.Json);
             summaries.Add(new StationSummary(
@@ -59,14 +63,15 @@ public sealed class StationOverview(StationFolder folder, OnlineStations online,
             (text, running) = (null, null);
         }
 
-        Dictionary<string, string?> texts = await _checks.ReadAllAsync(ct);
+        Dictionary<string, StationClaims> claims = await _checks.ClaimsAsync(ct);
+        StationClaims own = StationChecks.ClaimsOf(StationReader.Read(text));
         StationParseResult? parsed = text is null ? null : StationFile.Parse(text, catalog);
         return new StationDetail(
             id,
             text,
             text is null ? null : StationStamp.Of(text),
-            [.. parsed?.Errors ?? _checks.UnreadableIf(id), .. StationChecks.Clashes(id, StationReader.NameIn(text), StationChecks.NamesIn(texts))],
-            [.. parsed?.Warnings ?? [], .. StationChecks.OtherSpellings(id, StationReader.Read(text)?.Database?.Credential, texts)],
+            [.. parsed?.Errors ?? _checks.UnreadableIf(id), .. StationChecks.Clashes(id, own.Name, claims)],
+            [.. parsed?.Warnings ?? [], .. StationChecks.OtherSpellings(id, own.Credential, claims)],
             running?.Json,
             approvals.ViewOf(id, text));
     }

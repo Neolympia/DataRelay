@@ -1,3 +1,4 @@
+using DataRelay.Contracts;
 using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Pieces;
 using DataRelay.Engine.Validation;
@@ -9,22 +10,21 @@ namespace DataRelay.WebStudio.Stations;
 // names, a name two files claim, a credential spelt two ways.
 public sealed class StationChecks(StationFolder folder, PieceCatalog catalog)
 {
-    // Every file by its id, with null for one that will not open.
-    public async Task<Dictionary<string, string?>> ReadAllAsync(CancellationToken ct)
+    // Every file's claims by its id, none for one that will not open. One text
+    // is held at a time: together they may be more than the memory of the
+    // process the stations run in should hold.
+    public async Task<Dictionary<string, StationClaims>> ClaimsAsync(CancellationToken ct)
     {
-        Dictionary<string, string?> texts = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, StationClaims> claims = new(StringComparer.OrdinalIgnoreCase);
         foreach (string id in folder.Ids())
         {
-            texts[id] = await folder.ReadAsync(id, ct);
+            claims[id] = ClaimsOf(StationReader.Read(await folder.ReadAsync(id, ct)));
         }
 
-        return texts;
+        return claims;
     }
 
-    public async Task<Dictionary<string, string?>> NamesAsync(CancellationToken ct) => NamesIn(await ReadAllAsync(ct));
-
-    public static Dictionary<string, string?> NamesIn(IReadOnlyDictionary<string, string?> texts) =>
-        texts.ToDictionary(pair => pair.Key, pair => StationReader.NameIn(pair.Value), StringComparer.OrdinalIgnoreCase);
+    public static StationClaims ClaimsOf(StationConfig? config) => new(config?.Name, config?.Database?.Credential);
 
     public IReadOnlyList<ConfigurationError> Problems(string text) => StationFile.Parse(text, catalog).Errors;
 
@@ -36,51 +36,57 @@ public sealed class StationChecks(StationFolder folder, PieceCatalog catalog)
 
     // Two files claiming one station name cannot both run, so neither can be
     // applied, and the editor says so as soon as the second is saved.
-    public static IEnumerable<ConfigurationError> Clashes(string id, string? name, IReadOnlyDictionary<string, string?> names)
+    public static ErrorList Clashes(string id, string? name, IReadOnlyDictionary<string, StationClaims> claims)
     {
-        ArgumentNullException.ThrowIfNull(names);
+        ArgumentNullException.ThrowIfNull(claims);
+        ErrorList errors = [];
         if (string.IsNullOrWhiteSpace(name))
         {
-            yield break;
+            return errors;
         }
 
-        List<string> others = [.. names
-            .Where(pair => !pair.Key.Equals(id, StringComparison.OrdinalIgnoreCase) && string.Equals(pair.Value, name, StringComparison.OrdinalIgnoreCase))
+        List<string> others = [.. claims
+            .Where(pair => !pair.Key.Equals(id, StringComparison.OrdinalIgnoreCase) && string.Equals(pair.Value.Name, name, StringComparison.OrdinalIgnoreCase))
             .Select(pair => StationId.FileName(pair.Key))];
 
         if (others.Count > 0)
         {
             string list = string.Join(", ", others);
-            yield return new ConfigurationError(
+            errors.Add(new ConfigurationError(
                 "Name",
                 StationCodes.StationNameClash,
                 $"Station name '{name}' is also used by {list}.",
-                new Dictionary<string, object> { ["name"] = name, ["others"] = list });
+                new Dictionary<string, object> { ["name"] = name, ["others"] = list }));
         }
+
+        return errors;
     }
 
     // Case does not tell credentials apart, so two spellings of one name are
     // one credential; the person who wrote them may have meant two.
-    public static IEnumerable<ConfigurationError> OtherSpellings(string id, string? credential, IReadOnlyDictionary<string, string?> texts)
+    public static ErrorList OtherSpellings(string id, string? credential, IReadOnlyDictionary<string, StationClaims> claims)
     {
-        ArgumentNullException.ThrowIfNull(texts);
+        ArgumentNullException.ThrowIfNull(claims);
+        ErrorList warnings = [];
         if (string.IsNullOrWhiteSpace(credential))
         {
-            yield break;
+            return warnings;
         }
 
-        foreach ((string other, string? text) in texts.Where(pair => !pair.Key.Equals(id, StringComparison.OrdinalIgnoreCase)))
+        foreach ((string other, StationClaims claim) in claims.Where(pair => !pair.Key.Equals(id, StringComparison.OrdinalIgnoreCase)))
         {
-            if (StationReader.Read(text)?.Database?.Credential is { } spelt
+            if (claim.Credential is { } spelt
                 && spelt.Equals(credential, StringComparison.OrdinalIgnoreCase)
                 && !spelt.Equals(credential, StringComparison.Ordinal))
             {
-                yield return new ConfigurationError(
+                warnings.Add(new ConfigurationError(
                     DatabaseLink.CredentialPath,
                     StationErrorCodes.CredentialSpellings,
                     $"'{credential}' and '{spelt}' in {StationId.FileName(other)} are the same credential, since case does not tell names apart; write them alike.",
-                    new Dictionary<string, object> { ["credential"] = credential, ["spelt"] = spelt, ["file"] = StationId.FileName(other) });
+                    new Dictionary<string, object> { ["credential"] = credential, ["spelt"] = spelt, ["file"] = StationId.FileName(other) }));
             }
         }
+
+        return warnings;
     }
 }
