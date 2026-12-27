@@ -14,13 +14,31 @@ namespace DataRelay.WebStudio.Stations;
 // station is its own entry, even when two name the same endpoint, since
 // their security policies may differ. How long each question may take is
 // the protocol's to say.
-public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, PieceCatalog catalog, AuditLog audit, LogAliases aliases)
+public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, PieceCatalog catalog, AuditLog audit, LogAliases aliases, TimeProvider time)
 {
+    // How long a PLC's check is shared among whoever asks for the list, so
+    // that many open pages, or a client asking without pause, open no more
+    // connections than one page does. Shorter than the time between two
+    // checks of a page, so each one finds a new answer.
+    public static readonly TimeSpan SharedFor = TimeSpan.FromSeconds(5);
+
+    private readonly Lock _lock = new();
+    private readonly Dictionary<string, Check> _checks = new(StringComparer.OrdinalIgnoreCase);
+
     // Every PLC is checked at once, so the list takes as long as the slowest
     // check, never their sum.
     public async Task<IReadOnlyList<PlcEntry>> ListAsync(CancellationToken ct)
     {
-        return await Task.WhenAll(folder.Ids().Select(id => EntryAsync(id, ct)));
+        IReadOnlyList<string> ids = folder.Ids();
+        lock (_lock)
+        {
+            foreach (string gone in _checks.Keys.Except(ids, StringComparer.OrdinalIgnoreCase).ToArray())
+            {
+                _checks.Remove(gone);
+            }
+        }
+
+        return await Task.WhenAll(ids.Select(id => EntryAsync(id, ct)));
     }
 
     public async Task<BrowseAnswer> ChildrenAsync(string id, string? address, CancellationToken ct)
@@ -146,13 +164,31 @@ public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, Pi
     // panel shows it so and asks again on its next check.
     private async Task<PlcEntry> EntryAsync(string id, CancellationToken ct)
     {
-        StationConfig? config = StationReader.Read(await folder.ReadAsync(id, ct));
+        string? text = await folder.ReadAsync(id, ct);
+        StationConfig? config = StationReader.Read(text);
         PlcState state = LinkIn(config) is not { } plc ? PlcState.NoLink
             : protocols.BrowserFor(plc) is not { } browser ? PlcState.NotBrowsable
-            : await WithinWaitAsync(browser.ReachWait, token => browser.IsReachableAsync(plc, token), ct) ? PlcState.Reachable
+            : await IsReachableAsync(id, text!, plc, browser).WaitAsync(ct) ? PlcState.Reachable
             : PlcState.Unreachable;
 
         return new PlcEntry(id, config?.Name, PlcLinkParser.AddressWritten(config?.Plc, catalog), state);
+    }
+
+    // Not under the caller's cancellation: others may be waiting for the same
+    // answer. A station saved again is checked again.
+    private Task<bool> IsReachableAsync(string id, string text, PlcLink plc, IPlcBrowser browser)
+    {
+        lock (_lock)
+        {
+            DateTimeOffset now = time.GetUtcNow();
+            if (!_checks.TryGetValue(id, out Check? last) || last.Text != text || last.Answer.IsFaulted || now - last.At >= SharedFor)
+            {
+                last = new Check(text, now, Task.Run(() => WithinWaitAsync(browser.ReachWait, token => browser.IsReachableAsync(plc, token), CancellationToken.None)));
+                _checks[id] = last;
+            }
+
+            return last.Answer;
+        }
     }
 
     // A saved station's PLC may be one no start has seen: its names are known
@@ -164,4 +200,7 @@ public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, Pi
         aliases.Know(plc?.Connection.Names ?? []);
         return plc;
     }
+
+    // The check of the PLC a station's file named, and when it was asked.
+    private sealed record Check(string Text, DateTimeOffset At, Task<bool> Answer);
 }

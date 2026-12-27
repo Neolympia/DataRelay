@@ -68,7 +68,8 @@ public static class StationsSetup
             provider.GetRequiredService<PlcProtocols>(),
             provider.GetRequiredService<EngineStartup>().Catalog,
             provider.GetRequiredService<AuditLog>(),
-            provider.GetRequiredService<LogAliases>()));
+            provider.GetRequiredService<LogAliases>(),
+            provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<INamedCredentials>(provider => new StationCredentials(provider.GetRequiredService<StationFolder>()));
         return services;
     }
