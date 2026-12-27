@@ -185,8 +185,8 @@ public sealed class AuditCommandsTest
     // shown with that certificate's fingerprint, and stopped; set without
     // --port it goes to syslog over TLS's own port, the one the page
     // proposes. A certificate file that is not there is refused before
-    // anything is asked, and text that is no certificate with the route's
-    // own refusal. A certificate pasted into the arguments would be no
+    // anything is asked, and PEM text whose certificate does not read with
+    // the route's own refusal. A certificate pasted into the arguments would be no
     // worse, but a missing file found after the password was typed wastes
     // it, and a port the command chose apart from the page would make the
     // two set different servers.
@@ -199,7 +199,7 @@ public sealed class AuditCommandsTest
         string pem = Path.Combine(host.Data, "syslog.pem");
         string garbage = Path.Combine(host.Data, "garbage.pem");
         await File.WriteAllTextAsync(pem, server.CertificatePem, Ct);
-        await File.WriteAllTextAsync(garbage, "not a certificate", Ct);
+        await File.WriteAllTextAsync(garbage, "-----BEGIN CERTIFICATE-----\nnot one\n-----END CERTIFICATE-----\n", Ct);
         using X509Certificate2 certificate = X509Certificate2.CreateFromPem(server.CertificatePem);
         string fingerprint = certificate.GetCertHashString(HashAlgorithmName.SHA256);
         string[] admin = ["--account", StudioHost.AdminName];

@@ -13,10 +13,6 @@ public static class AuditCopyCommand
 {
     private const string Path = "/api/audit-copy";
 
-    // The largest certificate file the route takes, its body holding it as
-    // text beside the host and the port.
-    private const long LargestCertificates = AuditCopyEndpoints.MaxBodyBytes / 2;
-
     public static RouteCommand Make(CommandKit kit)
     {
         ArgumentNullException.ThrowIfNull(kit);
@@ -39,7 +35,7 @@ public static class AuditCopyCommand
         kit.Runs(command, async (parsed, cancel) =>
         {
             string? certificates = parsed.GetValue(trust) is { } file
-                ? Encoding.UTF8.GetString(await InputFile.ReadAsync(file.FullName, "The certificate file", LargestCertificates, cancel))
+                ? Encoding.UTF8.GetString(await InputFile.ReadAsync(file.FullName, InputKind.Certificates, cancel))
                 : null;
             await using StudioClient client = await kit.SignedInAsync(parsed, cancel);
             var body = new AuditCopyEndpoints.TargetRequest { Host = parsed.GetValue(host), Port = parsed.GetValue(port), TrustedCertificates = certificates };

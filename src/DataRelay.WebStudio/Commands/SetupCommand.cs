@@ -4,8 +4,6 @@ using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.FirstStart;
-using DataRelay.WebStudio.KeyCopy;
-using DataRelay.WebStudio.Snapshot;
 
 namespace DataRelay.WebStudio.Commands;
 
@@ -15,10 +13,6 @@ public static class SetupCommand
 {
     private const string Path = "/api/access/setup";
     private const string RestorePath = "/api/first-start/restore";
-
-    // The largest files the restore takes, its body being both in base64.
-    private static readonly long LargestSnapshot = InputFile.LargestFor(SnapshotEndpoints.MaxBodyBytes);
-    private static readonly long LargestKeyCopy = InputFile.LargestFor(KeyCopyEndpoints.MaxBodyBytes);
 
     public static RouteCommand Make(CommandKit kit)
     {
@@ -76,8 +70,8 @@ public static class SetupCommand
                 throw new CommandException(ExitCode.Declined, why);
             }
 
-            string snapshotFile = Convert.ToBase64String(await InputFile.ReadAsync(parsed.GetValue(snapshot)!.FullName, "The snapshot", LargestSnapshot, cancel));
-            string copyFile = Convert.ToBase64String(await InputFile.ReadAsync(parsed.GetValue(keyCopy)!.FullName, "The key copy", LargestKeyCopy, cancel));
+            string snapshotFile = Convert.ToBase64String(await InputFile.ReadAsync(parsed.GetValue(snapshot)!.FullName, InputKind.Snapshot, cancel));
+            string copyFile = Convert.ToBase64String(await InputFile.ReadAsync(parsed.GetValue(keyCopy)!.FullName, InputKind.KeyCopy, cancel));
             Secret copyPassword = kit.Terminal.AskPassword("The key copy's password: ");
             string answer = await SnapshotCommand.UnderPasswordAsync(kit, password => client.PostAsync(
                 RestorePath,

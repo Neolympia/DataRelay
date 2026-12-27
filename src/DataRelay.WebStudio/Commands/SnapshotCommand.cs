@@ -17,10 +17,6 @@ public static class SnapshotCommand
     private const string ImportPath = "/api/snapshot/import";
     private const string CancelPath = "/api/snapshot/cancel";
 
-    // The largest file the import route takes, its body being the file in
-    // base64.
-    private static readonly long LargestFile = InputFile.LargestFor(SnapshotEndpoints.MaxBodyBytes);
-
     public static RouteCommand Make(CommandKit kit)
     {
         ArgumentNullException.ThrowIfNull(kit);
@@ -64,7 +60,7 @@ public static class SnapshotCommand
             $"POST {ImportPath}") { file }));
         kit.Runs(command, async (parsed, cancel) =>
         {
-            byte[] content = await InputFile.ReadAsync(parsed.GetValue(file)!.FullName, "The snapshot", LargestFile, cancel);
+            byte[] content = await InputFile.ReadAsync(parsed.GetValue(file)!.FullName, InputKind.Snapshot, cancel);
             await using StudioClient client = await kit.SignedInAsync(parsed, cancel);
             string encoded = Convert.ToBase64String(content);
             string answer = await UnderPasswordAsync(kit, password => client.PostAsync(ImportPath, new SnapshotEndpoints.ImportRequest { File = encoded, Password = password }, cancel));

@@ -22,6 +22,9 @@ public sealed class SnapshotFile(DataSeal seal, PasswordFile underPassword)
     // The only layer under a password the product writes and reads.
     public static PasswordFile Password { get; } = PasswordFile.Full(PasswordHeader);
 
+    // Whether a file says it is a snapshot, under a password or not.
+    public static bool IsOne(ReadOnlySpan<byte> file) => file.StartsWith(Header) || Password.Carries(file);
+
     public byte[] Write(SnapshotContent content, Secret? password)
     {
         ArgumentNullException.ThrowIfNull(content);

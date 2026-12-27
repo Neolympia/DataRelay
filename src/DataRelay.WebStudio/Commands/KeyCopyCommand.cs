@@ -19,9 +19,6 @@ public static class KeyCopyCommand
     private const string LostRestorePath = "/api/lost-key/restore";
     private const string LockedRestorePath = "/api/unlock/restore";
 
-    // The largest copy the routes take, their body being the file in base64.
-    private static readonly long LargestFile = InputFile.LargestFor(KeyCopyEndpoints.MaxBodyBytes);
-
     public static RouteCommand Make(CommandKit kit)
     {
         ArgumentNullException.ThrowIfNull(kit);
@@ -70,7 +67,7 @@ public static class KeyCopyCommand
             // Where the key stands decides which page's route, as it decides
             // which page DataRelay serves.
             (string path, string next) = WhereTo(access);
-            byte[] copy = await InputFile.ReadAsync(parsed.GetValue(file)!.FullName, "The key copy", LargestFile, cancel);
+            byte[] copy = await InputFile.ReadAsync(parsed.GetValue(file)!.FullName, InputKind.KeyCopy, cancel);
             Secret password = kit.Terminal.AskPassword("The key copy's password: ");
             var body = new LostKeyEndpoints.RestoreRequest { File = Convert.ToBase64String(copy), Password = password.Reveal() };
             await kit.KeyReplacedAsync(parsed, await client.PostAsync(path, body, cancel), folder => (folder is null ? "The key is back" : $"The key is back; the one it replaced is in {folder}") + $". {next}");
