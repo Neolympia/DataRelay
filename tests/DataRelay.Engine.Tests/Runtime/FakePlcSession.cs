@@ -205,7 +205,7 @@ public sealed class FakePlcSession : IPlcSession
             }
 
             listeners.Add(new WeakReference(onValue.Target));
-            _values.TryGetValue(entry.Address, out current);
+            current = _values.TryGetValue(entry.Address, out object? held) ? held : Zero(tag.Type);
             _unreadable.TryGetValue(entry.Address, out unreadable);
         }
 
@@ -223,6 +223,11 @@ public sealed class FakePlcSession : IPlcSession
             }
         });
     }
+
+    // A tag nobody has written yet holds its type's zero, as on a real PLC,
+    // so a watch first hears a value rather than nothing.
+    private static object? Zero(PlcType type) =>
+        type == TestTypes.Small ? (short)0 : type == TestTypes.Flag ? false : null;
 
     // Every list a read was asked for, as passed: the real session prepares
     // a request once per list, so the same block must pass the same one.

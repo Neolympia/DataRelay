@@ -62,6 +62,12 @@ not read; each such change is listed under **Changed** with what to do.
   parameter `?stamp=…` of the save, and in the tools `read_station` and
   `save_station`. A client that still sends `?version=…` saves over whatever is
   there, since the old name is no longer read: change it before updating.
+- A start condition no longer takes a tag that cannot be read for a false one:
+  NOT on such a tag made it true, and a run could start past an interlock nobody
+  could read. A run starts only on a condition certainly true that was seen
+  false before. A request already served does not start again when a tag comes
+  back, and a condition unknown at start-up has to be seen false once. Details in
+  [the blocks](docs/block-transactions.md#-start).
 - Every button has a drawn sign before its word, the same for the same action on
   every page, so what it does can be guessed in a language one cannot read.
 - On the audit log's page the entries stand under their day, and each row says

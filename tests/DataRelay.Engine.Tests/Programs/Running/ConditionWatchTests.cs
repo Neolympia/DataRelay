@@ -108,6 +108,62 @@ public sealed class ConditionWatchTests
         Assert.True(watch.Observe(Ready.Address, false, false));
     }
 
+    // A comparison on a tag that cannot be read is unknown, and so is its
+    // negation, at the first value heard and later: no run starts on it, and
+    // one the unknown does not decide, as the other side of an OR, starts as
+    // ever. Risk: a run started past an interlock nobody can read, since NOT
+    // made true of a value taken for false.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ATagThatCannotBeRead_IsNotTrueUnderANot(bool fromTheStart)
+    {
+        var both = new ConditionWatch(new AllOf([TriggerIsOne, new NotOf(ReadyIsTrue)]));
+        var either = new ConditionWatch(new AnyOf([TriggerIsOne, new NotOf(ReadyIsTrue)]));
+        foreach (ConditionWatch watch in new[] { both, either })
+        {
+            Baseline(watch, (Trigger, (short)0), (Ready, true));
+            Assert.False(watch.Observe(Ready.Address, null, fromTheStart));
+        }
+
+        Assert.False(both.Observe(Trigger.Address, (short)1, false));
+        Assert.True(either.Observe(Trigger.Address, (short)1, false));
+    }
+
+    // While a tag cannot be read, what was last known of the condition
+    // stands: true before and after is the request already served, and starts
+    // nothing; false before and true after is one raised meanwhile, and
+    // starts. Risk: every loss of a tag for an instant running again a
+    // request already answered, or swallowing one the PLC still waits on.
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(0, true)]
+    public void WhenATagIsReadAgain_OnlyARequestNotYetServedStarts(short before, bool starts)
+    {
+        var watch = new ConditionWatch(new AllOf([TriggerIsOne, new NotOf(ReadyIsTrue)]));
+        Baseline(watch, (Trigger, before), (Ready, false));
+
+        Assert.False(watch.Observe(Ready.Address, null, false));
+        Assert.False(watch.Observe(Trigger.Address, (short)1, false));
+
+        Assert.Equal(starts, watch.Observe(Ready.Address, false, false));
+    }
+
+    // A condition never known to be false starts nothing on coming true: a
+    // tag that could not be read when watching began, and then reads true,
+    // may be a request already served, as after any restart. Risk: a run
+    // made twice for one request at a start that finds a tag unreadable.
+    [Fact]
+    public void AConditionUnknownWhenWatchingBegins_StartsOnlyAfterItWasFalse()
+    {
+        var watch = new ConditionWatch(TriggerIsOne);
+
+        Assert.False(watch.Observe(Trigger.Address, null, true));
+        Assert.False(watch.Observe(Trigger.Address, (short)1, false));
+        Assert.False(watch.Observe(Trigger.Address, (short)0, false));
+        Assert.True(watch.Observe(Trigger.Address, (short)1, false));
+    }
+
     // After a restart a condition already true may be a request already
     // served: what the subscriptions deliver first is only the baseline, and
     // every reading that keeps it true after that starts nothing either,

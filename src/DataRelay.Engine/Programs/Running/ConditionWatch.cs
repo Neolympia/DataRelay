@@ -10,13 +10,22 @@ namespace DataRelay.Engine.Programs.Running;
 // set the baseline and never start anything: after a restart a
 // condition already true may be a request already served.
 //
+// A comparison on a tag that cannot be read is neither true nor false, and
+// so is its negation: taken for false, NOT would make it true, and a run
+// would start past an interlock nobody can read. While the whole condition
+// is unknown nothing starts and what was last known of it stands, so a
+// request already served does not start again when the tag comes back, and
+// one raised meanwhile starts then.
+//
 // Not thread-safe; the runner feeds it one notification at a time.
 internal sealed class ConditionWatch
 {
     private readonly Condition _condition;
     private readonly Dictionary<string, object?> _values = new(StringComparer.Ordinal);
     private readonly Dictionary<string, PlcType> _types;
-    private bool _held;
+
+    // Null until the condition has once been known.
+    private bool? _lastKnown;
 
     public ConditionWatch(Condition condition)
     {
@@ -40,35 +49,58 @@ internal sealed class ConditionWatch
         if (value is not null && _types.TryGetValue(address, out PlcType? type) && !type.Admits(value))
         {
             _values[address] = null;
-            _held = Holds(_condition, null);
+            Remember();
             throw PlcConvert.NotAdmitted(address, value, type);
         }
 
         bool hadValue = _values.TryGetValue(address, out object? previous);
         _values[address] = value;
 
-        bool now = Holds(_condition, isFirst ? null : new Change(address, previous, value, hadValue));
-        bool starts = !isFirst && now && !_held;
+        bool? now = Holds(_condition, isFirst ? null : new Change(address, previous, value, hadValue));
+        bool starts = !isFirst && now == true && _lastKnown == false;
 
         // The event is over once its notification is: what holds from here
         // is the condition without it. Holding on to it instead would wait
         // for a notification that makes it false, which a server sending
         // only changes never delivers between two changes of one tag.
-        _held = Holds(_condition, null);
+        Remember();
         return starts;
     }
 
-    private bool Holds(Condition condition, Change? change)
+    private void Remember() => _lastKnown = Holds(_condition, null) ?? _lastKnown;
+
+    // Null when it cannot be known.
+    private bool? Holds(Condition condition, Change? change)
     {
         return condition switch
         {
-            AllOf all => all.Parts.All(part => Holds(part, change)),
-            AnyOf any => any.Parts.Any(part => Holds(part, change)),
+            AllOf all => Combined(all.Parts, change, decisive: false),
+            AnyOf any => Combined(any.Parts, change, decisive: true),
             NotOf not => !Holds(not.Inner, change),
-            Compare compare => _values.TryGetValue(compare.Tag.Address, out object? current) && current is not null && Compares(compare, current),
+            Compare compare => _values.GetValueOrDefault(compare.Tag.Address) is { } current ? Compares(compare, current) : null,
             Edge edge => change is { } happened && string.Equals(happened.Address, edge.Tag.Address, StringComparison.Ordinal) && Happens(edge.Kind, happened),
             _ => false
         };
+    }
+
+    // One part that is decisive settles the whole, whatever the others are:
+    // a false one an AND, a true one an OR. Without it, one unknown part
+    // leaves the whole unknown.
+    private bool? Combined(IReadOnlyList<Condition> parts, Change? change, bool decisive)
+    {
+        bool? combined = !decisive;
+        foreach (Condition part in parts)
+        {
+            bool? held = Holds(part, change);
+            if (held == decisive)
+            {
+                return decisive;
+            }
+
+            combined = held is null ? null : combined;
+        }
+
+        return combined;
     }
 
     private static bool Compares(Compare compare, object current)

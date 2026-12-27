@@ -106,6 +106,15 @@ happens. So:
 - `Trigger = 1` OR `Priority = true`: starts when the first of the two
   becomes true.
 
+A comparison on a tag that cannot be read is neither true nor false, and so
+is a NOT around it: a run starts only on a condition that is certainly true,
+so `Trigger = 1` AND NOT `Interlock = true` starts nothing while
+`Interlock` cannot be read, while with an OR the side that is true is enough.
+When the tag is read again, a request already served does not start a second
+time, and one raised meanwhile starts then, if it still stands. A condition
+that could not be known at start-up has to be seen false once before it
+starts anything.
+
 An event cannot sit under a NOT: "not rising edge" would be true in every
 instant except the edge's, and would start the run at random. To stay
 readable the condition has a limit of depth and of small blocks (8 levels,
