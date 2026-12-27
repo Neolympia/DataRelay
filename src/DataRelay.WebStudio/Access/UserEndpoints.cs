@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.Common;
@@ -46,41 +47,65 @@ public static class UserEndpoints
         // one: a session left open on a shared panel must not be enough.
         // An administrator's slot of the data key follows: the next start takes
         // the new password, not the old one.
+        //
+        // One change at a time for each account, another meanwhile refused:
+        // each holds the slots' turn, which every administrator's sign-in
+        // waits for, and one person's requests could keep it taken for good.
+        var changing = new ConcurrentDictionary<string, bool>(StringComparer.Ordinal);
         app.MapPost("/api/access/password", async (OwnPassword body, HttpContext context, UserStore users, SignInThrottle throttle, AuditLog audit, IAdministratorSlots slots, CancellationToken ct) =>
             {
                 string name = context.User.Identity!.Name!;
-                (UserAccount? verified, IResult? refusal) = await PasswordCheck.VerifyAsync(
-                    users, throttle, audit, context, name, body.Current ?? string.Empty, StatusCodes.Status403Forbidden);
-                if (verified is null)
+                if (!changing.TryAdd(name, true))
                 {
-                    return refusal!;
+                    return new Refusal("access.passwordChangeBusy", "Your password is being changed already; try again in a few seconds.")
+                        .As(StatusCodes.Status409Conflict);
                 }
 
-                UserAccount? changed = null;
-                Reply answer = await AccountRefusedException.ReplyAsync(async () =>
+                try
                 {
-                    // The password's rules before the slot, so the slot never
-                    // takes one the account would refuse.
-                    UserStore.PasswordOrRefuse(body.Password);
-                    return await slots.RewriteAroundAsync(name, new Secret(body.Password), async () =>
-                    {
-                        changed = await users.SetOwnPasswordAsync(verified, body.Password, AuditActor.Of(context), ct);
-                        return Reply.Done;
-                    }, ct);
-                });
-
-                // The new stamp ends every session of this account, this one
-                // included, so it is opened again here, once the password is
-                // kept: a failure now must not put the slot back under the old.
-                if (changed is not null)
-                {
-                    await AccessSetup.SignInAsync(context, changed);
+                    return await ChangeOwnPasswordAsync(name, body, context, users, throttle, audit, slots, ct);
                 }
-
-                return answer.ToResult();
+                finally
+                {
+                    changing.TryRemove(name, out _);
+                }
             })
             .WithMetadata(new RequestSizeLimitAttribute(AccessEndpoints.MaxBodyBytes))
             .RequireAuthorization();
+    }
+
+    private static async Task<IResult> ChangeOwnPasswordAsync(
+        string name, OwnPassword body, HttpContext context, UserStore users, SignInThrottle throttle, AuditLog audit, IAdministratorSlots slots, CancellationToken ct)
+    {
+        (UserAccount? verified, IResult? refusal) = await PasswordCheck.VerifyAsync(
+            users, throttle, audit, context, name, body.Current ?? string.Empty, StatusCodes.Status403Forbidden);
+        if (verified is null)
+        {
+            return refusal!;
+        }
+
+        UserAccount? changed = null;
+        Reply answer = await AccountRefusedException.ReplyAsync(async () =>
+        {
+            // The password's rules before the slot, so the slot never
+            // takes one the account would refuse.
+            UserStore.PasswordOrRefuse(body.Password);
+            return await slots.RewriteAroundAsync(name, new Secret(body.Password), async () =>
+            {
+                changed = await users.SetOwnPasswordAsync(verified, body.Password, AuditActor.Of(context), ct);
+                return Reply.Done;
+            }, ct);
+        });
+
+        // The new stamp ends every session of this account, this one
+        // included, so it is opened again here, once the password is
+        // kept: a failure now must not put the slot back under the old.
+        if (changed is not null)
+        {
+            await AccessSetup.SignInAsync(context, changed);
+        }
+
+        return answer.ToResult();
     }
 
     // A slash inside a path's segment stays written as %2F, and an account

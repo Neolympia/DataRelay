@@ -168,6 +168,8 @@ not read; each such change is listed under **Changed** with what to do.
   copy of the key under those passwords in `set-aside/`: it would have opened
   what is kept even after every password was changed. Delete the one an earlier
   restore left there.
+- An account's own password is changed once at a time: many changes at once
+  kept every administrator waiting at the sign-in.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

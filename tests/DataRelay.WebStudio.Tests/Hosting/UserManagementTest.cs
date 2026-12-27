@@ -232,4 +232,40 @@ public sealed class UserManagementTest : AdminSessionTest
         Assert.Equal(HttpStatusCode.OK, (await mario.GetAsync("/api/state", Ct)).StatusCode);
         Assert.NotNull(Host.Users.SignIn("Mario", "a brand new secret"));
     }
+
+    // While an account's own password is being changed, another change of it is
+    // refused at once and the first goes on; once it is over, a new one is
+    // taken. Each change holds the turn of the data key's slots, which every
+    // administrator's sign-in waits for: queued, one person's requests would
+    // keep the administrators out for as long as they went on. The first is
+    // held where it waits to check the current password, every check allowed
+    // for the name being taken.
+    [Fact]
+    public async Task OwnPassword_IsChangedOnceAtATime()
+    {
+        HttpClient mario = await Host.SignedInAsync("Mario", "a long enough secret", Role.Observer);
+        SignInThrottle throttle = Host.Service<SignInThrottle>();
+        string[] places = [.. Enumerable.Range(1, SignInThrottle.AllowedForName).Select(place => $"10.0.0.{place}")];
+        foreach (string place in places)
+        {
+            Assert.Null(await throttle.EnterAsync(place, "Mario", Ct));
+        }
+
+        Task<HttpResponseMessage>[] both =
+        [
+            StudioHost.PostAsync(mario, "/api/access/password", new { current = "a long enough secret", password = "a brand new secret" }),
+            StudioHost.PostAsync(mario, "/api/access/password", new { current = "a long enough secret", password = "a brand new secret" }),
+        ];
+        HttpResponseMessage refused = await (await Task.WhenAny(both)).WaitAsync(TimeSpan.FromSeconds(20), Ct);
+        foreach (string place in places)
+        {
+            throttle.Leave(place, "Mario");
+        }
+
+        HttpResponseMessage[] answers = await Task.WhenAll(both);
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        Assert.Equal("access.passwordChangeBusy", (await refused.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString());
+        Assert.Equal(HttpStatusCode.OK, answers.Single(answer => answer != refused).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await StudioHost.PostAsync(mario, "/api/access/password", new { current = "a brand new secret", password = "another new secret" })).StatusCode);
+    }
 }

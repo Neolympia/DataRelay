@@ -88,6 +88,7 @@ const de: Messages = {
   "access.nameCharacters": "Ein Name darf nur Buchstaben, Ziffern, Leerzeichen und . - _ ' @ enthalten.",
   "access.nameAlphabets":
     "Dieser Name mischt Buchstaben aus ähnlich aussehenden Alphabeten (lateinisch, griechisch, kyrillisch). Schreiben Sie ihn in einem davon.",
+  "access.passwordChangeBusy": "Ihr Passwort wird bereits geändert; versuchen Sie es in ein paar Sekunden erneut.",
   "access.passwordTooShort": "Das Passwort muss mindestens {min} Zeichen haben.",
   "access.lockedOut": "Zu viele Fehlversuche. Versuchen Sie es in {time} erneut.",
   "access.languageUnknown": "Diese Sprache ist nicht verfügbar.",
