@@ -188,9 +188,13 @@ server's own if it is self-signed. The server has to send any intermediate
 certificate between its own and that authority's: DataRelay downloads none.
 Each entry is one RFC 5424 message, facility `log audit` (code 13), whose text
 is the line exactly as it stands in the file and whose message id is its
-sequence number, so the copy can be compared with the original. Set the
-server's maximum message size to at least 64 KB: rsyslog's default of 8 KB
-would cut a long entry. When a copy is first set up, the whole log goes, at up
+sequence number, so the copy can be compared with the original. Most entries
+take under a few kilobytes, but one that creates, saves, applies or deletes a
+station holds every value it changed, before and after: several megabytes for
+a station near the 2 MB it may have. Set the server's maximum message size to
+16 MB, or to several times the largest station's file: rsyslog's default of 8 KB
+cuts or splits even a small station's, and what arrives cut can no longer be
+compared with the original. When a copy is first set up, the whole log goes, at up
 to about 2000 lines a second. If the server cannot be reached nothing stops:
 changes go on being recorded, the entries are sent when it returns, the page
 warns the auditor, the administrators and the owners, and after a minute the

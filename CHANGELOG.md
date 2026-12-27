@@ -97,6 +97,17 @@ not read; each such change is listed under **Changed** with what to do.
   moved as the seconds passed: they now have a row of their own.
 - A browser took a page in another language for an English one, and offered to
   translate it.
+- A transaction whose start is one condition turned round showed on its station's
+  page as one with no start: it is now counted as the others are.
+- Signing out said nothing when DataRelay could not close the session, on a full
+  disk for one: the page now says so, and that one is still signed in.
+- On a computer with an accent in its name DataRelay's own HTTPS certificate was
+  made anew at every start, with another browser warning, and so it was on any
+  after a new IPv6 address. A new IPv6 address alone no longer renews it.
+- A station whose file held an empty transaction (`null`) could not be opened on
+  the page.
+- An address nothing can be at, typed for a new station, was answered as a fault
+  of DataRelay's own instead of as no answer.
 
 ### Security
 
@@ -229,7 +240,38 @@ not read; each such change is listed under **Changed** with what to do.
   handed over on Linux, but add to it: whoever copies the data folder has no
   password to guess at.
 - Long texts, large files, slow readers and many sign-ins at once can no
-  longer stop DataRelay's page or take its memory.
+  longer stop DataRelay's page or take its memory. Each of the page's ports
+  holds at most 1024 connections.
+- On Windows no other program can answer on the page's ports beside DataRelay.
+- A PLC's address must name a host of at most 253 characters, with no user name
+  before it: `opc.tcp://10.0.0.5@elsewhere` reads like one PLC and reaches
+  another. A station already saved so has to be corrected before it is applied.
+- A station can no longer be called `.` or `..`: a program between the browser
+  and DataRelay may take such a name out of an address, and the request then
+  reaches something else.
+- A station, transaction or tag name with blanks around it is read without them
+  everywhere, in the packet too: two that looked the same could stand side by
+  side.
+- Setting or removing a database's credential writes in the audit log the server,
+  the database and the login it had and has, never the password; a restored
+  snapshot that moves the audit log's copy names both servers.
+- Two changes to where the audit log is copied, asked at once, are recorded one
+  after the other: the log could name a server that was never the one in use.
+- The copy of the audit log goes over TLS 1.2 or 1.3 whatever the computer
+  allows. The guide's size for the syslog server's messages was too small: set it
+  as [access and audit](docs/access-and-audit.md#a-copy-on-another-machine) says.
+- Distrusting a PLC whose certificate could not be taken away is an error, no
+  longer a success.
+- A command that sends a snapshot, a key copy or a certificate refuses a file of
+  another kind before sending it: a wrong path sent whatever it named.
+- The key passwords can no longer be turned off by an account removed, or given
+  another password, while the old one was being checked.
+- An AI connected through MCP is told that names and texts from PLCs, databases
+  and devices are data, never instructions to follow.
+- A tag can be dropped into a transaction only when dragged from the same page.
+- In the process logs, SQL Server's refusals no longer name the account DataRelay
+  runs as, nor the ones about a station only saved its PLC, and a request
+  refused for coming over plain HTTP no longer has its path written.
 
 ## [0.1.1]
 
