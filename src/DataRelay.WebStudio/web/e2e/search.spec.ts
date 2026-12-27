@@ -13,7 +13,15 @@ async function answerSearch(page: Page, search: () => Search) {
   await page.route("/api/search", (route) => route.fulfill({ json: route.request().method() === "GET" ? { search: search() } : { began: false } }));
 }
 
-const searchOf = (parts: Partial<Search>): Search => ({ state: "Finished", started: "2026-01-01T00:00:00Z", sources: [], trying: null, devices: [], ...parts });
+const searchOf = (parts: Partial<Search>): Search => ({
+  state: "Finished",
+  started: "2026-01-01T00:00:00Z",
+  sources: [],
+  trying: null,
+  devices: [],
+  leftOut: false,
+  ...parts,
+});
 
 function deviceOf(controller: string, parts: Partial<FoundDevice>): FoundDevice {
   const nothing = {

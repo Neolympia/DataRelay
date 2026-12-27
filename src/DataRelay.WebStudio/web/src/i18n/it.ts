@@ -459,6 +459,7 @@ const it: Messages = {
   "search.title": "Ricerca",
   "search.found": "PLC trovati",
   "search.foundCount": { one: "{count} PLC trovato", other: "{count} PLC trovati" },
+  "search.leftOut": "Hanno risposto più dispositivi di quanti una ricerca ne tenga, quindi può mancarne qualcuno. Cerca in un intervallo più piccolo.",
   "search.stop": "Ferma la ricerca",
   "search.again": "Ripeti la ricerca",
   "search.progress": "Indirizzi provati",

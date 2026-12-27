@@ -592,7 +592,32 @@ public sealed class DeviceSearchTests
         var links = new TestLinks(null, [.. Enumerable.Range(0, SearchFindings.MostSightings + 5).Select(at => Device(null, $"02{at:X10}"))]);
         await using var bench = new SearchBench([new TestProbe("one", null, links)], networks: Network("10.0.0.1", 30));
 
-        Assert.Equal(SearchFindings.MostSightings, (await bench.RunAsync()).Devices.Count);
+        SearchStatus status = await bench.RunAsync();
+
+        Assert.Equal(SearchFindings.MostSightings, status.Devices.Count);
+        Assert.True(status.LeftOut);
+    }
+
+    // What devices say of their neighbours takes half of that limit at most,
+    // and a search that left something out says so; one that kept everything
+    // does not. Risk: one hostile device naming neighbours without end takes
+    // the place of the PLCs that answer for themselves, and the search ends as
+    // if there were none.
+    [Fact]
+    public async Task MadeUpNeighbours_LeaveRoomForWhatAnswersForItself()
+    {
+        FoundDevice[] neighbours = [.. Enumerable.Range(0, SearchFindings.MostSightings).Select(at => Device(null, $"02{at:X10}", of: "10.0.0.2"))];
+        var addresses = new TestAddresses((address, _) => Task.FromResult<IReadOnlyList<FoundDevice>>(
+            address.Equals(Ip("10.0.0.2")) ? neighbours : [Device(address.ToString())]));
+        await using var bench = new SearchBench([new TestProbe("one", addresses)], networks: Network("10.0.0.1", 28));
+        await using var quiet = new SearchBench([new TestProbe("one", new TestAddresses(Device("10.0.0.2")))], networks: Network("10.0.0.1", 28));
+
+        SearchStatus status = await bench.RunAsync();
+
+        Assert.Equal(12, status.Devices.Count(device => device.Device.NeighbourOf is null));
+        Assert.Equal(SearchFindings.MostNeighbours, status.Devices.Count(device => device.Device.NeighbourOf is not null));
+        Assert.True(status.LeftOut);
+        Assert.False((await quiet.RunAsync()).LeftOut);
     }
 
     // As many ranges as a search takes, the limit itself, are accepted and

@@ -473,6 +473,7 @@ const de: Messages = {
   "search.title": "Suche",
   "search.found": "SPS gefunden",
   "search.foundCount": { one: "{count} SPS gefunden", other: "{count} SPS gefunden" },
+  "search.leftOut": "Es haben mehr Geräte geantwortet, als eine Suche behält; eines kann also fehlen. Durchsuchen Sie einen kleineren Bereich.",
   "search.stop": "Suche anhalten",
   "search.again": "Suche wiederholen",
   "search.progress": "Geprüfte Adressen",

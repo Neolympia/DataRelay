@@ -159,6 +159,11 @@ public static class SearchCommand
             text.AppendLine(Device(device));
         }
 
+        if (CommandKit.Yes(search, "leftOut"))
+        {
+            text.AppendLine("More devices answered than a search keeps, so one may be missing: search a smaller range.");
+        }
+
         return text.ToString();
     }
 

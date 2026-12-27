@@ -453,6 +453,7 @@ const en = {
   "search.title": "Search",
   "search.found": "PLCs found",
   "search.foundCount": { one: "{count} PLC found", other: "{count} PLCs found" },
+  "search.leftOut": "More devices answered than a search keeps, so one may be missing. Search a smaller range.",
   "search.stop": "Stop the search",
   "search.again": "Repeat the search",
   "search.progress": "Addresses tried",

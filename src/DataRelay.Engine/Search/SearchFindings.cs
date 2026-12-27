@@ -12,21 +12,46 @@ internal sealed class SearchFindings(SearchScope scope, int neighbours)
     // devices up.
     internal const int MostSightings = 4096;
 
+    // Of those, what devices say of others: one device can name neighbours
+    // without end, and must not take the place of those that answer for
+    // themselves.
+    internal const int MostNeighbours = MostSightings / 2;
+
     private readonly List<Sighting> _sightings = [];
     private readonly List<(string Controller, PlcAnswer Answer)> _answers = [];
     private readonly HashSet<(IPAddress Address, string Controller)> _knocked = [];
+    private int _places;
+    private int _neighbours;
+
+    // Whether something seen was left out, the limits being reached.
+    public bool LeftOut { get; private set; }
 
     // The devices kept; the one at the address asked takes the MAC this
     // computer's system reached that address at.
     public FoundDevice[] Keep(string probe, int rank, IReadOnlyList<FoundDevice> devices, int source, (IPAddress Asked, PhysicalAddress Mac)? reached)
     {
         // An address not set is written as zeros, and is none.
-        FoundDevice[] kept = [.. devices.Take(MostSightings - _sightings.Count)
+        FoundDevice[] kept = [.. devices.Where(HasRoom)
             .Select(found => IPAddress.Any.Equals(found.Address) ? found with { Address = null }
                 : reached is (var asked, var mac) && asked.Equals(found.Address) && found.NeighbourOf is null ? With(found, mac)
                 : found)];
         _sightings.AddRange(kept.Select(device => new Sighting(device, probe, rank, device.NeighbourOf is null ? source : neighbours)));
         return kept;
+    }
+
+    // Takes the place it finds.
+    private bool HasRoom(FoundDevice device)
+    {
+        bool isNeighbour = device.NeighbourOf is not null;
+        if (_places == MostSightings || (isNeighbour && _neighbours == MostNeighbours))
+        {
+            LeftOut = true;
+            return false;
+        }
+
+        _places++;
+        _neighbours += isNeighbour ? 1 : 0;
+        return true;
     }
 
     public void Answered(string controller, PlcAnswer answer) => _answers.Add((controller, answer));

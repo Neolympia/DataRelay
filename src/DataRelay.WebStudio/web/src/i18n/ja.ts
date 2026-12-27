@@ -450,6 +450,7 @@ const ja: Messages = {
   "search.title": "検索",
   "search.found": "検出された PLC",
   "search.foundCount": { other: "{count} 台の PLC を検出" },
+  "search.leftOut": "1 回の検索で保持できる数を超えるデバイスが応答したため、表示されていないものがある可能性があります。より狭い範囲を検索してください。",
   "search.stop": "検索を停止",
   "search.again": "検索を再実行",
   "search.progress": "確認済みアドレス",

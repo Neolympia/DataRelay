@@ -139,7 +139,8 @@ public sealed class PlcSearch(DeviceSearch search, StationHosts stations, PieceC
                 obstacle = source.Obstacle is { } obstacle ? new { code = obstacle.Code, label = obstacle.Label, message = obstacle.Reason } : null
             }),
             trying = status.Trying is { } trying ? new { address = trying.Address.ToString(), piece = trying.Piece } : null,
-            devices = status.Devices.Select(Device)
+            devices = status.Devices.Select(Device),
+            leftOut = status.LeftOut
         };
 
     private static object Device(SearchedDevice found) => new

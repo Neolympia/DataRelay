@@ -54,6 +54,8 @@ export type Search = {
   sources: SearchSource[];
   trying: { address: string; piece: string } | null;
   devices: FoundDevice[];
+  // More was seen than a search keeps, so a device may be missing.
+  leftOut: boolean;
 };
 
 // What was typed for each probe, by its name and then by its fields' keys.

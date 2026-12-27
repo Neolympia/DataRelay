@@ -436,6 +436,7 @@ const zh: Messages = {
   "search.title": "搜索",
   "search.found": "找到的 PLC",
   "search.foundCount": { other: "找到 {count} 台 PLC" },
+  "search.leftOut": "响应的设备数量超过一次搜索所能保留的数量，因此可能有遗漏。请搜索更小的范围。",
   "search.stop": "停止搜索",
   "search.again": "重新搜索",
   "search.progress": "已尝试的地址",

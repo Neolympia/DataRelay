@@ -80,6 +80,22 @@ public sealed class RunningProfinetTests
         Assert.Equal(RunningProfinet.MostDevices, found.Count);
     }
 
+    // What no bridge recognises does not count towards the most: a PLC that
+    // answers after more of it than a network holds is still found. Risk: one
+    // hostile host answering under made up MACs, faster than the PLCs, and the
+    // search ending with none of them and nothing said.
+    [Fact]
+    public async Task On_WhatIsNotRecognised_DoesNotEndTheSearch()
+    {
+        using var frames = new TestFrames(request =>
+        [
+            .. Endless(Recorded.IdOf(request)).Take(RunningProfinet.MostDevices + 1).Select(OfAnotherMaker),
+            Recorded.Answer(Recorded.IdOf(request)),
+        ]);
+
+        Assert.Equal([Cpu], await Running(frames, Siemens).OnAsync(Recorded.Link, NoFields, Ct));
+    }
+
     // A search stopped halfway comes out as a cancellation, at once, and
     // closes the network. Risk: a stop that looks like an empty search, or
     // leaves the network open.
@@ -192,6 +208,15 @@ public sealed class RunningProfinetTests
             BitConverter.TryWriteBytes(frame.AsSpan(6), i);
             yield return frame;
         }
+    }
+
+    private static byte[] OfAnotherMaker(byte[] answer)
+    {
+        // The block of the device's ids: its option and suboption, its length
+        // and its two bytes of info, then the vendor.
+        int ids = answer.AsSpan().IndexOf<byte>([0x02, 0x03, 0x00, 0x06]);
+        answer[ids + 7] ^= 0xFF;
+        return answer;
     }
 
     private sealed class OtherBridge : IProbeBridge

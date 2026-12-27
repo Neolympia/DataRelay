@@ -181,6 +181,10 @@ not read; each such change is listed under **Changed** with what to do.
   service's account with `systemd-run --uid=datarelay`: a process of that account
   outside the unit opened the rest of the machine's files to a service taken
   over.
+- One device that makes others up no longer hides the PLCs in the search of
+  devices: the neighbours it names take half of what a search keeps at most, on
+  the cable only recognised devices count, and a search that left something out
+  says so.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

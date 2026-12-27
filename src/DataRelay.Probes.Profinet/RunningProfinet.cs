@@ -44,28 +44,14 @@ internal sealed class RunningProfinet : IRunningProbe, ILinkProbing
 
     public ProbeObstacle? Obstacle() => _frames.Obstacle();
 
-    public async Task<IReadOnlyList<FoundDevice>> OnAsync(ProbeLink link, IReadOnlyDictionary<string, string> fields, CancellationToken ct)
-    {
-        ArgumentNullException.ThrowIfNull(link);
-
-        List<FoundDevice> found = [];
-        foreach (DcpAnswer answer in await AnswersAsync(link, ct))
-        {
-            if (Recognise(_bridges, answer.Device) is { } device)
-            {
-                found.Add(device with { Address = answer.Address, Mac = answer.Mac });
-            }
-        }
-
-        return found;
-    }
-
     // The device as the first bridge that recognises it reads it.
     internal static FoundDevice? Recognise(IReadOnlyList<IProfinetBridge> bridges, ProfinetDevice device) =>
         bridges.Select(bridge => bridge.Recognise(device)).FirstOrDefault(found => found is not null);
 
-    private async Task<IReadOnlyCollection<DcpAnswer>> AnswersAsync(ProbeLink link, CancellationToken ct)
+    public async Task<IReadOnlyList<FoundDevice>> OnAsync(ProbeLink link, IReadOnlyDictionary<string, string> fields, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(link);
+
         ct.ThrowIfCancellationRequested();
         if (link.Own.GetAddressBytes().Length != DcpFrame.MacBytes)
         {
@@ -73,7 +59,9 @@ internal sealed class RunningProfinet : IRunningProbe, ILinkProbing
             return [];
         }
 
-        Dictionary<PhysicalAddress, DcpAnswer> answers = [];
+        // Only what a bridge recognises counts towards the most: the rest of a
+        // cable, or one host making devices up, must not end it early.
+        Dictionary<PhysicalAddress, FoundDevice> found = [];
         using IFrameChannel? channel = _frames.Open(link);
         if (channel is null)
         {
@@ -89,12 +77,12 @@ internal sealed class RunningProfinet : IRunningProbe, ILinkProbing
         try
         {
             channel.Send(DcpFrame.IdentifyAll(link.Own, id));
-            while (answers.Count < MostDevices)
+            while (found.Count < MostDevices)
             {
                 int received = await channel.ReceiveAsync(buffer, listening.Token);
-                if (DcpFrame.Answer(buffer.AsSpan(0, received), link.Own, id) is { } answer)
+                if (DcpFrame.Answer(buffer.AsSpan(0, received), link.Own, id) is { } answer && Recognise(_bridges, answer.Device) is { } device)
                 {
-                    answers.TryAdd(answer.Mac, answer);
+                    found.TryAdd(answer.Mac, device with { Address = answer.Address, Mac = answer.Mac });
                 }
             }
         }
@@ -109,6 +97,6 @@ internal sealed class RunningProfinet : IRunningProbe, ILinkProbing
 
         // A network that failed as the search was stopped is still a stop.
         ct.ThrowIfCancellationRequested();
-        return answers.Values;
+        return [.. found.Values];
     }
 }

@@ -13,7 +13,7 @@ const source = (parts: Partial<SearchSource>): SearchSource => ({
   ...parts,
 });
 
-const searchOf = (parts: Partial<Search>): Search => ({ state: "Running", started: "1", sources: [], trying: null, devices: [], ...parts });
+const searchOf = (parts: Partial<Search>): Search => ({ state: "Running", started: "1", sources: [], trying: null, devices: [], leftOut: false, ...parts });
 
 const range = (name: string) => source({ kind: "Range", name });
 

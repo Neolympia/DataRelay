@@ -130,7 +130,8 @@ internal sealed partial class SearchRun : IDisposable
                         counter.Kind, counter.Name, counter.Interface, counter.Done, counter.Total, found[source], counter.Obstacle))
                     .Where((source, at) => source.Total > 0 || at >= _scope.Networks.Count || !_scope.Networks[at].IsLinkLocal)],
                 _trying,
-                devices);
+                devices,
+                _findings.LeftOut);
         }
     }
 

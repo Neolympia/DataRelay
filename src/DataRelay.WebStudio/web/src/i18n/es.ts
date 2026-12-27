@@ -458,6 +458,7 @@ const es: Messages = {
   "search.title": "Búsqueda",
   "search.found": "PLC encontrados",
   "search.foundCount": { one: "{count} PLC encontrado", other: "{count} PLC encontrados" },
+  "search.leftOut": "Han respondido más dispositivos de los que conserva una búsqueda, así que puede faltar alguno. Busca en un rango más pequeño.",
   "search.stop": "Detener la búsqueda",
   "search.again": "Repetir la búsqueda",
   "search.progress": "Direcciones probadas",
@@ -1172,7 +1173,8 @@ const es: Messages = {
   "credentials.providerUnknown": "Elija el proveedor de base de datos.",
   "credentials.nameInvalid": "El nombre solo puede contener letras, dígitos y guiones bajos.",
   "credentials.notFound": "Esta base de datos ya no está definida.",
-  "credentials.triesShut": "El servidor de la base de datos ha rechazado demasiados inicios de sesión probados por usted. Vuelva a intentarlo dentro de {seconds} s.",
+  "credentials.triesShut":
+    "El servidor de la base de datos ha rechazado demasiados inicios de sesión probados por usted. Vuelva a intentarlo dentro de {seconds} s.",
   "credentials.triesBusy": "Se están probando otras conexiones; vuelva a intentarlo dentro de unos segundos.",
   "databases.keyLockedShort": "Clave bloqueada",
   "databases.keyUnreadableShort": "Clave ilegible",

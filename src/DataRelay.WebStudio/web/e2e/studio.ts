@@ -221,6 +221,7 @@ export function searchWith(controller: string): Search {
     started: "2026-01-01T00:00:00Z",
     sources: [{ kind: "Network", name: "Ethernet 2 - 192.168.100.0/24", interface: "Ethernet 2", done: 254, total: 254, found: 1, obstacle: null }],
     trying: null,
+    leftOut: false,
     devices: [
       {
         controller,
