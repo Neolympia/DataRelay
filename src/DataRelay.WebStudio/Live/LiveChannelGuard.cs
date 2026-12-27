@@ -21,7 +21,8 @@ public sealed class LiveChannelGuard(RequestDelegate next)
             return next(context);
         }
 
-        bool allowed = rest == "/negotiate"
+        // However it ends, since the route takes a slash after it too.
+        bool allowed = rest.StartsWithSegments("/negotiate")
             ? StudioRequestsOnly.FromStudioOrKey(context.Request)
             : !string.IsNullOrEmpty(context.Request.Query["id"]);
         return allowed

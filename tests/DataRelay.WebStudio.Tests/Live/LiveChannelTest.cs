@@ -106,7 +106,8 @@ public sealed class LiveChannelTest : IAsyncLifetime
     // With a session cookie, the live channel opens only through a
     // negotiation carrying the studio's header: a negotiation without it, and
     // a WebSocket opened straight away with no negotiated token, are refused,
-    // while the same session with the header opens. A page of another site,
+    // while the same session with the header opens. A slash after the
+    // negotiation's address changes nothing. A page of another site,
     // or of another port of this host, which gets the cookie as the same
     // site, would otherwise read the plant's state through its own socket.
     [Fact]
@@ -116,6 +117,12 @@ public sealed class LiveChannelTest : IAsyncLifetime
         HttpClient client = Host.NewClient();
 
         await Assert.ThrowsAnyAsync<HttpRequestException>(() => OpenAsync(options => options.Cookies = cookies));
+
+        using var slashed = new HttpRequestMessage(HttpMethod.Post, "/hub/live/negotiate/?negotiateVersion=1&id=1");
+        slashed.Headers.Add("Cookie", cookies.GetCookieHeader(client.BaseAddress!));
+        slashed.Headers.Add(SessionProof.Header, proof);
+        using var elsewhere = new HttpClient { BaseAddress = client.BaseAddress };
+        Assert.Equal(System.Net.HttpStatusCode.Forbidden, (await elsewhere.SendAsync(slashed, Ct)).StatusCode);
 
         using var socket = new System.Net.WebSockets.ClientWebSocket();
         socket.Options.Cookies = cookies;
