@@ -129,6 +129,13 @@ return await ProcessExit.RunAsync(report, where, async exit =>
     // from one that will not open.
     SlotKeeper? keeper = SlotKeeper.Around(DataSeal.KeeperOnThisSystem());
     DataSeal seal = StudioSeal.Of(command.ConfigurationPath, CommandLine.SecretsDirectory(), data, keeper);
+    if (seal.KeyFile is { } keyFile)
+    {
+        // Left by a crash while the key was kept anew, it may hold the key
+        // without the passwords it is kept under.
+        ReplacedFile.DropWhatACrashLeft(keyFile);
+    }
+
     StartupReport.WriteDropped(report, new SetAsideFolder(data, TimeProvider.System).DropExpired());
     if (keeper is null)
     {

@@ -80,13 +80,24 @@ public static class ReplacedFile
     // another save at work.
     internal static readonly TimeSpan LeftBehindAfter = TimeSpan.FromMinutes(1);
 
-    private static void DropWhatACrashLeft(string file, DirectoryInfo folder)
+    // Every copy left beside a file, however young: for a start, when nobody
+    // else can be saving it.
+    public static void DropWhatACrashLeft(string file)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(file);
+        if (Directory.GetParent(Path.GetFullPath(file)) is { Exists: true } folder)
+        {
+            DropWhatACrashLeft(file, folder, TimeSpan.Zero);
+        }
+    }
+
+    private static void DropWhatACrashLeft(string file, DirectoryInfo folder, TimeSpan olderThan)
     {
         foreach (FileInfo left in folder.EnumerateFiles($"{Path.GetFileName(file)}.*{PendingMark}"))
         {
             try
             {
-                if (left.LastWriteTimeUtc < DateTime.UtcNow - LeftBehindAfter)
+                if (olderThan == TimeSpan.Zero || left.LastWriteTimeUtc < DateTime.UtcNow - olderThan)
                 {
                     left.Delete();
                 }
@@ -102,7 +113,7 @@ public static class ReplacedFile
 
     private static string Pending(string file, byte[] content)
     {
-        DropWhatACrashLeft(file, Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!));
+        DropWhatACrashLeft(file, Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!), LeftBehindAfter);
         string pending = $"{file}.{Guid.NewGuid():N}{PendingMark}";
         try
         {
