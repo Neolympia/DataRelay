@@ -355,8 +355,8 @@ public sealed class PlcBrowsingTest : IDisposable
     // A PLC that does not answer within the wait times out, and the caller
     // going away is a cancellation; either way the log holds that the
     // question got no answer and how many probes had gone out. Tried with 3
-    // probes sent and then a wait of 300 ms, and 3 probes sent and a caller
-    // gone after 100 ms with a wait of 30 s. Risk: a question in the log
+    // probes sent and then a wait of 300 ms, and with a caller gone once 3
+    // probes were sent, with a wait of 30 s. Risk: a question in the log
     // with nothing after it, or writes that reached the plant counted as
     // none.
     [Fact]
@@ -366,9 +366,8 @@ public sealed class PlcBrowsingTest : IDisposable
 
         LengthAnswer late = await Browsing(new StandInBrowser(_ => true, probes: 3, wait: TimeSpan.FromMilliseconds(300))).StringLengthAsync("line1", Text, By, Ct);
         using var gone = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        gone.CancelAfter(TimeSpan.FromMilliseconds(100));
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => Browsing(new StandInBrowser(_ => true, probes: 3, wait: TimeSpan.FromSeconds(30))).StringLengthAsync("line1", Text, By, gone.Token));
+            () => Browsing(new StandInBrowser(_ => true, probes: 3, wait: TimeSpan.FromSeconds(30), probed: gone.Cancel)).StringLengthAsync("line1", Text, By, gone.Token));
 
         Assert.Equal(new LengthAnswer(BrowseStatus.TimedOut, Probes: 3), late);
         Assert.Equal(

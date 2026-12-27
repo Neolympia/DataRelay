@@ -11,7 +11,7 @@ namespace DataRelay.WebStudio.Tests.Stations;
 // default. The real browser and probe are tried against the bench's
 // S7-1500 in the engine's smoke tests.
 internal sealed class StandInBrowser(
-    Func<PlcLink, bool?> reachable, PlcBrowse? browse = null, PlcBrowse? length = null, int probes = 0, TimeSpan? wait = null) : IPlcBrowser, IPlcLengthProbe
+    Func<PlcLink, bool?> reachable, PlcBrowse? browse = null, PlcBrowse? length = null, int probes = 0, TimeSpan? wait = null, Action? probed = null) : IPlcBrowser, IPlcLengthProbe
 {
     private readonly Lock _gate = new();
     private int _waiting;
@@ -90,6 +90,7 @@ internal sealed class StandInBrowser(
             probing();
         }
 
+        probed?.Invoke();
         if (length is not null)
         {
             return length;
