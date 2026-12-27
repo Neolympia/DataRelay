@@ -74,10 +74,36 @@ public static class ReplacedFile
         }
     }
 
+    // A crash between the write and the move leaves the copy beside the file,
+    // where it would outlive what it holds: a password of the data key turned
+    // off since would still open that copy. One younger than this may be
+    // another save at work.
+    internal static readonly TimeSpan LeftBehindAfter = TimeSpan.FromMinutes(1);
+
+    private static void DropWhatACrashLeft(string file, DirectoryInfo folder)
+    {
+        foreach (FileInfo left in folder.EnumerateFiles($"{Path.GetFileName(file)}.*{PendingMark}"))
+        {
+            try
+            {
+                if (left.LastWriteTimeUtc < DateTime.UtcNow - LeftBehindAfter)
+                {
+                    left.Delete();
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // Held by a backup or an antivirus: the next save tries again.
+            }
+        }
+    }
+
+    private const string PendingMark = ".saving";
+
     private static string Pending(string file, byte[] content)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!);
-        string pending = $"{file}.{Guid.NewGuid():N}.saving";
+        DropWhatACrashLeft(file, Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(file))!));
+        string pending = $"{file}.{Guid.NewGuid():N}{PendingMark}";
         try
         {
             var options = new FileStreamOptions

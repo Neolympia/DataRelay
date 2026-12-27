@@ -74,6 +74,29 @@ public sealed class ReplacedFileTests : IDisposable
         Assert.Equal([File], Directory.GetFiles(_root));
     }
 
+    // The copy a crash left beside a file goes at the next save of that file,
+    // unless it is so recent that another save may be writing it; another
+    // file's is left alone. Risk: a copy of the data key's file that a
+    // password turned off since still opens.
+    [Fact]
+    public void Write_DropsTheCopyACrashLeft_ButNotOneBeingWritten()
+    {
+        string left = $"{File}.0123.saving";
+        string recent = $"{File}.4567.saving";
+        string others = Path.Combine(_root, "b.sealed.0123.saving");
+        foreach (string copy in new[] { left, recent, others })
+        {
+            System.IO.File.WriteAllBytes(copy, [9]);
+        }
+
+        System.IO.File.SetLastWriteTimeUtc(left, DateTime.UtcNow - (2 * ReplacedFile.LeftBehindAfter));
+        System.IO.File.SetLastWriteTimeUtc(others, DateTime.UtcNow - (2 * ReplacedFile.LeftBehindAfter));
+
+        ReplacedFile.Write(File, [1]);
+
+        Assert.Equal([File, recent, others], Directory.GetFiles(_root).Order(StringComparer.Ordinal));
+    }
+
     // On Unix a file that is replaced keeps the permissions it had. Tried with
     // one its owner alone may read. Risk: a private key made for DataRelay's
     // account alone becoming readable by every account of the computer the
