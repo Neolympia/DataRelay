@@ -30,7 +30,7 @@ internal sealed class ProcedureSignatureReader : IProcedureSignatureReader
     {
         ArgumentNullException.ThrowIfNull(connectionString);
 
-        await using var connection = new SqlConnection(connectionString.Reveal());
+        await using var connection = new SqlConnection(Apart(connectionString).ConnectionString);
         if (await SqlCancellation.OpenAsync(connection, ct) is { } failed)
         {
             return SqlConnectionFailure.StandingOf(failed) is ConnectionStanding.LoginRefused or ConnectionStanding.DatabaseRefused
@@ -51,6 +51,14 @@ internal sealed class ProcedureSignatureReader : IProcedureSignatureReader
             return new SignatureUnreachable(ex.Message);
         }
     }
+
+    // SqlClient keeps one pool for each text of a connection string, so this
+    // one has its own, of a few connections: whoever asks for signatures must
+    // not take the connections of the stations running on that database.
+    internal static SqlConnectionStringBuilder Apart(Secret connection) =>
+        new(connection.Reveal()) { MinPoolSize = 0, MaxPoolSize = MostConnections };
+
+    private const int MostConnections = 4;
 
     // On a connection already open, which lets a test read as a user with
     // fewer rights than the connection's login.

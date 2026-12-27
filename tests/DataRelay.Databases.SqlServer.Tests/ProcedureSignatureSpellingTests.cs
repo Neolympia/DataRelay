@@ -1,9 +1,28 @@
+using DataRelay.Engine.Secrets;
+using Microsoft.Data.SqlClient;
 using Xunit;
 
 namespace DataRelay.Databases.SqlServer.Tests;
 
 public sealed class ProcedureSignatureSpellingTests
 {
+    // Signatures are read on a few connections of a pool of their own,
+    // whatever pool the connection string asks for. Risk: whoever asks for
+    // signatures again and again taking the connections of the stations that
+    // run on the same database, whose runs then fail.
+    [Theory]
+    [InlineData("")]
+    [InlineData(";Min Pool Size=50;Max Pool Size=100")]
+    public void Signatures_AreReadApartFromTheStationsPool(string pool)
+    {
+        var station = new Secret("Server=sql01;Database=Plant;User Id=dr;Password=x" + pool);
+
+        SqlConnectionStringBuilder apart = ProcedureSignatureReader.Apart(station);
+
+        Assert.Equal((0, 4), (apart.MinPoolSize, apart.MaxPoolSize));
+        Assert.False(apart.EquivalentTo(new SqlConnectionStringBuilder(station.Reveal())));
+    }
+
     // A parameter's type is spelled from the catalog's columns as a procedure
     // writes it: byte lengths of char, varchar, binary and varbinary as they
     // are, those of nchar and nvarchar halved to characters, -1 as max,
