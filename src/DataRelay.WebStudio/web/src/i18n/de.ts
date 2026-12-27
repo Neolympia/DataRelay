@@ -694,6 +694,7 @@ const de: Messages = {
   "users.keysForServicesOnly": "Nur Dienstkonten haben API-Schlüssel; Personen melden sich an.",
   "users.servicesHaveNoPassword": "Ein Dienstkonto hat API-Schlüssel, kein Passwort.",
   "users.keyNotFound": "Dieser API-Schlüssel existiert nicht.",
+  "users.keyLabelTooLong": "Der Zweck eines API-Schlüssels hat höchstens 64 Zeichen in einer Zeile.",
   "account.currentPassword": "Aktuelles Passwort",
   "account.newPassword": "Neues Passwort",
   "account.change": "Passwort ändern",

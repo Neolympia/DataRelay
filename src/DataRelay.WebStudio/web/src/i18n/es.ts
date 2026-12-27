@@ -678,6 +678,7 @@ const es: Messages = {
   "users.keysForServicesOnly": "Solo las cuentas de servicio tienen claves de API; las personas inician sesión.",
   "users.servicesHaveNoPassword": "Una cuenta de servicio tiene claves de API, no contraseña.",
   "users.keyNotFound": "Esa clave de API no existe.",
+  "users.keyLabelTooLong": "La finalidad de una clave de API tiene como máximo 64 caracteres en una línea.",
   "account.currentPassword": "Contraseña actual",
   "account.newPassword": "Nueva contraseña",
   "account.change": "Cambiar contraseña",

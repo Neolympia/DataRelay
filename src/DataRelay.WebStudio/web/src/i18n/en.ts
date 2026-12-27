@@ -670,6 +670,7 @@ const en = {
   "users.keysForServicesOnly": "Only service accounts have API keys; people sign in.",
   "users.servicesHaveNoPassword": "A service account has API keys, not a password.",
   "users.keyNotFound": "That API key does not exist.",
+  "users.keyLabelTooLong": "The purpose of an API key is at most 64 characters on one line.",
   "account.currentPassword": "Current password",
   "account.newPassword": "New password",
   "account.change": "Change password",

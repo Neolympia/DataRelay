@@ -221,9 +221,17 @@ public sealed class UserStore : IDisposable
 
     // The key is returned once and never stored: whoever creates it has to
     // hand it over now, or make another.
+    // The label is kept in the accounts' file and in the audit log for good,
+    // so it is held here to one short line, whoever sends it.
     public async Task<(string Key, ApiKey Record)> CreateKeyAsync(string name, string? label, AuditActor by, CancellationToken ct)
     {
-        (string key, ApiKey record) = ApiKey.Create(string.IsNullOrWhiteSpace(label) ? "key" : label.Trim(), DateTimeOffset.UtcNow);
+        string kept = string.IsNullOrWhiteSpace(label) ? "key" : label.Trim();
+        if (kept.Length > ApiKey.LongestLabel || kept.Any(char.IsControl))
+        {
+            throw new AccountRefusedException("users.keyLabelTooLong", $"A key's purpose is at most {ApiKey.LongestLabel} characters on one line.");
+        }
+
+        (string key, ApiKey record) = ApiKey.Create(kept, DateTimeOffset.UtcNow);
         await UpdateAsync(
             name,
             by,

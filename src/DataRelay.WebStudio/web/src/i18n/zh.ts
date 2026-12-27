@@ -651,6 +651,7 @@ const zh: Messages = {
   "users.keysForServicesOnly": "只有服务账户拥有 API 密钥；人员需要登录。",
   "users.servicesHaveNoPassword": "服务账户使用 API 密钥，而非密码。",
   "users.keyNotFound": "该 API 密钥不存在。",
+  "users.keyLabelTooLong": "API 密钥的用途最多 64 个字符，且只占一行。",
   "account.currentPassword": "当前密码",
   "account.newPassword": "新密码",
   "account.change": "修改密码",

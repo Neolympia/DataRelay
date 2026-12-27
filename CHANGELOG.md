@@ -170,6 +170,8 @@ not read; each such change is listed under **Changed** with what to do.
   restore left there.
 - An account's own password is changed once at a time: many changes at once
   kept every administrator waiting at the sign-in.
+- An API key's purpose is at most 64 characters on one line, whoever makes the
+  key: through the MCP server it had no limit. Those already kept stay.
 - The session cookie alone no longer opens anything: browsers send it to every
   port of the computer, so the page keeps a second secret and sends it with
   every request. Everybody signs in once after the upgrade; a program that

@@ -667,6 +667,7 @@ const ja: Messages = {
   "users.keysForServicesOnly": "API キーを持てるのはサービスアカウントだけです。ユーザーはサインインします。",
   "users.servicesHaveNoPassword": "サービスアカウントにはパスワードではなく API キーがあります。",
   "users.keyNotFound": "その API キーは存在しません。",
+  "users.keyLabelTooLong": "API キーの用途は 1 行、64 文字以内です。",
   "account.currentPassword": "現在のパスワード",
   "account.newPassword": "新しいパスワード",
   "account.change": "パスワードを変更",

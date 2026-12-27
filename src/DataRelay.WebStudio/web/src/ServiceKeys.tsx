@@ -102,7 +102,7 @@ export function ServiceKeys({ name, keys, onChange, startHere }: Props) {
       <div className="flex flex-wrap items-end gap-2">
         <label className={`${fieldLabel} min-w-0 flex-1`}>
           <span>{t("users.keyLabel")}</span>
-          <input className={field} value={label} onChange={(e) => setLabel(e.target.value)} data-autofocus={startHere || undefined} />
+          <input className={field} value={label} maxLength={64} onChange={(e) => setLabel(e.target.value)} data-autofocus={startHere || undefined} />
         </label>
         <Button type="button" look="secondary" sign="key" onClick={() => void create()}>
           {t("users.newKey")}

@@ -868,6 +868,26 @@ public sealed class UserStoreTest : IDisposable
         Assert.Equal(new AuditChange($"Keys[{two.Id}]", "\"line two\"", null), Assert.Single(revoked.Changes!));
     }
 
+    // A key's label is one line of at most 64 characters, refused otherwise
+    // with nothing kept, whoever sends it: the page, the terminal or an MCP
+    // tool, whose requests may be far larger than the page's. It stays in the
+    // accounts' file, read and written whole at every change, and in the audit
+    // log, which nothing shortens: long ones would swell both for good.
+    [Fact]
+    public async Task AKeysLabel_IsOneShortLine()
+    {
+        using UserStore users = await OwnedAsync();
+        await users.AddServiceAsync("Mes", Role.Observer, [], By, Ct);
+
+        AccountRefusedException tooLong = await Assert.ThrowsAsync<AccountRefusedException>(() => users.CreateKeyAsync("Mes", new string('a', 65), By, Ct));
+        await Assert.ThrowsAsync<AccountRefusedException>(() => users.CreateKeyAsync("Mes", "line\none", By, Ct));
+
+        Assert.Equal("users.keyLabelTooLong", tooLong.Code);
+        Assert.Empty(users.Find("Mes")!.Keys ?? []);
+        (_, ApiKey kept) = await users.CreateKeyAsync("Mes", new string('a', 64), By, Ct);
+        Assert.Equal(64, kept.Label.Length);
+    }
+
     // A key opens a service's account alone: the same key in a person's
     // account, as a file altered before it is restored may hold it, opens
     // nothing. Risk: a way in that no page shows and no new password closes.

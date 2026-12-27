@@ -10,6 +10,8 @@ namespace DataRelay.WebStudio.Access;
 // found without trying every hash; it is part of the key and no secret.
 public sealed record ApiKey(string Id, string Hash, string Label, DateTimeOffset Created)
 {
+    public const int LongestLabel = 64;
+
     private const string Prefix = "drk_";
 
     // Returns the key to hand over once, and the record to keep.
