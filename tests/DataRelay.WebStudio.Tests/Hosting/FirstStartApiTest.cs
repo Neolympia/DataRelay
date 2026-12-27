@@ -439,7 +439,7 @@ public sealed class FirstStartApiTest : IAsyncDisposable
         RestoreOutcome outcome = await SnapshotRestore.ApplyPendingAsync(
             new SnapshotPlace(target.Data, target.Stations, target.Protocols, target.Seal),
             () => new AuditLog(Path.Combine(target.Data, "audit-after"), target.Seal, TimeProvider.System),
-            _ => { },
+            new RestoredSlots(On: false, _ => () => { }),
             TimeProvider.System,
             Ct);
         Assert.Equal(RestoreOutcome.Restored, outcome);

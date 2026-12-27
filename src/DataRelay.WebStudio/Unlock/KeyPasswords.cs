@@ -100,11 +100,11 @@ public sealed class KeyPasswords(DataSeal seal, SlotKeeper keeper, KeySlots slot
     // The slots of names alone, when the passwords are on and one of them has
     // one: a restore put in place changes many accounts at once. Throws as
     // TakeAway when the key's file cannot be read or written.
-    public void KeepOnly(IReadOnlyCollection<string> names)
+    public KeyFileChange KeepOnly(IReadOnlyCollection<string> names)
     {
         ArgumentNullException.ThrowIfNull(names);
 
-        Change((file, key) => KeySlots.Carries(file) ? WithNamesKey(key, namesKey => KeySlots.Only(file, namesKey, names)) : file);
+        return Change((file, key) => KeySlots.Carries(file) ? WithNamesKey(key, namesKey => KeySlots.Only(file, namesKey, names)) : file);
     }
 
     // The file put back as it was before change, while it is still the one

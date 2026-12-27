@@ -41,7 +41,7 @@ public sealed class SnapshotApiTest : SignedInAdministrator
         (await response.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("code").GetString()!;
 
     private Task<RestoreOutcome> RestartAsync() =>
-        SnapshotRestore.ApplyPendingAsync(new SnapshotPlace(Host.Data, Host.Stations, Host.Protocols, Seal), () => new AuditLog(Path.Combine(Host.Data, "audit-after"), Seal, TimeProvider.System), _ => { }, TimeProvider.System, Ct);
+        SnapshotRestore.ApplyPendingAsync(new SnapshotPlace(Host.Data, Host.Stations, Host.Protocols, Seal), () => new AuditLog(Path.Combine(Host.Data, "audit-after"), Seal, TimeProvider.System), new RestoredSlots(On: false, _ => () => { }), TimeProvider.System, Ct);
 
     // Taking a snapshot goes from the maintainer up, and to an operator given
     // it; restoring one, or discarding one brought, from the administrator

@@ -33,6 +33,21 @@ public sealed class SealedFolder(string folder, string kind, DataSeal seal)
     // let the caller go on as if it had never existed.
     public (SealedState State, byte[]? Value) Open(string name)
     {
+        try
+        {
+            return OpenInReach(name);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return (SealedState.Unreadable, null);
+        }
+    }
+
+    // As Open, for whoever has to tell a file that does not open from one out
+    // of reach, maybe for a moment: for that one it throws IOException or
+    // UnauthorizedAccessException.
+    public (SealedState State, byte[]? Value) OpenInReach(string name)
+    {
         byte[] content;
         try
         {
@@ -41,10 +56,6 @@ public sealed class SealedFolder(string folder, string kind, DataSeal seal)
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
         {
             return (SealedState.Absent, null);
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return (SealedState.Unreadable, null);
         }
 
         return seal.Unseal(content, PurposeOf(name)) is { } value ? (SealedState.Sealed, value) : (SealedState.Unreadable, null);

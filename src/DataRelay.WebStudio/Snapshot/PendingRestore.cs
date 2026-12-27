@@ -18,9 +18,30 @@ public sealed class PendingRestore(SealedFolder folder)
 
     public bool IsWaiting => folder.Holds(Name);
 
-    public (SealedState State, Waiting? Snapshot) Read()
+    public (SealedState State, Waiting? Snapshot) Read() => Parsed(folder.Open(Name));
+
+    // For the start: a file held for a moment, by an antivirus or a backup
+    // agent, is tried again, and one that stays out of reach throws IOException
+    // or UnauthorizedAccessException. Taken for one that does not open, it would
+    // leave a restore cut short as it is, and the plant running on the mix.
+    public async Task<(SealedState State, Waiting? Snapshot)> ReadAtStartAsync(TimeProvider clock, CancellationToken ct)
     {
-        (SealedState state, byte[]? value) = folder.Open(Name);
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return Parsed(folder.OpenInReach(Name));
+            }
+            catch (Exception e) when (attempt < InstallationSnapshot.ReadAttempts && (e is IOException or UnauthorizedAccessException))
+            {
+                await Task.Delay(InstallationSnapshot.BetweenAttempts, clock, ct);
+            }
+        }
+    }
+
+    private static (SealedState State, Waiting? Snapshot) Parsed((SealedState State, byte[]? Value) opened)
+    {
+        (SealedState state, byte[]? value) = opened;
         if (value is null)
         {
             return (state, null);

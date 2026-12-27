@@ -103,13 +103,19 @@ public static class StudioStart
         var slots = new KeyPasswords(place.Seal, place.Keeper, place.Files.Slots, fromNetwork: false);
         try
         {
-            RestoreOutcome restored = await SnapshotRestore.ApplyPendingAsync(restorePlace, () => new AuditLog(AuditLog.DirectoryIn(place.Data), place.Seal, TimeProvider.System), slots.KeepOnly, TimeProvider.System, CancellationToken.None);
+            RestoreOutcome restored = await SnapshotRestore.ApplyPendingAsync(restorePlace, () => new AuditLog(AuditLog.DirectoryIn(place.Data), place.Seal, TimeProvider.System), new RestoredSlots(slots.On, LeaveOnlyTo), TimeProvider.System, CancellationToken.None);
             StartupReport.WriteRestore(report, restored);
             return null;
         }
         catch (Exception exception) when (exception is AuditUnavailableException or IOException or UnauthorizedAccessException or CryptographicException or ArgumentException or InvalidDataException or SnapshotUnreadableException)
         {
             return $"The snapshot waiting in {SnapshotPlace.FolderIn(place.Data)} could not be put in place ({exception.Message}). Start again once the fault is put right; deleting {PendingRestore.Name}{DataSeal.Extension} there starts on what is on disk, which may be part of it.";
+        }
+
+        Action LeaveOnlyTo(IReadOnlyCollection<string> names)
+        {
+            KeyFileChange change = slots.KeepOnly(names);
+            return () => slots.Undo(change);
         }
     }
 

@@ -21,6 +21,7 @@ public sealed class SnapshotRestoreTest : IDisposable
     private readonly SealedSecrets _credentials;
     private readonly SnapshotPlace _place;
     private IReadOnlyCollection<string>? _slotsOf;
+    private bool _slotsPutBack;
 
     public SnapshotRestoreTest()
     {
@@ -49,7 +50,13 @@ public sealed class SnapshotRestoreTest : IDisposable
 
     private AuditLog NewLog() => new(Path.Combine(_root, "audit"), _seal, TimeProvider.System);
 
-    private Task<RestoreOutcome> StartAsync() => SnapshotRestore.ApplyPendingAsync(_place, NewLog, names => _slotsOf = names, TimeProvider.System, Ct);
+    private Task<RestoreOutcome> StartAsync() => SnapshotRestore.ApplyPendingAsync(_place, NewLog, Slots(on: false), TimeProvider.System, Ct);
+
+    private RestoredSlots Slots(bool on) => new(on, names =>
+    {
+        _slotsOf = names;
+        return () => _slotsPutBack = true;
+    });
 
     private SealedFolder Online => StationFile.OnlineSealedIn(Path.Combine(_root, "stations"), _seal);
 
@@ -192,7 +199,7 @@ public sealed class SnapshotRestoreTest : IDisposable
     {
         await _stations.WriteAsync("before", "{}", Ct);
 
-        RestoreOutcome outcome = await SnapshotRestore.ApplyPendingAsync(_place, () => throw new InvalidOperationException("Opened the log."), _ => { }, TimeProvider.System, Ct);
+        RestoreOutcome outcome = await SnapshotRestore.ApplyPendingAsync(_place, () => throw new InvalidOperationException("Opened the log."), Slots(on: true), TimeProvider.System, Ct);
 
         Assert.Equal(RestoreOutcome.NothingWaiting, outcome);
         Assert.Equal(["before"], _stations.Ids());
@@ -217,6 +224,63 @@ public sealed class SnapshotRestoreTest : IDisposable
         Assert.Equal(SealedState.Unreadable, _place.Pending.Read().State);
     }
 
+    // A waiting snapshot another program holds for a moment is waited for and
+    // restored; one that stays out of reach stops the start and touches
+    // nothing. Risk: a restore cut short, whose file an antivirus holds at the
+    // next start, taken for one that does not open: the snapshot's stations
+    // would run with the credentials of before.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AWaitingSnapshotHeldByAnother_IsWaitedFor_OrStopsTheStart(bool letGo)
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Elsewhere an open file can be read by others.");
+        _place.Pending.Put(await SnapshotAsync(), "Ada", Role.Owner, DateTimeOffset.UnixEpoch);
+        using var held = new FileStream(Path.Combine(SnapshotPlace.FolderIn(_root), PendingRestore.Name + DataSeal.Extension), FileMode.Open, FileAccess.Read, FileShare.None);
+
+        Task<RestoreOutcome> start = StartAsync();
+        if (letGo)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(400), Ct);
+            await held.DisposeAsync();
+            Assert.Equal(RestoreOutcome.Restored, await start);
+        }
+        else
+        {
+            await Assert.ThrowsAsync<IOException>(() => start);
+        }
+
+        Assert.Equal([letGo ? "restored" : "before"], _stations.Ids());
+    }
+
+    // The entry says whose key passwords stay, when the key is under them, and
+    // that they all do when no account keeps its own; nothing when it is not.
+    // Risk: an administrator refused at the next unlocking, with nothing
+    // anywhere that says a restore took their slot.
+    [Theory]
+    [InlineData(true, "x", "; key passwords stay only to \"Ada\", or to everybody if none of these has one")]
+    [InlineData(true, "now", "; every key password stays until an administrator signs in, since no account keeps its own")]
+    [InlineData(false, "x", null)]
+    public async Task TheLog_SaysWhoseKeyPasswordsStay(bool on, string hash, string? said)
+    {
+        SnapshotContent content = await SnapshotAsync();
+        Access.Write(UserStore.FileName, Encoding.UTF8.GetBytes(Users.Replace("\"x\"", $"\"{hash}\"", StringComparison.Ordinal)));
+        _place.Pending.Put(content, "Ada", Role.Owner, DateTimeOffset.UnixEpoch);
+
+        await SnapshotRestore.ApplyPendingAsync(_place, NewLog, Slots(on), TimeProvider.System, Ct);
+
+        using AuditLog log = NewLog();
+        string detail = Assert.Single(await log.FindAsync(new AuditQuery(), Ct), each => each.Action == AuditAction.SnapshotRestored).Detail!;
+        if (said is null)
+        {
+            Assert.DoesNotContain("key password", detail, StringComparison.Ordinal);
+        }
+        else
+        {
+            Assert.EndsWith(said, detail, StringComparison.Ordinal);
+        }
+    }
+
     // A waiting snapshot that does not say the role of whoever asked for it
     // will not be read, and the data folder stays as it is: tried with one
     // whose role was taken out of its file. Taken for a restore of
@@ -234,6 +298,29 @@ public sealed class SnapshotRestoreTest : IDisposable
         Assert.Equal(RestoreOutcome.Unreadable, await StartAsync());
 
         Assert.Equal(["before"], _stations.Ids());
+    }
+
+    // A restore stopped before it reached the accounts puts the data key's
+    // slots back as they were, and one stopped after leaves them as the restore
+    // wants them: tried with a folder standing where a station's file goes, and
+    // where the HTTPS certificate goes. Risk: an administrator of now, whose
+    // account is still there, unable to unlock the start that would do the
+    // restore again.
+    [Theory]
+    [InlineData("stations/restored.sealed", true)]
+    [InlineData("https/certificate.pfx", false)]
+    public async Task ARestoreCutShort_PutsTheSlotsBack_WhileTheAccountsAreTheOnesOfBefore(string blocked, bool putBack)
+    {
+        Directory.CreateDirectory(Path.Combine(_root, "https"));
+        await File.WriteAllTextAsync(Path.Combine(_root, "https", "certificate.pfx"), "own", Ct);
+        _place.Pending.Put(await SnapshotAsync(), "Ada", Role.Owner, DateTimeOffset.UnixEpoch);
+        File.Delete(Path.Combine(_root, blocked));
+        Directory.CreateDirectory(Path.Combine(_root, blocked));
+
+        await Assert.ThrowsAnyAsync<Exception>(StartAsync);
+
+        Assert.NotNull(_slotsOf);
+        Assert.Equal(putBack, _slotsPutBack);
     }
 
     // A start cut short keeps the snapshot waiting, says so in the log, and the

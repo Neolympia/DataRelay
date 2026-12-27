@@ -17,9 +17,9 @@ public sealed class InstallationSnapshot(SnapshotPlace place, SnapshotFile file,
     // A file held open for a moment, by an antivirus or a backup agent, is
     // tried this many times, BetweenAttempts apart, before the snapshot is
     // refused; not a setting.
-    private const int ReadAttempts = 10;
+    internal const int ReadAttempts = 10;
 
-    private static readonly TimeSpan BetweenAttempts = TimeSpan.FromMilliseconds(300);
+    internal static readonly TimeSpan BetweenAttempts = TimeSpan.FromMilliseconds(300);
 
     private readonly OneAtATime _turn = new();
 

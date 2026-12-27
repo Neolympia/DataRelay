@@ -1,6 +1,7 @@
 using System.Globalization;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Audit;
+using DataRelay.WebStudio.Common;
 
 namespace DataRelay.WebStudio.Snapshot;
 
@@ -11,23 +12,25 @@ namespace DataRelay.WebStudio.Snapshot;
 // the entry, since at this point nobody is signed in. Every session signed in
 // before it is closed: the accounts come back with their stamps of before,
 // which would reopen the sessions a password or role changed since had ended.
-// keepSlotsOf leaves the data key's slots to the accounts named alone: one
+// The data key's slots are left only to the accounts the restore keeps: one
 // left to somebody the restore removes, demotes or gives another password
 // would go on unlocking the plant. When no slot would be left they all stay,
 // until the first administrator to sign in (AdministratorSlots). It comes
 // before the accounts change, which tell whose slots those are, so a start cut
-// short comes to the same names.
+// short comes to the same names; one stopped before the accounts changed puts
+// the slots back, since whoever unlocks the next start is an administrator of
+// now.
 public static class SnapshotRestore
 {
     public static async Task<RestoreOutcome> ApplyPendingAsync(
-        SnapshotPlace place, Func<AuditLog> openLog, Action<IReadOnlyCollection<string>> keepSlotsOf, TimeProvider clock, CancellationToken ct)
+        SnapshotPlace place, Func<AuditLog> openLog, RestoredSlots slots, TimeProvider clock, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(place);
         ArgumentNullException.ThrowIfNull(openLog);
-        ArgumentNullException.ThrowIfNull(keepSlotsOf);
+        ArgumentNullException.ThrowIfNull(slots);
         ArgumentNullException.ThrowIfNull(clock);
 
-        (SealedState state, PendingRestore.Waiting? waiting) = place.Pending.Read();
+        (SealedState state, PendingRestore.Waiting? waiting) = await place.Pending.ReadAtStartAsync(clock, ct);
         if (state == SealedState.Absent)
         {
             return RestoreOutcome.NothingWaiting;
@@ -58,13 +61,24 @@ public static class SnapshotRestore
             return RestoreOutcome.Discarded;
         }
 
+        IReadOnlyList<string> keeping = place.Folders.KeepingTheirSlot(content, waiting.Restorer);
         await log.RecordAsync(
-            new AuditRecord(AuditAction.SnapshotRestored, itself, Detail: $"{asked}: {place.Folders.Summarize(content).Detail()}; {place.Folders.Differences(content, waiting.Restorer)}"),
+            new AuditRecord(AuditAction.SnapshotRestored, itself, Detail: $"{asked}: {place.Folders.Summarize(content).Detail()}; {place.Folders.Differences(content, waiting.Restorer)}{(slots.On ? SlotsLeft(keeping) : string.Empty)}"),
             () =>
             {
                 place.Sessions(clock).CloseAll();
-                keepSlotsOf(place.Folders.KeepingTheirSlot(content, waiting.Restorer));
-                place.Folders.ReplaceWith(content, waiting.Restorer);
+                byte[]? accounts = place.Folders.AccountsFile();
+                Action putBack = slots.LeaveOnlyTo(keeping);
+                try
+                {
+                    place.Folders.ReplaceWith(content, waiting.Restorer);
+                }
+                catch when (accounts is not null && place.Folders.AccountsFile() is { } still && still.AsSpan().SequenceEqual(accounts))
+                {
+                    putBack();
+                    throw;
+                }
+
                 place.Last.Save(place.Folders.Stamp(), clock.GetUtcNow());
                 place.Pending.Cancel();
                 return Task.CompletedTask;
@@ -72,4 +86,9 @@ public static class SnapshotRestore
             ct);
         return RestoreOutcome.Restored;
     }
+
+    private static string SlotsLeft(IReadOnlyList<string> keeping) =>
+        keeping.Count == 0
+            ? "; every key password stays until an administrator signs in, since no account keeps its own"
+            : $"; key passwords stay only to {string.Join(", ", keeping.Select(GivenName.Quoted))}, or to everybody if none of these has one";
 }

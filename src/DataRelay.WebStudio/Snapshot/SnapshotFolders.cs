@@ -324,6 +324,20 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
         return [.. After(content, restorer).Where(account => account.HoldsKeySlot && now.TryGetValue(account.Name, out string? hash) && hash == account.PasswordHash).Select(account => account.Name)];
     }
 
+    // The accounts' file as it stands, to tell whether a restore stopped
+    // before it reached them; null when it cannot be read.
+    public byte[]? AccountsFile()
+    {
+        try
+        {
+            return File.ReadAllBytes(accounts.PathOf(UserStore.FileName));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
     // The accounts of now the restorer may not give, then those of the
     // snapshot they may, but for a name already kept. Read before anything
     // is touched: accounts of now that will not open stop the restore whole.
