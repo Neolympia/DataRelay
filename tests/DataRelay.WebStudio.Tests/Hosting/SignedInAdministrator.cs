@@ -6,9 +6,9 @@ using Xunit;
 
 namespace DataRelay.WebStudio.Tests.Hosting;
 
-// The studio with the HTTPS side up and an administrator signed in, or an
-// owner where the test needs one, which is where every test of a copy starts; and the password refusals both kinds of
-// copy share.
+// The studio with the HTTPS side up and an administrator signed in, or an owner
+// where the test needs one, which is where every test of a copy starts; and the
+// password refusals both kinds of copy share.
 public abstract class SignedInAdministrator : IAsyncLifetime
 {
     protected const string AdminName = "Accounts";

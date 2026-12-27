@@ -251,8 +251,8 @@ public sealed class SignInThrottleTest : IDisposable
 
     // A place becoming known while a password is checked, or known already,
     // leaves no check counted as still going on: many sign-ins later the name
-    // can still be tried from elsewhere. Risk: a name whose turns run out for good, until
-    // DataRelay restarts.
+    // can still be tried from elsewhere. Risk: a name whose turns run out for
+    // good, until DataRelay restarts.
     [Fact]
     public async Task ASignInFromANewPlace_GivesItsTurnBack()
     {

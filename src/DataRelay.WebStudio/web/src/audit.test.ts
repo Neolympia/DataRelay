@@ -113,11 +113,11 @@ describe("changeValue", () => {
 });
 
 describe("wayInText", () => {
-  // Rule: an entry's row says nothing beside the name of a person signed in, and beside any
-  // other the way in: a service's key, the same key through MCP, no proof at all; with
-  // nobody named it says the way in too. Risk: an AI's change, or a name typed at the
-  // sign-in and never proved, read as that person's own act by whoever does not open the
-  // entry.
+  // Rule: an entry's row says nothing beside the name of a person signed in,
+  // and beside any other the way in: a service's key, the same key through MCP,
+  // no proof at all; with nobody named it says the way in too. Risk: an AI's
+  // change, or a name typed at the sign-in and never proved, read as that
+  // person's own act by whoever does not open the entry.
   it("says how whoever acted got in, unless they signed in", () => {
     const by = (name: string | null, via: string) => wayInText(inEnglish, { name, via, address: null });
     expect(by("Mario", "session")).toBeNull();

@@ -55,11 +55,12 @@ export function StationTransactions() {
   // is the only thing left to do with it: its settings cannot be shown.
   const unreadable = (detail?.errors ?? []).filter(isUnreadable);
 
-  // A file that is what runs has nothing to apply: that is a state, said in the head,
-  // not a button held off. Applying comes first where there is something to apply;
-  // trying the PLC again is the primary action only when it is not. A file waiting for an
-  // approval offers that instead, to whoever may give it and did not save it; one nobody is
-  // known to have saved, or a key saved, has first to be saved again by a person.
+  // A file that is what runs has nothing to apply: that is a state, said in the
+  // head, not a button held off. Applying comes first where there is something
+  // to apply; trying the PLC again is the primary action only when it is not. A
+  // file waiting for an approval offers that instead, to whoever may give it
+  // and did not save it; one nobody is known to have saved, or a key saved, has
+  // first to be saved again by a person.
   const state = applyState(tile);
   const offersApply = applies && (state === "ready" || state === "problems");
   const savedBy = tile.approval?.savedBy ?? null;

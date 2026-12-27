@@ -84,7 +84,7 @@ const es: Messages = {
   "access.nameIsDots": 'Un nombre no puede ser "." ni "..".',
   "access.nameCharacters": "Un nombre solo puede contener letras, cifras, espacios y . - _ ' @.",
   "access.nameAlphabets": "Este nombre mezcla letras de alfabetos que se parecen (latino, griego, cirílico). Escríbalo en uno solo.",
-  "access.passwordChangeBusy": "Tu contraseña ya se está cambiando; inténtalo de nuevo en unos segundos.",
+  "access.passwordChangeBusy": "Su contraseña ya se está cambiando; vuelva a intentarlo dentro de unos segundos.",
   "access.passwordTooShort": "La contraseña debe tener al menos {min} caracteres.",
   "access.lockedOut": "Demasiados intentos fallidos. Inténtelo de nuevo dentro de {time}.",
   "access.languageUnknown": "Ese idioma no está disponible.",
@@ -195,7 +195,7 @@ const es: Messages = {
   "apply.consequence": "La estación se ejecutará desde el archivo guardado, sustituyendo la configuración en ejecución.",
   "approval.waiting": "Pendiente de la aprobación de alguien que no sea {names}.",
   "approval.unknown": "No se sabe quién guardó este archivo, así que nadie puede aprobarlo. Cuando alguien lo guarde de nuevo, otra persona podrá hacerlo.",
-  "approval.byKey": "Guardado con una clave API. Cuando una persona lo guarde de nuevo, otra podrá aprobarlo.",
+  "approval.byKey": "Guardado con una clave de API. Cuando una persona lo guarde de nuevo, otra podrá aprobarlo.",
   "approval.given": "Aprobado por {name}, {when}.",
   "approval.review": "Revisar y aprobar",
   "approval.approve": "Aprobar",
@@ -458,7 +458,7 @@ const es: Messages = {
   "search.title": "Búsqueda",
   "search.found": "PLC encontrados",
   "search.foundCount": { one: "{count} PLC encontrado", other: "{count} PLC encontrados" },
-  "search.leftOut": "Han respondido más dispositivos de los que conserva una búsqueda, así que puede faltar alguno. Busca en un rango más pequeño.",
+  "search.leftOut": "Han respondido más dispositivos de los que conserva una búsqueda, así que puede faltar alguno. Busque en un rango más pequeño.",
   "search.stop": "Detener la búsqueda",
   "search.again": "Repetir la búsqueda",
   "search.progress": "Direcciones probadas",
@@ -665,7 +665,7 @@ const es: Messages = {
   "users.nameTaken": "Ese nombre ya está en uso.",
   "users.ownPasswordFromMenu": "Su propia contraseña se cambia en Mi cuenta, con la actual.",
   "users.byAPerson":
-    "Solo una persona que ha iniciado sesión con su propia cuenta puede añadir la cuenta de una persona o establecer su contraseña, nunca una clave API.",
+    "Solo una persona que ha iniciado sesión con su propia cuenta puede añadir la cuenta de una persona o establecer su contraseña, nunca una clave de API.",
   "users.notFound": "Esa cuenta no existe.",
   "users.roleRequired": "Una cuenta necesita un rol.",
   "users.notManaged": "Solo gestiona cuentas con un rol inferior al suyo, nunca la suya.",
@@ -837,7 +837,7 @@ const es: Messages = {
   "config.edit.savedByUnknown":
     "No se sabe quién guardó este archivo, así que nadie puede aprobarlo: guarde de nuevo la estación y otra persona podrá hacerlo.",
   "config.edit.savedByKey":
-    "Este archivo se guardó con una clave API, así que ninguna persona responde aún de él: una persona tiene que guardar de nuevo la estación y después otra podrá aprobarla.",
+    "Este archivo se guardó con una clave de API, así que ninguna persona responde aún de él: una persona tiene que guardar de nuevo la estación y después otra podrá aprobarla.",
   "config.edit.ownChange": "Usted ha guardado esta estación desde la última vez que se aplicó: tiene que aprobarla otra persona.",
   "config.edit.credentialSpellings":
     "'{credential}' y '{spelt}' en {file} son la misma credencial, ya que los nombres no distinguen mayúsculas de minúsculas; escríbalos igual.",

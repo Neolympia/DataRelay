@@ -14,11 +14,11 @@ import { caption, notice } from "./ui";
 import { useLockedBy, useRefusal } from "./useRefusal";
 import { Problem } from "./Problem";
 
-// The form for the first account, reached from the first start's choice,
-// which onBack goes back to; after that, the sign-in. The server may ask for
-// the one-time code DataRelay printed in its log, and the field for it appears once the server has asked for it. After
-// too many wrong passwords the form stays shut and counts down to when it
-// opens again.
+// The form for the first account, reached from the first start's choice, which
+// onBack goes back to; after that, the sign-in. The server may ask for the
+// one-time code DataRelay printed in its log, and the field for it appears once
+// the server has asked for it. After too many wrong passwords the form stays
+// shut and counts down to when it opens again.
 //
 // When the data key can be put under passwords, the first account's form
 // asks how DataRelay starts after a restart. If that was asked and could not

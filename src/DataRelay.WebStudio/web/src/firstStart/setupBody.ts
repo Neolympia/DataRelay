@@ -1,5 +1,6 @@
-// Whether a refusal asks for the one-time code of the log: from another computer, or from
-// this one too when the installation has stations but its accounts are missing.
+// Whether a refusal asks for the one-time code of the log: from another
+// computer, or from this one too when the installation has stations but its
+// accounts are missing.
 export function asksForCode(code: string | null): boolean {
   return code === "access.setupNeedsCode" || code === "access.setupAccountsMissing";
 }

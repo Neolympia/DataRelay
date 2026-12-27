@@ -51,13 +51,13 @@ public sealed class LostKey(
         }
     }
 
-    // The key of a key copy in place of the one that will not open, which
-    // goes into a set-aside folder of its own, or is locked, which is kept
-    // there only when it may be another key (DataKey.PutBack), from the page or from DataRelay key-copy restore.
-    // Null, with nothing changed, when the key opens nothing kept here. Throws
-    // InvalidOperationException when the key opens again meanwhile, and
-    // IOException or UnauthorizedAccessException when it cannot be put in
-    // place.
+    // The key of a key copy in place of the one that will not open, which goes
+    // into a set-aside folder of its own, or is locked, which is kept there
+    // only when it may be another key (DataKey.PutBack), from the page or from
+    // DataRelay key-copy restore. Null, with nothing changed, when the key
+    // opens nothing kept here. Throws InvalidOperationException when the key
+    // opens again meanwhile, and IOException or UnauthorizedAccessException
+    // when it cannot be put in place.
     public async Task<KeyReplaced?> PutBackAsync(byte[] key, AuditLog audit, AuditActor actor)
     {
         ArgumentNullException.ThrowIfNull(key);

@@ -26,10 +26,10 @@ public static class PacketJson
     // packet only ever goes to a database as a parameter.
     private static readonly JsonWriterOptions WriterOptions = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    // The longest packet taken back, in characters: 4 MB, two bytes for
-    // each, far past any real one. A database client reads the whole value whatever size it
-    // is asked for, and reading it as JSON takes several times as much again;
-    // the process that would run out of memory serves every station.
+    // The longest packet taken back, in characters: 4 MB, two bytes for each,
+    // far past any real one. A database client reads the whole value whatever
+    // size it is asked for, and reading it as JSON takes several times as much
+    // again; the process that would run out of memory serves every station.
     internal const int MaxReturned = 2 * 1024 * 1024;
 
     public static string Write(IReadOnlyList<PacketValue> values)

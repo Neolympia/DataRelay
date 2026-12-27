@@ -79,8 +79,9 @@ public sealed class AuditCommandsTest
     // with the older ones no longer there once the oldest are archived away,
     // and says when it holds no entry at all, which is no whole log when
     // entries were written. Risk: an auditor could not tell a log that was cut
-    // at its start from a whole one, nor an emptied one from one verified. Tried with the log as written, with its first entry
-    // taken away and with the file emptied.
+    // at its start from a whole one, nor an emptied one from one verified.
+    // Tried with the log as written, with its first entry taken away and with
+    // the file emptied.
     [Fact]
     public async Task Verify_SaysWhereTheLogStarts_AndWhenItHoldsNothing()
     {

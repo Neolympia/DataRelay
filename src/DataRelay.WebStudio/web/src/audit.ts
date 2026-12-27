@@ -236,8 +236,9 @@ export function viaText(t: Translate, via: string): string {
   return t(plainViaTexts[plainVias.find((each) => each === via) ?? "none"]);
 }
 
-// The way in an entry's row says beside whoever acted, null for a person signed in: a key,
-// an AI through MCP or a name nobody proved is told apart without opening the entry.
+// The way in an entry's row says beside whoever acted, null for a person signed
+// in: a key, an AI through MCP or a name nobody proved is told apart without
+// opening the entry.
 export function wayInText(t: Translate, actor: AuditActor): string | null {
   return actor.name !== null && (actor.via === "session" || actor.via === "password") ? null : viaText(t, actor.via);
 }

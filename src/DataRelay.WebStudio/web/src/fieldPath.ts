@@ -105,8 +105,9 @@ type Item = number | string;
 
 type Token = { name: string; item: Item | null; end: number };
 
-// An item named in a path, as the server's GivenName.Quoted writes it: between quotes, with
-// the name's own quotes and backslashes marked, so a name never reads as a place or a path.
+// An item named in a path, as the server's GivenName.Quoted writes it: between
+// quotes, with the name's own quotes and backslashes marked, so a name never
+// reads as a place or a path.
 export function namedItem(name: string): string {
   return `["${name.replace(/[\\"]/g, "\\$&")}"]`;
 }

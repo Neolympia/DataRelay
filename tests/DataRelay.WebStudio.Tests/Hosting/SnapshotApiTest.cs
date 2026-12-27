@@ -212,14 +212,14 @@ public sealed class SnapshotApiTest : SignedInAdministrator
 
     // The entries of an export and of an import say what the snapshot holds,
     // each yes or no as it is: an export says whether the file is under a
-    // password, and both say which file it is by its SHA-256, so one altered
-    // in between is told from the one taken, whether the audit log is copied elsewhere,
-    // whether four eyes are on and whether DataRelay's own HTTPS certificate
-    // is in. Tried with none kept and no password, then with all kept and a
-    // password. An entry that said otherwise would be false for good in a log
-    // that cannot be changed, and tell an auditor a file was protected that
-    // was not. (The import's entry does not say whether its file was under a
-    // password.)
+    // password, and both say which file it is by its SHA-256, so one altered in
+    // between is told from the one taken, whether the audit log is copied
+    // elsewhere, whether four eyes are on and whether DataRelay's own HTTPS
+    // certificate is in. Tried with none kept and no password, then with all
+    // kept and a password. An entry that said otherwise would be false for good
+    // in a log that cannot be changed, and tell an auditor a file was protected
+    // that was not. (The import's entry does not say whether its file was under
+    // a password.)
     [Fact]
     public async Task TheEntries_SayWhatTheSnapshotHolds_YesOrNo()
     {
@@ -345,8 +345,8 @@ public sealed class SnapshotApiTest : SignedInAdministrator
     // Whatever cannot be restored is refused with its own reason and leaves no
     // entry and nothing waiting: not base64, a file of something else, a
     // snapshot of another computer's key, and two sealed here, one holding no
-    // owner's account and one a file whose name is too long for the disk. A file that passed would replace the plant's
-    // data folder at the next start.
+    // owner's account and one a file whose name is too long for the disk. A
+    // file that passed would replace the plant's data folder at the next start.
     [Fact]
     public async Task WhatCannotBeRestored_IsRefused_AndNothingWaits()
     {

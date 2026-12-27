@@ -294,14 +294,14 @@ public sealed class SnapshotFoldersTest : IDisposable
     // A snapshot is accepted only with accounts that open under this key and
     // hold an owner, the one role that manages every other, every file in a
     // part that takes it, once whatever its case, on a plain path inside the
-    // part's folder, in a subfolder only where the part reaches into them. Tried
-    // with each rule broken alone - no accounts, accounts without an owner,
-    // two of one name, accounts that do not open, an unknown part, a path the part does not
-    // take (the data key), a subfolder of the stations, a step out, a rooted
-    // path, a backslash, an empty step, and the same file twice in another
-    // case, and a file without content - beside the snapshot that passes.
-    // Any of them would lock everybody out, write outside the data folder,
-    // leave a file no restore removes, or stop a restore half way.
+    // part's folder, in a subfolder only where the part reaches into them.
+    // Tried with each rule broken alone - no accounts, accounts without an
+    // owner, two of one name, accounts that do not open, an unknown part, a
+    // path the part does not take (the data key), a subfolder of the stations,
+    // a step out, a rooted path, a backslash, an empty step, and the same file
+    // twice in another case, and a file without content - beside the snapshot
+    // that passes. Any of them would lock everybody out, write outside the data
+    // folder, leave a file no restore removes, or stop a restore half way.
     [Fact]
     public void OnlyASnapshotThatCanBePutBack_IsAccepted()
     {

@@ -886,12 +886,12 @@ public sealed class AuditCopierTest : IAsyncLifetime
 
     // A progress file that cannot be trusted starts the copy from the first
     // entry and says nothing was interrupted: one that is not JSON, one about
-    // another server, one with a number below zero, one that does not say
-    // which entry the number was, one that is not a sealed file at all. Even when it said an interruption was noted, it is not
-    // believed, since it may belong to something else. Tried with each of
-    // those, the damaged ones saying interrupted. The risk: a start that
-    // believes damaged evidence and writes a note of resuming that nothing
-    // supports, or skips entries.
+    // another server, one with a number below zero, one that does not say which
+    // entry the number was, one that is not a sealed file at all. Even when it
+    // said an interruption was noted, it is not believed, since it may belong
+    // to something else. Tried with each of those, the damaged ones saying
+    // interrupted. The risk: a start that believes damaged evidence and writes
+    // a note of resuming that nothing supports, or skips entries.
     [Theory]
     [InlineData("corrupt")]
     [InlineData("anotherServer")]

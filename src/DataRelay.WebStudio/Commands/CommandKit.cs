@@ -275,8 +275,8 @@ public sealed class CommandKit(ChannelAddress address, Terminal terminal)
         access.TryGetProperty("lostKey", out JsonElement lost) && lost.ValueKind == JsonValueKind.Object;
 
     // A key replaced, by a copy's or by starting over: where the old one went,
-    // null when it is not kept, and, on the error stream, that the audit log could not say so, which
-    // is no reason to do it again.
+    // null when it is not kept, and, on the error stream, that the audit log
+    // could not say so, which is no reason to do it again.
     public async Task KeyReplacedAsync(ParseResult parsed, string answer, Func<string?, string> text)
     {
         ArgumentNullException.ThrowIfNull(text);
