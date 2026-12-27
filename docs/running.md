@@ -127,9 +127,10 @@ when `DATARELAY_HTTPS_CERT` names one (`.pfx`/`.p12`, with its password in
 `DATARELAY_HTTPS_KEY` if it is in a separate file and the key's password in
 `DATARELAY_HTTPS_CERT_PASSWORD` if it is encrypted); otherwise DataRelay
 creates its own in `https/` in the data folder and reuses it, renewing it only
-when it is about to expire or when the machine changes name or an address that
-lasts. Addresses that change on their own are neither put in the certificate
-nor compared: link-local ones (169.254.x.x, fe80::), those of Hyper-V's
+when it is about to expire or when the machine changes name or an IPv4 address
+that lasts. A new IPv6 address goes in at the next renewal, since any machine
+of the network can give this one such an address. Addresses that change on
+their own are not put in the certificate: link-local ones (169.254.x.x, fe80::), those of Hyper-V's
 `vEthernet (Default Switch)` adapter and, on Windows only, IPv6 temporary
 addresses. The browser warns about DataRelay's own: accept it only if the
 SHA-256 fingerprint it shows is the one written in the log at startup. With

@@ -170,7 +170,7 @@ public sealed class HttpsCertificateTest : IDisposable
     }
 
     // A certificate covers this machine only when its alternative names hold
-    // every name and every address the machine has: one with no alternative
+    // every name and every IPv4 address the machine has: one with no alternative
     // names covers nothing, and one that names the addresses and the host
     // but not localhost is not enough. Taken as covering, a certificate that
     // misses a name would be kept while a browser refuses it there, and
@@ -210,6 +210,38 @@ public sealed class HttpsCertificateTest : IDisposable
         again.Dispose();
     }
 
+    // A computer whose name has letters past ASCII keeps its certificate too,
+    // although the certificate writes that name in DNS's own form. Risk: a
+    // new certificate, a new fingerprint and a new browser warning at every
+    // start.
+    [Fact]
+    public void OwnCertificate_OfAComputerWithAnAccentInItsName_IsKept()
+    {
+        SelfSignedCertificate.Names accented = Plant with { Host = "LINEÀ-1", Dns = ["localhost", "LINEÀ-1"] };
+        SelfSignedCertificate.GetOrCreate(File, accented, Password, _clock).Certificate.Dispose();
+
+        (X509Certificate2 again, bool created) = SelfSignedCertificate.GetOrCreate(File, accented, Password, _clock);
+        again.Dispose();
+
+        Assert.False(created);
+    }
+
+    // An IPv6 address this machine did not have makes no new certificate,
+    // since any machine of the network can give it one by announcing a
+    // prefix. Risk: whoever does so before each start teaching people to
+    // accept a new certificate every time, theirs included.
+    [Fact]
+    public void OwnCertificate_IsKeptWhenTheMachineGetsANewIPv6Address()
+    {
+        SelfSignedCertificate.GetOrCreate(File, Plant, Password, _clock).Certificate.Dispose();
+        SelfSignedCertificate.Names announced = Plant with { Addresses = [.. Plant.Addresses, IPAddress.Parse("fd77:8516:1b5b:1bc0::12")] };
+
+        (X509Certificate2 again, bool created) = SelfSignedCertificate.GetOrCreate(File, announced, Password, _clock);
+        again.Dispose();
+
+        Assert.False(created);
+    }
+
     // The studio's own certificate is made again a while before it expires,
     // so browsers never meet an expired one; a new certificate means a new
     // fingerprint to check, which the log gives.
@@ -228,7 +260,7 @@ public sealed class HttpsCertificateTest : IDisposable
     }
 
     // A browser refuses a certificate that does not name the address it
-    // typed, so a machine given a new address gets a new certificate.
+    // typed, so a machine given a new IPv4 address gets a new certificate.
     [Fact]
     public void OwnCertificate_IsRenewedWhenTheMachineGetsANewAddress()
     {

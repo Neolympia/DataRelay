@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
@@ -21,7 +22,8 @@ namespace DataRelay.WebStudio.Hosting;
 // carry it; a file that password cannot open, written under another data
 // key, is made again like a missing one. A new one is made otherwise only
 // when the old one is about to expire or no longer names this machine - its
-// name or addresses changed - since a browser would refuse it then anyway.
+// name or an IPv4 address changed - since a browser would refuse it then
+// anyway.
 public static class SelfSignedCertificate
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromDays(2 * 365);
@@ -219,12 +221,14 @@ public static class SelfSignedCertificate
         }
 
         // Only Windows tells a temporary address apart; elsewhere none is
-        // recognised, and one that rotates still renews the certificate.
-        // Accepted rather than reading Linux's own flags: a plant that hits
-        // it turns temporary addresses off or provides its own certificate.
+        // recognised and the certificate may name one that is soon gone.
         private static bool IsTemporary(UnicastIPAddressInformation unicast) =>
             OperatingSystem.IsWindows() && unicast.SuffixOrigin == SuffixOrigin.Random;
 
+        // An IPv6 address the certificate lacks does not renew it: whatever
+        // machine of the network announces a prefix gives this one an address
+        // of that prefix, and could so have every start make a new
+        // certificate, until nobody reads the browser's warning any more.
         public bool CoveredBy(X509Certificate2 certificate)
         {
             ArgumentNullException.ThrowIfNull(certificate);
@@ -237,7 +241,12 @@ public static class SelfSignedCertificate
 
             HashSet<string> dns = new(alternatives.EnumerateDnsNames(), StringComparer.OrdinalIgnoreCase);
             HashSet<IPAddress> addresses = [.. alternatives.EnumerateIPAddresses()];
-            return Dns.All(dns.Contains) && Addresses.All(addresses.Contains);
+            return Dns.All(name => dns.Contains(InACertificate(name)))
+                && Addresses.All(address => address.AddressFamily == AddressFamily.InterNetworkV6 || addresses.Contains(address));
         }
+
+        // A certificate holds a name with letters past ASCII in the form DNS
+        // uses, "xn--…".
+        private static string InACertificate(string name) => new IdnMapping().GetAscii(name);
     }
 }
