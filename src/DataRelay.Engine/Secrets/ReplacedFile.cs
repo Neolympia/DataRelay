@@ -33,7 +33,7 @@ public static class ReplacedFile
     }
 
     // A file moved, waiting for whoever has it open for a moment.
-    internal static void Move(string from, string to, bool overwrite)
+    public static void Move(string from, string to, bool overwrite)
     {
         long started = Stopwatch.GetTimestamp();
         while (true)

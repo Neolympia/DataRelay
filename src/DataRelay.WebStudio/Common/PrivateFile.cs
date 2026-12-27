@@ -1,3 +1,5 @@
+using DataRelay.Engine.Secrets;
+
 namespace DataRelay.WebStudio.Common;
 
 // Files that only the account DataRelay runs as has any business reading:
@@ -49,6 +51,7 @@ public static class PrivateFile
             throw;
         }
 
-        File.Move(pending, path, overwrite: true);
+        // A command reading the file for an instant must not fail the save.
+        ReplacedFile.Move(pending, path, overwrite: true);
     }
 }
