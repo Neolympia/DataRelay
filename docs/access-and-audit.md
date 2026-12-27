@@ -70,8 +70,8 @@ terminal, the API or an AI):
 
 A new account's name holds letters of any language, digits, spaces and
 `. - _ ' @`, at most 64 in all: nothing that is not seen, nor letters of two
-alphabets that look alike (Latin, Greek, Cyrillic), since the audit trail and
-the approvals name people by it alone. An account that already has another name
+alphabets that look alike (such as Latin, Greek and Cyrillic), since the audit
+trail and the approvals name people by it alone. An account that already has another name
 keeps it.
 
 A **service account** is for a system: it has API keys instead of a password,

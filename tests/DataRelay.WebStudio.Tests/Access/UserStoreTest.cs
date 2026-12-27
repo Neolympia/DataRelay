@@ -265,7 +265,8 @@ public sealed class UserStoreTest : IDisposable
     // A new name, of a person or a service, holds letters of any language,
     // digits, spaces and . - _ ' @: a slash, a percent sign, a middle dot, a
     // character that is not drawn or that turns the text around, a mark laid
-    // over a letter and half a character are refused with their own code. Risk:
+    // over a letter, a sign of phonetics drawn as a plain letter and half a
+    // character are refused with their own code. Risk:
     // two accounts nobody can tell apart in the audit log and the approvals,
     // a name that reads like another way in, or an account no route reaches.
     [Theory]
@@ -279,6 +280,8 @@ public sealed class UserStoreTest : IDisposable
     [InlineData("Mario\xFE0F")]
     [InlineData("Mario\xD800")]
     [InlineData("Mario\x2028Rossi")]
+    [InlineData("\x0261iulia")]
+    [InlineData("Mari\x1D0F")]
     public async Task ANameWithWhatIsNotSeenOrReadsAsASign_IsRefused(string name)
     {
         using UserStore users = await OwnedAsync();
@@ -291,13 +294,18 @@ public sealed class UserStoreTest : IDisposable
         Assert.Equal([By.Name], users.All.Select(user => user.Name));
     }
 
-    // Latin, Greek and Cyrillic letters do not go together in one name: tried
-    // with a Cyrillic a and a Greek capital omicron among Latin letters. Risk:
+    // Letters of two alphabets drawn alike do not go together in one name:
+    // tried with a Cyrillic a, a Greek capital omicron, an Armenian o, a
+    // Coptic, a Cherokee and a Lisu letter among Latin ones. Risk:
     // a second Mario, drawn exactly as the first, whose approvals and changes
     // are read as his.
     [Theory]
     [InlineData("M\x0430rio")]
     [InlineData("MARI\x039F")]
+    [InlineData("Mari\x0585")]
+    [InlineData("MARI\x2C9E")]
+    [InlineData("\x13AAnna")]
+    [InlineData("\xA4EEnna")]
     public async Task ANameOfTwoAlphabetsThatLookAlike_IsRefused(string name)
     {
         using UserStore users = await OwnedAsync();
@@ -315,6 +323,8 @@ public sealed class UserStoreTest : IDisposable
     [InlineData("D'Angelo_2 l.r@plant")]
     [InlineData("Иван Петров")]
     [InlineData("Γιώργος")]
+    [InlineData("Արմեն")]
+    [InlineData("ᏣᎳᎩ")]
     [InlineData("田中 Taro")]
     [InlineData("नीलेश")]
     [InlineData("김민준")]

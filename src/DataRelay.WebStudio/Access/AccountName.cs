@@ -23,13 +23,17 @@ public static class AccountName
     // Hangul, two vowels of Khmer, the joiner of graphemes.
     private static readonly HashSet<int> Unseen = [0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5];
 
-    // The alphabets whose capitals are drawn alike (Latin, Greek, Cyrillic),
-    // each by its blocks.
+    // The alphabets whose letters are drawn alike (Latin, Greek, Cyrillic,
+    // Coptic, Armenian, Cherokee, Lisu), each by its blocks.
     private static readonly (int First, int Last)[][] LookAlike =
     [
         [(0x0041, 0x02AF), (0x1E00, 0x1EFF), (0x2C60, 0x2C7F), (0xA720, 0xA7FF), (0xAB30, 0xAB6F)],
         [(0x0370, 0x03FF), (0x1F00, 0x1FFF)],
         [(0x0400, 0x052F), (0x1C80, 0x1C8F), (0x2DE0, 0x2DFF), (0xA640, 0xA69F)],
+        [(0x2C80, 0x2CFF)],
+        [(0x0530, 0x058F)],
+        [(0x13A0, 0x13FF), (0xAB70, 0xABBF)],
+        [(0xA4D0, 0xA4FF), (0x11FB0, 0x11FBF)],
     ];
 
     // A name as it is kept and compared, whichever keyboard typed it: a full
@@ -79,7 +83,7 @@ public static class AccountName
         }
 
         return MixesAlphabets(folded)
-            ? throw new AccountRefusedException("access.nameAlphabets", "A name is written in one alphabet: Latin, Greek and Cyrillic letters look alike, so they do not go together.")
+            ? throw new AccountRefusedException("access.nameAlphabets", "A name is written in one alphabet: the letters of some, such as Latin, Greek and Cyrillic, look alike, so they do not go together.")
             : folded;
     }
 
@@ -110,8 +114,10 @@ public static class AccountName
     }
 
     // The letters from 02B0 to 02FF are small signs, an apostrophe and a
-    // colon among them.
-    private static bool IsLetter(Rune rune) => Rune.IsLetter(rune) && rune.Value is not (>= 0x02B0 and <= 0x02FF);
+    // colon among them. Those from 1D00 to 1DBF, 0251 and 0261 write sounds,
+    // no language, and are drawn as plain Latin ones.
+    private static bool IsLetter(Rune rune) =>
+        Rune.IsLetter(rune) && rune.Value is not ((>= 0x02B0 and <= 0x02FF) or (>= 0x1D00 and <= 0x1DBF) or 0x0251 or 0x0261);
 
     private static bool IsDigitOrSign(Rune rune) =>
         Rune.IsDigit(rune) || (rune.IsAscii && Signs.Contains((char)rune.Value, StringComparison.Ordinal));

@@ -85,7 +85,7 @@ const en = {
   "access.nameRequired": "Enter a name.",
   "access.nameIsDots": 'A name cannot be "." or "..".',
   "access.nameCharacters": "A name can hold letters, digits, spaces and . - _ ' @, and nothing else.",
-  "access.nameAlphabets": "This name mixes letters of alphabets that look alike (Latin, Greek, Cyrillic). Write it in one of them.",
+  "access.nameAlphabets": "This name mixes letters of alphabets that look alike (such as Latin, Greek and Cyrillic). Write it in one of them.",
   "access.passwordChangeBusy": "Your password is being changed already; try again in a few seconds.",
   "access.passwordTooShort": "The password must have at least {min} characters.",
   "access.lockedOut": "Too many wrong attempts. Try again in {time}.",

@@ -84,7 +84,7 @@ const es: Messages = {
   "access.nameRequired": "Introduzca un nombre.",
   "access.nameIsDots": 'Un nombre no puede ser "." ni "..".',
   "access.nameCharacters": "Un nombre solo puede contener letras, cifras, espacios y . - _ ' @.",
-  "access.nameAlphabets": "Este nombre mezcla letras de alfabetos que se parecen (latino, griego, cirílico). Escríbalo en uno solo.",
+  "access.nameAlphabets": "Este nombre mezcla letras de alfabetos que se parecen (como el latino, el griego y el cirílico). Escríbalo en uno solo.",
   "access.passwordChangeBusy": "Su contraseña ya se está cambiando; vuelva a intentarlo dentro de unos segundos.",
   "access.passwordTooShort": "La contraseña debe tener al menos {min} caracteres.",
   "access.lockedOut": "Demasiados intentos fallidos. Inténtelo de nuevo dentro de {time}.",

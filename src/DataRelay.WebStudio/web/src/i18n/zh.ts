@@ -77,7 +77,7 @@ const zh: Messages = {
   "access.nameRequired": "请输入用户名。",
   "access.nameIsDots": "名称不能是“.”或“..”。",
   "access.nameCharacters": "名称只能包含字母或文字、数字、空格和 . - _ ' @。",
-  "access.nameAlphabets": "此名称混用了外形相似的字母（拉丁、希腊、西里尔字母）。请只使用其中一种。",
+  "access.nameAlphabets": "此名称混用了外形相似的字母（如拉丁、希腊、西里尔字母）。请只使用其中一种。",
   "access.passwordChangeBusy": "您的密码正在更改中；请几秒后重试。",
   "access.passwordTooShort": "密码至少需要 {min} 个字符。",
   "access.lockedOut": "错误尝试次数过多。请在 {time} 后重试。",
