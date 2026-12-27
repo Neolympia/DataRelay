@@ -11,7 +11,7 @@ namespace DataRelay.WebStudio.Snapshot;
 public sealed class SnapshotFile(DataSeal seal, PasswordFile underPassword)
 {
     // Plain text, so whoever finds the file on a shelf can tell what it is.
-    private const string SealedHeader = "DataRelay snapshot 1\n";
+    public const string SealedHeader = "DataRelay snapshot 1\n";
 
     public const string PasswordHeader = "DataRelay snapshot under a password 1\n";
 
@@ -21,9 +21,6 @@ public sealed class SnapshotFile(DataSeal seal, PasswordFile underPassword)
 
     // The only layer under a password the product writes and reads.
     public static PasswordFile Password { get; } = PasswordFile.Full(PasswordHeader);
-
-    // Whether a file says it is a snapshot, under a password or not.
-    public static bool IsOne(ReadOnlySpan<byte> file) => file.StartsWith(Header) || Password.Carries(file);
 
     public byte[] Write(SnapshotContent content, Secret? password)
     {

@@ -11,10 +11,10 @@ namespace DataRelay.WebStudio.Commands;
 public sealed record InputKind(string Name, string Description, long Largest, Func<byte[], bool> IsOne)
 {
     public static InputKind Snapshot { get; } =
-        new("The snapshot", "a snapshot of DataRelay", LargestFor(SnapshotEndpoints.MaxBodyBytes), content => SnapshotFile.IsOne(content));
+        new("The snapshot", "a snapshot of DataRelay", LargestFor(SnapshotEndpoints.MaxBodyBytes), content => Begins(content, SnapshotFile.SealedHeader) || Begins(content, SnapshotFile.PasswordHeader));
 
     public static InputKind KeyCopy { get; } =
-        new("The key copy", "a key copy of DataRelay", LargestFor(KeyCopyEndpoints.MaxBodyBytes), content => KeyCopyFile.Password.Carries(content));
+        new("The key copy", "a key copy of DataRelay", LargestFor(KeyCopyEndpoints.MaxBodyBytes), content => Begins(content, KeyCopyFile.Header));
 
     // The route takes it as text beside the host and the port. A file that
     // holds the certificate's private key as well is not sent.
@@ -23,6 +23,8 @@ public sealed record InputKind(string Name, string Description, long Largest, Fu
 
     // The file goes in base64, four characters for every three bytes.
     private static long LargestFor(long maxBodyBytes) => maxBodyBytes / 4 * 3;
+
+    private static bool Begins(byte[] content, string header) => content.AsSpan().StartsWith(Encoding.ASCII.GetBytes(header));
 
     private static bool HoldsCertificatesAlone(byte[] content)
     {
