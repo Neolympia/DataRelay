@@ -1,8 +1,10 @@
 using System.Text.Json;
 using DataRelay.Contracts;
 using DataRelay.Engine.Dispatch;
+using DataRelay.Engine.Logs;
 using DataRelay.Engine.Pieces;
 using DataRelay.Engine.Programs.Reading;
+using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.Stations;
@@ -26,6 +28,7 @@ public sealed class PlcBrowsingTest : IDisposable
     private readonly string _directory = Directory.CreateTempSubdirectory("datarelay-browse-").FullName;
     private readonly StationFolder _folder;
     private readonly AuditLog _audit;
+    private readonly LogAliases _aliases = new();
 
     public PlcBrowsingTest()
     {
@@ -74,6 +77,26 @@ public sealed class PlcBrowsingTest : IDisposable
         Assert.Equal(3, browser.ReachChecks);
     }
 
+    // The PLC of a station only saved is hidden in the logs as one that runs
+    // is, from before it is asked. Risk: the protocol's library writing the
+    // PLC's name in the process logs in the clear.
+    [Fact]
+    public async Task ASavedStationsPlc_IsKnownToTheAliases_BeforeItIsAsked()
+    {
+        DataSeal seal = TestSeal.In(_directory);
+        _aliases.Begin(seal, LogAliases.SealedIn(_directory, seal));
+        await SaveAsync("line1", TestStation.Config("Line1").ReachedAt("press7"));
+        string? whenAsked = null;
+
+        await Browsing(new StandInBrowser(_ =>
+        {
+            whenAsked = _aliases.Hide("No route to press7.");
+            return true;
+        })).ListAsync(Ct);
+
+        Assert.Equal($"No route to {_aliases.AliasOf("press7")}.", whenAsked);
+    }
+
     // An endpoint that does not take the connection within the wait is
     // unreachable, and every PLC is checked at once: three that never answer,
     // with a wait of two seconds, are all waiting together and the list is
@@ -112,8 +135,8 @@ public sealed class PlcBrowsingTest : IDisposable
         await SaveAsync("line1", TestStation.Config("Linea1").ReachedAt("plc"));
         var probe = new StandInBrowser(_ => true, length: new PlcStringLength(30, 9));
         var browser = new StandInBrowser(_ => true, Blocks);
-        var onlyProbe = new PlcBrowsing(_folder, Protocols(browser: null, probe), TestCatalog.Instance, _audit);
-        var onlyBrowser = new PlcBrowsing(_folder, Protocols(browser, probe: null), TestCatalog.Instance, _audit);
+        var onlyProbe = new PlcBrowsing(_folder, Protocols(browser: null, probe), TestCatalog.Instance, _audit, _aliases);
+        var onlyBrowser = new PlcBrowsing(_folder, Protocols(browser, probe: null), TestCatalog.Instance, _audit, _aliases);
 
         Assert.Equal([new PlcEntry("line1", "Linea1", "plc", PlcState.NotBrowsable)], await onlyProbe.ListAsync(Ct));
         Assert.Equal(BrowseStatus.NotBrowsable, (await onlyProbe.ChildrenAsync("line1", null, Ct)).Status);
@@ -347,7 +370,7 @@ public sealed class PlcBrowsingTest : IDisposable
         var browser = new StandInBrowser(_ => true, length: new PlcStringLength(30, 9));
 
         await Assert.ThrowsAsync<AuditUnavailableException>(
-            () => new PlcBrowsing(_folder, Protocols(browser, browser), TestCatalog.Instance, audit).StringLengthAsync("line1", Text, By, Ct));
+            () => new PlcBrowsing(_folder, Protocols(browser, browser), TestCatalog.Instance, audit, _aliases).StringLengthAsync("line1", Text, By, Ct));
 
         Assert.Empty(browser.Measured);
     }
@@ -393,7 +416,7 @@ public sealed class PlcBrowsingTest : IDisposable
     private static PlcProtocols Protocols(IPlcBrowser? browser, IPlcLengthProbe? probe) =>
         new([new TestRunningProtocol(TestCatalog.Protocol, new UnreachablePlc(), browser: browser, lengthProbe: probe)]);
 
-    private PlcBrowsing Browsing(StandInBrowser browser) => new(_folder, Protocols(browser, browser), TestCatalog.Instance, _audit);
+    private PlcBrowsing Browsing(StandInBrowser browser) => new(_folder, Protocols(browser, browser), TestCatalog.Instance, _audit, _aliases);
 
     private async Task<AuditEntry[]> EntriesAsync() =>
         [.. (await _audit.FindAsync(new AuditQuery(Limit: AuditLog.MaxResults), Ct)).OrderBy(entry => entry.Sequence)];

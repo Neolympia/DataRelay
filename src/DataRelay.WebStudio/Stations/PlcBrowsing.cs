@@ -1,6 +1,7 @@
 using DataRelay.Contracts;
 using DataRelay.Engine.Configuration;
 using DataRelay.Engine.Dispatch;
+using DataRelay.Engine.Logs;
 using DataRelay.Engine.Pieces;
 using DataRelay.Engine.Programs.Reading;
 using DataRelay.WebStudio.Audit;
@@ -13,7 +14,7 @@ namespace DataRelay.WebStudio.Stations;
 // station is its own entry, even when two name the same endpoint, since
 // their security policies may differ. How long each question may take is
 // the protocol's to say.
-public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, PieceCatalog catalog, AuditLog audit)
+public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, PieceCatalog catalog, AuditLog audit, LogAliases aliases)
 {
     // Every PLC is checked at once, so the list takes as long as the slowest
     // check, never their sum.
@@ -154,5 +155,13 @@ public sealed class PlcBrowsing(StationFolder folder, PlcProtocols protocols, Pi
         return new PlcEntry(id, config?.Name, PlcLinkParser.AddressWritten(config?.Plc, catalog), state);
     }
 
-    private PlcLink? LinkIn(StationConfig? config) => config is null ? null : StationParser.ParsePlcLink(config, catalog);
+    // A saved station's PLC may be one no start has seen: its names are known
+    // to the aliases before it is asked, since the protocol's library writes
+    // them in its own errors.
+    private PlcLink? LinkIn(StationConfig? config)
+    {
+        PlcLink? plc = config is null ? null : StationParser.ParsePlcLink(config, catalog);
+        aliases.Know(plc?.Connection.Names ?? []);
+        return plc;
+    }
 }

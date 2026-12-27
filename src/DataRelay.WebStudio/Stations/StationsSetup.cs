@@ -1,5 +1,6 @@
 using DataRelay.Engine.Dispatch;
 using DataRelay.Engine.Hosting;
+using DataRelay.Engine.Logs;
 using DataRelay.Engine.Runtime;
 using DataRelay.WebStudio.Audit;
 using DataRelay.WebStudio.Credentials;
@@ -66,7 +67,8 @@ public static class StationsSetup
             provider.GetRequiredService<StationFolder>(),
             provider.GetRequiredService<PlcProtocols>(),
             provider.GetRequiredService<EngineStartup>().Catalog,
-            provider.GetRequiredService<AuditLog>()));
+            provider.GetRequiredService<AuditLog>(),
+            provider.GetRequiredService<LogAliases>()));
         services.AddSingleton<INamedCredentials>(provider => new StationCredentials(provider.GetRequiredService<StationFolder>()));
         return services;
     }
