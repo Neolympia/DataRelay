@@ -159,12 +159,27 @@ public static class StationParser
     // of its parts was refused. Every part is read, so each refusal is told.
     private static (IController? Controller, PlcLink? Link) ReadLink(StationConfig config, PieceCatalog catalog, ErrorList errors)
     {
-        string name = FieldRules.Required(config.Name, nameof(config.Name), errors);
+        string name = ParseName(config.Name, errors);
         IController? controller = ParseController(config.Controller, catalog, errors);
         (IPlcProtocol Protocol, PlcConnection Connection)? plc = PlcLinkParser.Parse(config.Plc, controller, catalog, errors);
         return (controller, name.Length > 0 && controller is not null && plc is var (protocol, connection)
             ? new PlcLink(name, controller, protocol, connection)
             : null);
+    }
+
+    // Empty for a name that was refused. What takes a running station off is
+    // asked at an address that holds its name, and "." and ".." never arrive
+    // there: the station could run and not be stopped.
+    private static string ParseName(string? name, ErrorList errors)
+    {
+        string written = FieldRules.Required(name, nameof(StationConfig.Name), errors);
+        if (written is not ("." or ".."))
+        {
+            return written;
+        }
+
+        errors.Add(new ConfigurationError(nameof(StationConfig.Name), StationCodes.StationNameIsDots, "A station cannot be named '.' or '..'."));
+        return string.Empty;
     }
 
     private static IController? ParseController(string? controller, PieceCatalog catalog, ErrorList errors)

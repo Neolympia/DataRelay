@@ -15,6 +15,20 @@ public sealed class StudioClientTest
 {
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
+    // A value put in a route's path stays one segment whatever it holds, and
+    // "." and "..", which an address drops, are refused before anything is
+    // sent. Risk: a command about one station or account that reaches
+    // another route.
+    [Fact]
+    public void AValueInAPath_StaysInItsPlace()
+    {
+        Assert.Equal("/api/online/a%2Fb%20..%3F/take-offline", StudioClient.PathOf("/api/online/{name}/take-offline", "a/b ..?"));
+        foreach (string dots in new[] { ".", ".." })
+        {
+            Assert.Equal(ExitCode.Refused, Assert.Throws<CommandException>(() => StudioClient.PathOf("/api/online/{name}/take-offline", dots)).ExitCode);
+        }
+    }
+
     // A route's no keeps its own message and gets the code a script reads: 401
     // is not signed in, a 403 without a refusal is the account's role, a 503
     // is a refusal of the moment, a 500 or another 5xx that says nothing is a

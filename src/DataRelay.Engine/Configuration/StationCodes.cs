@@ -23,6 +23,7 @@ public static class StationCodes
     public const string StationPlcUnsupported = "config.station.plcUnsupported";
     public const string StationDatabaseMissing = "config.station.databaseMissing";
     public const string StationSetTooMany = "config.station.setTooMany";
+    public const string StationNameIsDots = "config.station.nameIsDots";
     public const string StationNameClash = "config.station.nameClash";
     public const string StationPlcUnknown = "config.station.plcUnknown";
     public const string StationPlcMany = "config.station.plcMany";

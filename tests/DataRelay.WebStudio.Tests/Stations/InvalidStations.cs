@@ -70,6 +70,7 @@ internal static class InvalidStations
         return
         [
             TestStation.Config() with { Controller = "Boh" },
+            TestStation.Config(".."),
             TestStation.Config() with { Transactions = [.. Enumerable.Range(0, TestProtocol.MostWatched + 1).Select(i => valid with { Name = $"t{i}" })] }
         ];
     }

@@ -749,6 +749,7 @@ const de: Messages = {
     "Eine ungesicherte SPS-Verbindung ist nicht zulässig; wählen Sie Basic256Sha256, Aes128Sha256RsaOaep oder Aes256Sha256RsaPss.",
   "config.station.connectionNameInvalid":
     "'{name}' darf nur Buchstaben, Ziffern und Unterstriche enthalten, höchstens 128, da es die Datei benennt, in der die Anmeldedaten gespeichert sind.",
+  "config.station.nameIsDots": "Eine Station kann nicht '.' oder '..' heißen.",
   "config.station.controllerUnknown": "'{text}' ist keine von DataRelay unterstützte Steuerung.",
   "config.station.plcMissing": 'SPS-Verbindung fehlt: Die Station braucht einen Teil "plc" mit einem dieser Abschnitte: {sections}.',
   "config.station.plcMany": 'Der Teil "plc" enthält {count} Abschnitte; eine Station erreicht ihre SPS über einen.',
@@ -761,8 +762,7 @@ const de: Messages = {
   "config.station.endpointMissing": "Die Endpunkt-URL fehlt.",
   "config.station.endpointNotAbsolute": "'{text}' ist keine absolute URL.",
   "config.station.endpointScheme": "'{scheme}' ist kein unterstützter Transport; die Adresse muss mit {expected}:// beginnen.",
-  "config.station.endpointHost":
-    "Nach {expected}:// muss die Adresse den Host der SPS nennen, höchstens {max} Zeichen lang und ohne Benutzernamen davor.",
+  "config.station.endpointHost": "Nach {expected}:// muss die Adresse den Host der SPS nennen, höchstens {max} Zeichen lang und ohne Benutzernamen davor.",
   "config.station.endpointZone":
     "Die Zone in '{host}' bezeichnet eine Netzwerkschnittstelle, die in der Adresse einer SPS nicht zulässig ist; geben Sie eine globale oder eine Unique-Local-Adresse an.",
   "config.station.setTooMany": "DataRelay betreibt höchstens {max} Stationen; dieser Ordner enthält {count} Dateien.",

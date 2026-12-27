@@ -143,6 +143,27 @@ public sealed class StationParserTests
         AssertRejected(ValidConfig() with { Controller = controller }, "Controller");
     }
 
+    // A station named "." or ".." is refused at its name with its own code,
+    // and gives no link either; a name that only holds dots among other
+    // characters is taken. Risk: a station that runs and that neither the
+    // page nor the commands can take offline, since an address drops such a
+    // segment.
+    [Theory]
+    [InlineData(".", false)]
+    [InlineData("..", false)]
+    [InlineData("...", true)]
+    [InlineData("Line.1", true)]
+    public void Parse_AStationNamedAsAPathSegment_IsRefused(string name, bool taken)
+    {
+        StationConfig config = ValidConfig() with { Name = name };
+
+        StationParseResult result = StationParser.Parse(config, TestCatalog.Instance);
+
+        Assert.Equal(taken, result.Succeeded);
+        Assert.Equal(taken, StationParser.ParsePlcLink(config, TestCatalog.Instance) is not null);
+        Assert.Equal(taken ? [] : [("Name", StationCodes.StationNameIsDots)], result.Errors.Select(error => (error.Path, error.Code)));
+    }
+
     // A controller left out is refused once, as a value required; one the
     // catalog does not have is refused as unknown, with the name as written
     // among its values for the page's sentence. Risk: a missing controller

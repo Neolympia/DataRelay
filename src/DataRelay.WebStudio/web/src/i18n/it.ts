@@ -730,6 +730,7 @@ const it: Messages = {
   "config.station.securityPolicyNone": "Una connessione al PLC non protetta non è consentita; scegli Basic256Sha256, Aes128Sha256RsaOaep o Aes256Sha256RsaPss.",
   "config.station.connectionNameInvalid":
     "'{name}' può contenere solo lettere, cifre e trattini bassi, al massimo 128, perché dà il nome al file in cui è conservata la credenziale.",
+  "config.station.nameIsDots": "Una stazione non può chiamarsi '.' o '..'.",
   "config.station.controllerUnknown": "'{text}' non è un controller supportato da DataRelay.",
   "config.station.plcMissing": 'Connessione al PLC mancante: la stazione richiede una parte "plc" con una di queste sezioni: {sections}.',
   "config.station.plcMany": 'La parte "plc" contiene {count} sezioni; una stazione si connette al PLC con una sola.',
@@ -742,8 +743,7 @@ const it: Messages = {
   "config.station.endpointMissing": "Manca l'URL dell'endpoint.",
   "config.station.endpointNotAbsolute": "'{text}' non è un URL assoluto.",
   "config.station.endpointScheme": "'{scheme}' non è un trasporto supportato; l'indirizzo deve iniziare con {expected}://.",
-  "config.station.endpointHost":
-    "Dopo {expected}:// l'indirizzo deve indicare l'host del PLC, di al massimo {max} caratteri, senza un nome utente davanti.",
+  "config.station.endpointHost": "Dopo {expected}:// l'indirizzo deve indicare l'host del PLC, di al massimo {max} caratteri, senza un nome utente davanti.",
   "config.station.endpointZone":
     "La zona in '{host}' indica un'interfaccia di rete, che l'indirizzo di un PLC non può contenere; indica un indirizzo globale o locale univoco.",
   "config.station.setTooMany": "DataRelay esegue al massimo {max} stazioni; questa cartella contiene {count} file.",

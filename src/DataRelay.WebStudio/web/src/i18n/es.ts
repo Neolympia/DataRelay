@@ -732,6 +732,7 @@ const es: Messages = {
   "config.station.securityPolicyNone": "No se permite una conexión sin seguridad con el PLC; elija Basic256Sha256, Aes128Sha256RsaOaep o Aes256Sha256RsaPss.",
   "config.station.connectionNameInvalid":
     "'{name}' solo puede contener letras, dígitos y guiones bajos, 128 como máximo, porque da nombre al archivo en el que se guarda la credencial.",
+  "config.station.nameIsDots": "Una estación no puede llamarse '.' ni '..'.",
   "config.station.controllerUnknown": "'{text}' no es un controlador con el que DataRelay pueda trabajar todavía.",
   "config.station.plcMissing": 'Falta la conexión al PLC: la estación necesita una parte "plc" con una de estas secciones: {sections}.',
   "config.station.plcMany": 'La parte "plc" contiene {count} secciones; una estación se conecta a su PLC con una sola.',

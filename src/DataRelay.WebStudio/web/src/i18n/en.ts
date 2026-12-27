@@ -724,6 +724,7 @@ const en = {
   "config.station.securityPolicyNone": "An unsecured PLC connection is not allowed; choose Basic256Sha256, Aes128Sha256RsaOaep or Aes256Sha256RsaPss.",
   "config.station.connectionNameInvalid":
     "'{name}' may hold only letters, digits and underscores, up to 128 of them, since it names the file the credential is kept in.",
+  "config.station.nameIsDots": "A station cannot be named '.' or '..'.",
   "config.station.controllerUnknown": "'{text}' is not a controller DataRelay can work with yet.",
   "config.station.plcMissing": 'PLC connection missing: the station needs a "plc" part with one of these sections: {sections}.',
   "config.station.plcMany": 'The "plc" part holds {count} sections; a station reaches its PLC by one.',
@@ -736,8 +737,7 @@ const en = {
   "config.station.endpointMissing": "Endpoint URL is missing.",
   "config.station.endpointNotAbsolute": "'{text}' is not an absolute URL.",
   "config.station.endpointScheme": "'{scheme}' is not a supported transport; the address must start with {expected}://.",
-  "config.station.endpointHost":
-    "After {expected}:// the address must give the PLC's host, at most {max} characters long, with no user name before it.",
+  "config.station.endpointHost": "After {expected}:// the address must give the PLC's host, at most {max} characters long, with no user name before it.",
   "config.station.endpointZone": "The zone in '{host}' names a network interface, which a PLC's address cannot carry; give a global or unique local address.",
   "config.station.setTooMany": "DataRelay runs at most {max} stations; this folder holds {count} files.",
   "config.station.nameClash": "Station name '{name}' is also used by {others}.",

@@ -83,17 +83,23 @@ public sealed partial class StudioClient : IAsyncDisposable
 
     // A route as the route table writes it ("/api/users/{name}/keys"), each
     // value put in its place in order and kept whole whatever it holds: the
-    // same text a command mirrors is the one it sends.
+    // same text a command mirrors is the one it sends. "." and ".." are
+    // refused: an address drops them, and the request would go to another
+    // route.
     public static string PathOf(string route, params string[] values)
     {
         ArgumentNullException.ThrowIfNull(route);
         ArgumentNullException.ThrowIfNull(values);
         int next = 0;
         string path = RouteValue().Replace(route, _ => next < values.Length
-            ? Uri.EscapeDataString(values[next++])
+            ? SegmentOf(values[next++])
             : throw new ArgumentException($"{route} takes more values than given.", nameof(values)));
         return next == values.Length ? path : throw new ArgumentException($"{route} takes fewer values than given.", nameof(values));
     }
+
+    private static string SegmentOf(string value) => value is "." or ".."
+        ? throw new CommandException(ExitCode.Refused, $"Nothing can be named '{value}'.")
+        : Uri.EscapeDataString(value);
 
     // Where the first account is made, a session is opened for it, as on the
     // page; the command closes it like any other.
