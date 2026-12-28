@@ -27,6 +27,7 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
 {
     private readonly ISession _session;
     private readonly Subscription _subscription;
+    private readonly WatchedItems _items;
     private readonly ITelemetryContext _telemetry;
     private readonly ILogger _logger;
     // Why the session ended, as the station's status shows it: an operator
@@ -74,6 +75,8 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
         _mostBytes = mostBytes;
         _dialect = dialect;
         _subscription = subscription;
+        _items = new WatchedItems((value, tag) => dialect.FromServer(value, tag, tag.Address, 0));
+        _subscription.NotificationMessageHandler = _items;
         _telemetry = telemetry;
         _logger = logger;
         _registered = new RegisteredNodes(
@@ -147,15 +150,13 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
         return new OpcUaPlcSession(session, dialect, subscription, telemetry, logger, mostBytes);
     }
 
-    // Without an interval, a monitored item of the session's subscription,
-    // sampled as fast as the server grants; its first notification carries
-    // the value the node held.
-    public async Task<IAsyncDisposable> WatchAsync(PlcTag tag, int? readEveryMs, WatchedValueHandler onValue, CancellationToken ct)
+    // Without an interval, a monitored item of the session's subscription for
+    // each tag, sampled as fast as the server grants; its first notification
+    // carries the value the node held.
+    public async Task<IAsyncDisposable> WatchAsync(IReadOnlyList<PlcTag> tags, int? readEveryMs, WatchedValuesHandler onValues, CancellationToken ct)
     {
-        ArgumentNullException.ThrowIfNull(tag);
-        ArgumentNullException.ThrowIfNull(onValue);
-
-        string address = tag.Address;
+        ArgumentNullException.ThrowIfNull(tags);
+        ArgumentNullException.ThrowIfNull(onValues);
 
         if (readEveryMs is int interval)
         {
@@ -163,63 +164,39 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
             // arming, as it does for a subscription: read at every tick it
             // would only be a tag without a value, and nobody would know why
             // the transaction never starts.
-            await ReadEachAsync([tag], (_, result) =>
+            await ReadEachAsync(tags, (piece, result) =>
             {
                 if (BrowseCalls.IsUnknownNode(result.StatusCode))
                 {
-                    throw new TransactionException(new TransactionError(ErrorCode.PlcWatchFailed, $"{address}: {result.StatusCode}"));
+                    throw new TransactionException(new TransactionError(ErrorCode.PlcWatchFailed, $"{tags[piece.Index].Address}: {result.StatusCode}"));
                 }
             }, ct);
-            return OverclockWatch(interval, tag, onValue);
+            return OverclockWatch(interval, tags, onValues);
         }
 
-        var item = new MonitoredItem(_telemetry, new MonitoredItemOptions
-        {
-            DisplayName = address,
-            StartNodeId = Resolve(address),
-            AttributeId = Attributes.Value,
-            SamplingInterval = Fastest,
-            QueueSize = 10,
-            DiscardOldest = true
-        });
-
-        // Notifications for one item arrive in order on the publish thread, so
-        // a plain flag is enough to tell the first one apart.
-        bool initialDelivered = false;
-        item.Notification += (_, e) =>
-        {
-            if (e.NotificationValue is not MonitoredItemNotification notification)
+        MonitoredItem[] items =
+        [
+            .. tags.Select(tag => new MonitoredItem(_telemetry, new MonitoredItemOptions
             {
-                return;
-            }
+                DisplayName = tag.Address,
+                StartNodeId = Resolve(tag.Address),
+                AttributeId = Attributes.Value,
+                SamplingInterval = Fastest,
+                QueueSize = 10,
+                DiscardOldest = true
+            }))
+        ];
 
-            bool initial = !initialDelivered;
-            initialDelivered = true;
-
-            // Converted as a read converts, so a condition compares the same
-            // value a read block would hand on: a DATE_AND_TIME's bytes are
-            // a new array at every notification and never equal by reference.
-            // A notification with a bad status carries no value, whatever the
-            // type, and stays null as it does for every other type.
-            object? value;
-            try
-            {
-                Variant held = notification.Value.WrappedValue;
-                value = held.IsNull ? null : _dialect.FromServer(held, tag, address, 0);
-            }
-            catch (TransactionException ex)
-            {
-                onValue(null, ex.Error, initial);
-                return;
-            }
-
-            onValue(value, null, initial);
-        };
-
-        // An item that is not watched in the end, whatever the reason, leaves
-        // the subscription.
+        // Known before the server is asked: it may publish their first values
+        // before its answer is read. Items that are not watched in the end,
+        // whatever the reason, leave the subscription.
         bool watched = false;
-        _subscription.AddItem(item);
+        for (int i = 0; i < items.Length; i++)
+        {
+            _items.Add(items[i].ClientHandle, tags[i], onValues);
+        }
+
+        _subscription.AddItems(items);
         try
         {
             try
@@ -232,14 +209,15 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
             }
             catch (ServiceResultException ex)
             {
-                throw new TransactionException(new TransactionError(ErrorCode.PlcWatchFailed, $"{address}: {ex.Message}"), ex);
+                throw new TransactionException(
+                    new TransactionError(ErrorCode.PlcWatchFailed, $"{string.Join(", ", tags.Select(tag => tag.Address))}: {ServerText.Of(ex)}"), ex);
             }
 
-            if (!item.Created)
+            if (Array.Find(items, item => !item.Created) is { } refused)
             {
                 throw new TransactionException(new TransactionError(
                     ErrorCode.PlcWatchFailed,
-                    $"{address}: {item.Status.Error?.ToString() ?? "the server did not create the monitored item"}"));
+                    $"{refused.DisplayName}: {ServerText.Of(refused.Status.Error?.ToString() ?? "the server did not create the monitored item")}"));
             }
 
             watched = true;
@@ -248,12 +226,26 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
         {
             if (!watched)
             {
-                _subscription.RemoveItem(item);
+                Forget(items);
             }
         }
 
-        Log.SamplingGranted(_logger, address, item.Status.SamplingInterval);
-        return new ItemSubscription(this, item);
+        foreach (MonitoredItem item in items)
+        {
+            Log.SamplingGranted(_logger, item.DisplayName, item.Status.SamplingInterval);
+        }
+
+        return new ItemSubscription(this, items);
+    }
+
+    private void Forget(MonitoredItem[] items)
+    {
+        foreach (MonitoredItem item in items)
+        {
+            _items.Remove(item.ClientHandle);
+        }
+
+        _subscription.RemoveItems(items);
     }
 
     public async Task<IReadOnlyList<object?>> ReadAsync(IReadOnlyList<PlcTag> tags, CancellationToken ct)
@@ -285,9 +277,9 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
     // hold with its error, as a subscription's notification tells them, so
     // one bad tag does not blind the others. Start conditions are single
     // tags, never arrays, so no tag is read in slices.
-    private async Task<IReadOnlyList<OverclockReading>> ReadOverclockedAsync(IReadOnlyList<PlcTag> tags, CancellationToken ct)
+    private async Task<IReadOnlyList<WatchedValue>> ReadOverclockedAsync(IReadOnlyList<PlcTag> tags, CancellationToken ct)
     {
-        var readings = new OverclockReading[tags.Count];
+        WatchedValue[] readings = [.. tags.Select(tag => new WatchedValue(tag.Address, null, null))];
         await ReadEachAsync(tags, (piece, result) =>
         {
             PlcTag tag = tags[piece.Index];
@@ -298,11 +290,11 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
 
             try
             {
-                readings[piece.Index] = new OverclockReading(_dialect.FromServer(result.WrappedValue, tag, tag.Address, 0), null);
+                readings[piece.Index] = new WatchedValue(tag.Address, _dialect.FromServer(result.WrappedValue, tag, tag.Address, 0), null);
             }
             catch (TransactionException ex)
             {
-                readings[piece.Index] = new OverclockReading(null, ex.Error);
+                readings[piece.Index] = new WatchedValue(tag.Address, null, ex.Error);
             }
         }, ct);
 
@@ -370,7 +362,7 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
             }
             catch (ServiceResultException ex)
             {
-                throw new TransactionException(new TransactionError(ErrorCode.PlcWriteFailed, ex.Message), ex);
+                throw new TransactionException(new TransactionError(ErrorCode.PlcWriteFailed, ServerText.Of(ex)), ex);
             }
 
             for (int i = 0; i < parts[r].Length; i++)
@@ -434,7 +426,7 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
         {
             // Closing a session whose link is already gone fails by definition
             // and there is nothing left to do about it.
-            Log.CloseFailed(_logger, ex.Message);
+            Log.CloseFailed(_logger, ServerText.Of(ex));
         }
         finally
         {
@@ -497,7 +489,7 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
             }
             catch (ServiceResultException ex)
             {
-                throw new TransactionException(new TransactionError(ErrorCode.PlcReadFailed, ex.Message), ex);
+                throw new TransactionException(new TransactionError(ErrorCode.PlcReadFailed, ServerText.Of(ex)), ex);
             }
 
             TagPiece[] pieces = plan.Pieces[r];
@@ -508,10 +500,10 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
         }
     }
 
-    // The tag joins the reader of its interval, made if there is none, under
-    // the same lock that drops an idle reader, so a tag never joins one that
-    // is being stopped.
-    private ReaderWatch OverclockWatch(int intervalMs, PlcTag tag, WatchedValueHandler onValue)
+    // The tags join the reader of their interval, made if there is none, under
+    // the same lock that drops an idle reader, so none ever joins one that is
+    // being stopped.
+    private ReaderWatch OverclockWatch(int intervalMs, IReadOnlyList<PlcTag> tags, WatchedValuesHandler onValues)
     {
         lock (_readersGate)
         {
@@ -524,7 +516,7 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
                 Log.Overclocked(_logger, intervalMs);
             }
 
-            return new ReaderWatch(this, intervalMs, reader, tag, onValue);
+            return new ReaderWatch(this, intervalMs, reader, tags, onValues);
         }
     }
 
@@ -571,7 +563,7 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
     {
         if (e.Status is not null && ServiceResult.IsBad(e.Status))
         {
-            Log.KeepAliveFailed(_logger, e.Status.ToString());
+            Log.KeepAliveFailed(_logger, ServerText.Of(e.Status.ToString()));
             _lost.TrySetResult(Lost);
         }
     }
@@ -611,11 +603,11 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
     // tag or slice each of their nodes stands for.
     private sealed record ReadPlan(ArrayOf<ReadValueId>[] Requests, TagPiece[][] Pieces);
 
-    // A tag watched by the reader of its interval, which stops once its
+    // Tags watched by the reader of their interval, which stops once its
     // last tag is let go.
-    private sealed class ReaderWatch(OpcUaPlcSession owner, int intervalMs, OverclockReader reader, PlcTag tag, WatchedValueHandler onValue) : IAsyncDisposable
+    private sealed class ReaderWatch(OpcUaPlcSession owner, int intervalMs, OverclockReader reader, IReadOnlyList<PlcTag> tags, WatchedValuesHandler onValues) : IAsyncDisposable
     {
-        private readonly IAsyncDisposable _watch = reader.Watch(tag, onValue);
+        private readonly IAsyncDisposable _watch = reader.Watch(tags, onValues);
 
         public async ValueTask DisposeAsync()
         {
@@ -624,11 +616,11 @@ internal sealed partial class OpcUaPlcSession : IPlcSession, IWithdrawable
         }
     }
 
-    private sealed class ItemSubscription(OpcUaPlcSession owner, MonitoredItem item) : IAsyncDisposable
+    private sealed class ItemSubscription(OpcUaPlcSession owner, MonitoredItem[] items) : IAsyncDisposable
     {
         public async ValueTask DisposeAsync()
         {
-            owner._subscription.RemoveItem(item);
+            owner.Forget(items);
 
             // A session already lost cannot hear the change: asking would cost
             // the library's timeout for every item of the station before it

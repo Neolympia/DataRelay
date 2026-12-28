@@ -237,7 +237,7 @@ public sealed class OpcUaEngineIntegrationTest(S7PlcFixture plc) : IClassFixture
         const string address = "Batch.NoSuchMember";
 
         TransactionException refused = await Assert.ThrowsAsync<TransactionException>(
-            () => session.WatchAsync(BenchTags.Tag(address, SiemensTypes.DInt), overclock, (_, _, _) => { }, ct));
+            () => session.WatchAsync([BenchTags.Tag(address, SiemensTypes.DInt)], overclock, (_, _) => { }, ct));
 
         Assert.Equal(ErrorCode.PlcWatchFailed, refused.Error.Code);
         Assert.Contains(address, refused.Error.Detail, StringComparison.Ordinal);
@@ -350,7 +350,7 @@ public sealed class OpcUaEngineIntegrationTest(S7PlcFixture plc) : IClassFixture
 
         var notifications = System.Threading.Channels.Channel.CreateUnbounded<(object? Value, TransactionError? Unreadable)>();
         await using IAsyncDisposable subscription = await session.WatchAsync(
-            tag, overclock, (value, unreadable, _) => notifications.Writer.TryWrite((value, unreadable)), ct);
+            [tag], overclock, (heard, _) => notifications.Writer.TryWrite((heard[0].Value, heard[0].Unreadable)), ct);
 
         Assert.Equal((first, (TransactionError?)null), await NextAsync(notifications.Reader, ct));
 

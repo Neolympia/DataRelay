@@ -24,7 +24,7 @@ public sealed class OverclockReaderTests : IAsyncDisposable
     public OverclockReaderTests()
     {
         _reader = new OverclockReader(_plc.ReadAsync, _log);
-        _reader.Watch(Start, _heard.Handler);
+        _reader.Watch([Start], _heard.Handler);
     }
 
     public ValueTask DisposeAsync() => _reader.DisposeAsync();
@@ -83,7 +83,7 @@ public sealed class OverclockReaderTests : IAsyncDisposable
     {
         await using OverclockReader reader = new(_plc.ReadAsync, _log);
         var heard = new Heard();
-        await using IAsyncDisposable _ = reader.Watch(Start, heard.Handler);
+        await using IAsyncDisposable _ = reader.Watch([Start], heard.Handler);
         _plc.Holds(Start, (short)0);
         _plc.Crash = cancellation ? new OperationCanceledException("The client gave up.") : new InvalidOperationException("Nobody translated this one.");
 
@@ -126,8 +126,8 @@ public sealed class OverclockReaderTests : IAsyncDisposable
         await using OverclockReader reader = new(_plc.ReadAsync, _log);
         var start = new Heard();
         var other = new Heard();
-        IAsyncDisposable watchedStart = reader.Watch(Start, start.Handler);
-        await using IAsyncDisposable _ = reader.Watch(Other, other.Handler);
+        IAsyncDisposable watchedStart = reader.Watch([Start], start.Handler);
+        await using IAsyncDisposable _ = reader.Watch([Other], other.Handler);
         _plc.Holds(Start, (short)0);
         _plc.Holds(Other, (short)0);
         await ReadAsync(reader, times: 1);
@@ -143,6 +143,33 @@ public sealed class OverclockReaderTests : IAsyncDisposable
         Assert.Equal(2, other.Calls.Count);
     }
 
+    // What one read finds changed in the tags of one condition is told in one
+    // call, their first values included, and a tag that did not change is left
+    // out of it; another condition hears its own alone. Risk: a trigger judged
+    // before the interlock that the same read found closed, and a run started
+    // past it.
+    [Fact]
+    public async Task WhatOneReadFinds_IsToldTogether()
+    {
+        await using OverclockReader reader = new(_plc.ReadAsync, _log);
+        var both = new Heard();
+        var alone = new Heard();
+        reader.Watch([Start, Other], both.Handler);
+        reader.Watch([Other], alone.Handler);
+        _plc.Holds(Start, (short)0);
+        _plc.Holds(Other, (short)0);
+        await ReadAsync(reader, times: 1);
+        _plc.Holds(Start, (short)1);
+        _plc.Holds(Other, (short)2);
+        await ReadAsync(reader, times: 1);
+        _plc.Holds(Other, (short)3);
+        await ReadAsync(reader, times: 1);
+
+        Assert.Equal([2, 2, 1], both.Together);
+        Assert.Equal([((short)0, null, true), ((short)0, null, true), ((short)1, null, false), ((short)2, null, false), ((short)3, null, false)], both.Calls);
+        Assert.Equal([((short)0, null, true), ((short)2, null, false), ((short)3, null, false)], alone.Calls);
+    }
+
     // Started, the reader reads at its interval but never two reads at once:
     // the next waits for the one in flight, so a slow PLC is not sent a pile
     // of requests, and the ticks missed meanwhile are skipped. Once disposed
@@ -151,7 +178,7 @@ public sealed class OverclockReaderTests : IAsyncDisposable
     public async Task Reads_NeverOverlap_AndStopWithTheReader()
     {
         OverclockReader reader = new(_plc.ReadAsync, _log);
-        await using IAsyncDisposable _ = reader.Watch(Start, new Heard().Handler);
+        await using IAsyncDisposable _ = reader.Watch([Start], new Heard().Handler);
         _plc.Holds(Start, (short)0);
         _plc.Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -179,7 +206,7 @@ public sealed class OverclockReaderTests : IAsyncDisposable
     {
         await using OverclockReader reader = new(_plc.ReadAsync, _log);
         var heard = new Heard();
-        IAsyncDisposable watched = reader.Watch(Start, heard.Handler);
+        IAsyncDisposable watched = reader.Watch([Start], heard.Handler);
         _plc.Holds(Start, (short)1);
         _plc.Hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -203,7 +230,7 @@ public sealed class OverclockReaderTests : IAsyncDisposable
     // What the PLC holds, as the reader's read finds it.
     private sealed class Plc
     {
-        private readonly Dictionary<string, OverclockReading> _held = [];
+        private readonly Dictionary<string, WatchedValue> _held = [];
         private int _reads;
 
         public bool Fails { get; set; }
@@ -218,11 +245,11 @@ public sealed class OverclockReaderTests : IAsyncDisposable
 
         public int Reads => Volatile.Read(ref _reads);
 
-        public void Holds(PlcTag tag, object? value) => _held[tag.Address] = new OverclockReading(value, null);
+        public void Holds(PlcTag tag, object? value) => _held[tag.Address] = new WatchedValue(tag.Address, value, null);
 
-        public void HoldsUnreadable(PlcTag tag, TransactionError error) => _held[tag.Address] = new OverclockReading(null, error);
+        public void HoldsUnreadable(PlcTag tag, TransactionError error) => _held[tag.Address] = new WatchedValue(tag.Address, null, error);
 
-        public async Task<IReadOnlyList<OverclockReading>> ReadAsync(IReadOnlyList<PlcTag> tags, CancellationToken ct)
+        public async Task<IReadOnlyList<WatchedValue>> ReadAsync(IReadOnlyList<PlcTag> tags, CancellationToken ct)
         {
             Interlocked.Increment(ref _reads);
             LastRead = tags;
@@ -259,11 +286,15 @@ public sealed class OverclockReaderTests : IAsyncDisposable
             }
         }
 
-        public void Handler(object? value, TransactionError? unreadable, bool initial)
+        // How many values each call carried.
+        public List<int> Together { get; } = [];
+
+        public void Handler(IReadOnlyList<WatchedValue> heard, bool isFirst)
         {
             lock (_calls)
             {
-                _calls.Add((value, unreadable, initial));
+                Together.Add(heard.Count);
+                _calls.AddRange(heard.Select(value => (value.Value, value.Unreadable, isFirst)));
             }
         }
     }

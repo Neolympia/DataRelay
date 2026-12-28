@@ -33,7 +33,7 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
     private readonly RunnerContext _context;
     private readonly ILogger _logger;
     private readonly object _gate = new();
-    private readonly List<IAsyncDisposable> _watches = [];
+    private IAsyncDisposable? _watching;
 
     private Run? _current;
     private bool _closing;
@@ -63,11 +63,7 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
 
     public async Task ArmAsync(CancellationToken ct)
     {
-        foreach (PlcTag tag in _watch.Tags)
-        {
-            string address = tag.Address;
-            _watches.Add(await _plc.WatchAsync(tag, _program.OverclockMs, (value, unreadable, first) => OnValue(address, value, unreadable, first), ct));
-        }
+        _watching = await _plc.WatchAsync(_watch.Tags, _program.OverclockMs, OnValues, ct);
     }
 
     // Completes once the run in flight at the time of the call has finished.
@@ -94,52 +90,49 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
             await current.Task;
         }
 
-        foreach (IAsyncDisposable watch in _watches)
+        if (_watching is { } watching)
         {
-            await watch.DisposeAsync();
+            await watching.DisposeAsync();
         }
     }
 
-    private void OnValue(string address, object? value, TransactionError? unreadable, bool isFirst)
+    private void OnValues(IReadOnlyList<WatchedValue> heard, bool isFirst)
     {
-        Run? superseding = Decide(address, value, unreadable, isFirst);
+        Run? superseding = Decide(heard, isFirst);
 
         // Outside the lock: a cancellation runs the superseded run's own
         // continuations inline, which must not run holding it.
         superseding?.Cancel();
     }
 
-    // Starts a run when the value says so, and answers the run in flight it
+    // Starts a run when the values say so, and answers the run in flight it
     // supersedes, held so that its source outlives the cancel.
-    private Run? Decide(string address, object? value, TransactionError? unreadable, bool isFirst)
+    private Run? Decide(IReadOnlyList<WatchedValue> heard, bool isFirst)
     {
         lock (_gate)
         {
             // A condition the values cannot even be compared with, or a value
             // the tag's type cannot hold, is still a run: the operator finds
             // out through the answer, not just the log. On the first values it
-            // only means there is no baseline. An unreadable value is watched
-            // as unknown, so the next good one counts as a change.
-            TransactionError? evaluationError = unreadable;
+            // only means there is no baseline.
+            TransactionError? evaluationError = null;
             bool starts;
             try
             {
-                starts = _watch.Observe(address, value, isFirst);
+                starts = _watch.Observe(heard, isFirst);
             }
             catch (TransactionException ex)
             {
                 starts = !isFirst;
-                evaluationError ??= ex.Error;
-            }
-
-            if (unreadable is not null)
-            {
-                starts = !isFirst;
+                evaluationError = ex.Error;
             }
 
             // A start that arrives while the runner is stopping is left to the
-            // PLC's own timeout and retry, as it would be across a restart.
-            if (!starts || _closing)
+            // PLC's own timeout and retry, as it would be across a restart. So
+            // is one from a session already given up, which goes on speaking
+            // until the station has closed it: the PLC may be one whose
+            // trust was just taken away.
+            if (!starts || _closing || _plc.SessionLost.IsCompleted)
             {
                 return null;
             }

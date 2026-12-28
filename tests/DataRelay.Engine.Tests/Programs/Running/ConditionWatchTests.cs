@@ -32,15 +32,15 @@ public sealed class ConditionWatchTests
         var beyond = new DateTime(2100, 1, 1);
         var compare = new ConditionWatch(new Compare(Day, ComparisonOperator.NotEqual, day));
         var change = new ConditionWatch(new Edge(Day, EventKind.Changed));
-        compare.Observe(Day.Address, day, isFirst: true);
-        change.Observe(Day.Address, day, isFirst: true);
+        Observe(compare, Day, day, isFirst: true);
+        Observe(change, Day, day, isFirst: true);
 
-        TransactionException ex = Assert.Throws<TransactionException>(() => compare.Observe(Day.Address, beyond, isFirst: false));
-        Assert.Throws<TransactionException>(() => change.Observe(Day.Address, beyond, isFirst: false));
+        TransactionException ex = Assert.Throws<TransactionException>(() => Observe(compare, Day, beyond, isFirst: false));
+        Assert.Throws<TransactionException>(() => Observe(change, Day, beyond, isFirst: false));
 
         Assert.Equal(ErrorCode.ValueNotConvertible, ex.Error.Code);
-        Assert.True(compare.Observe(Day.Address, day.AddDays(1), isFirst: false));
-        Assert.True(change.Observe(Day.Address, day, isFirst: false));
+        Assert.True(Observe(compare, Day, day.AddDays(1), isFirst: false));
+        Assert.True(Observe(change, Day, day, isFirst: false));
     }
 
     private static readonly Condition TriggerIsOne = new Compare(Trigger, ComparisonOperator.Equal, (short)1);
@@ -57,11 +57,11 @@ public sealed class ConditionWatchTests
         var watch = new ConditionWatch(new AllOf([TriggerIsOne, ReadyIsTrue]));
         Baseline(watch, (Trigger, (short)0), (Ready, false));
 
-        Assert.False(watch.Observe(Trigger.Address, (short)1, false));
-        Assert.True(watch.Observe(Ready.Address, true, false));
-        Assert.False(watch.Observe(Ready.Address, true, false));
-        Assert.False(watch.Observe(Trigger.Address, (short)0, false));
-        Assert.True(watch.Observe(Trigger.Address, (short)1, false));
+        Assert.False(Observe(watch, Trigger, (short)1, false));
+        Assert.True(Observe(watch, Ready, true, false));
+        Assert.False(Observe(watch, Ready, true, false));
+        Assert.False(Observe(watch, Trigger, (short)0, false));
+        Assert.True(Observe(watch, Trigger, (short)1, false));
     }
 
     // An event lasts one notification: a rising edge while Ready holds
@@ -72,13 +72,13 @@ public sealed class ConditionWatchTests
         var watch = new ConditionWatch(new AllOf([new Edge(Bit, EventKind.RisingEdge), ReadyIsTrue]));
         Baseline(watch, (Bit, false), (Ready, true));
 
-        Assert.True(watch.Observe(Bit.Address, true, false));
-        Assert.False(watch.Observe(Ready.Address, true, false));
-        Assert.False(watch.Observe(Bit.Address, false, false));
-        Assert.True(watch.Observe(Bit.Address, true, false));
-        Assert.False(watch.Observe(Ready.Address, false, false));
-        Assert.False(watch.Observe(Bit.Address, false, false));
-        Assert.False(watch.Observe(Bit.Address, true, false));
+        Assert.True(Observe(watch, Bit, true, false));
+        Assert.False(Observe(watch, Ready, true, false));
+        Assert.False(Observe(watch, Bit, false, false));
+        Assert.True(Observe(watch, Bit, true, false));
+        Assert.False(Observe(watch, Ready, false, false));
+        Assert.False(Observe(watch, Bit, false, false));
+        Assert.False(Observe(watch, Bit, true, false));
     }
 
     // An "any" condition becomes true when its first state holds, and that is
@@ -91,8 +91,8 @@ public sealed class ConditionWatchTests
         var watch = new ConditionWatch(new AnyOf([TriggerIsOne, ReadyIsTrue]));
         Baseline(watch, (Trigger, (short)0), (Ready, false));
 
-        Assert.True(watch.Observe(Ready.Address, true, false));
-        Assert.False(watch.Observe(Trigger.Address, (short)1, false));
+        Assert.True(Observe(watch, Ready, true, false));
+        Assert.False(Observe(watch, Trigger, (short)1, false));
     }
 
     // A negation holds exactly when what it negates stops holding, and that
@@ -105,7 +105,7 @@ public sealed class ConditionWatchTests
         var watch = new ConditionWatch(new NotOf(ReadyIsTrue));
         Baseline(watch, (Ready, true));
 
-        Assert.True(watch.Observe(Ready.Address, false, false));
+        Assert.True(Observe(watch, Ready, false, false));
     }
 
     // A comparison on a tag that cannot be read is unknown, and so is its
@@ -123,11 +123,11 @@ public sealed class ConditionWatchTests
         foreach (ConditionWatch watch in new[] { both, either })
         {
             Baseline(watch, (Trigger, (short)0), (Ready, true));
-            Assert.False(watch.Observe(Ready.Address, null, fromTheStart));
+            Assert.False(Observe(watch, Ready, null, fromTheStart));
         }
 
-        Assert.False(both.Observe(Trigger.Address, (short)1, false));
-        Assert.True(either.Observe(Trigger.Address, (short)1, false));
+        Assert.False(Observe(both, Trigger, (short)1, false));
+        Assert.True(Observe(either, Trigger, (short)1, false));
     }
 
     // While a tag cannot be read, what was last known of the condition
@@ -143,10 +143,10 @@ public sealed class ConditionWatchTests
         var watch = new ConditionWatch(new AllOf([TriggerIsOne, new NotOf(ReadyIsTrue)]));
         Baseline(watch, (Trigger, before), (Ready, false));
 
-        Assert.False(watch.Observe(Ready.Address, null, false));
-        Assert.False(watch.Observe(Trigger.Address, (short)1, false));
+        Assert.False(Observe(watch, Ready, null, false));
+        Assert.False(Observe(watch, Trigger, (short)1, false));
 
-        Assert.Equal(starts, watch.Observe(Ready.Address, false, false));
+        Assert.Equal(starts, Observe(watch, Ready, false, false));
     }
 
     // A condition never known to be false starts nothing on coming true: a
@@ -158,10 +158,10 @@ public sealed class ConditionWatchTests
     {
         var watch = new ConditionWatch(TriggerIsOne);
 
-        Assert.False(watch.Observe(Trigger.Address, null, true));
-        Assert.False(watch.Observe(Trigger.Address, (short)1, false));
-        Assert.False(watch.Observe(Trigger.Address, (short)0, false));
-        Assert.True(watch.Observe(Trigger.Address, (short)1, false));
+        Assert.False(Observe(watch, Trigger, null, true));
+        Assert.False(Observe(watch, Trigger, (short)1, false));
+        Assert.False(Observe(watch, Trigger, (short)0, false));
+        Assert.True(Observe(watch, Trigger, (short)1, false));
     }
 
     // After a restart a condition already true may be a request already
@@ -173,12 +173,60 @@ public sealed class ConditionWatchTests
     {
         var watch = new ConditionWatch(TriggerIsOne);
 
-        Assert.False(watch.Observe(Trigger.Address, (short)1, true));
-        Assert.False(watch.Observe(Trigger.Address, (short)1, false));
-        Assert.False(watch.Observe(Trigger.Address, (short)1, false));
-        Assert.False(watch.Observe(Trigger.Address, (short)1, false));
-        Assert.False(watch.Observe(Trigger.Address, (short)0, false));
-        Assert.True(watch.Observe(Trigger.Address, (short)1, false));
+        Assert.False(Observe(watch, Trigger, (short)1, true));
+        Assert.False(Observe(watch, Trigger, (short)1, false));
+        Assert.False(Observe(watch, Trigger, (short)1, false));
+        Assert.False(Observe(watch, Trigger, (short)1, false));
+        Assert.False(Observe(watch, Trigger, (short)0, false));
+        Assert.True(Observe(watch, Trigger, (short)1, false));
+    }
+
+    // A tag that stops being read has not changed, and read again it has only if
+    // it holds another value than the last one read: back to the same value is
+    // the request already served, another is one raised meanwhile and starts
+    // once. A tag unread when watching began has its baseline in the first
+    // value read. Tried on a change event that loses its tag at 5. Risk: every
+    // loss of a counter for an instant running its last request again, twice.
+    [Theory]
+    [InlineData((short)5, (short)5, false)]
+    [InlineData((short)5, (short)6, true)]
+    [InlineData(null, (short)5, false)]
+    public void ATagThatStopsBeingRead_HasNotChanged_UntilItHoldsAnotherValue(short? before, short after, bool starts)
+    {
+        var watch = new ConditionWatch(new Edge(Trigger, EventKind.Changed));
+        Observe(watch, Trigger, before, isFirst: true);
+
+        Assert.False(Observe(watch, Trigger, null, isFirst: false));
+        Assert.Equal(starts, Observe(watch, Trigger, after, isFirst: false));
+        Assert.True(Observe(watch, Trigger, (short)9, isFirst: false));
+    }
+
+    // Values that arrived together are judged together, in whatever order they
+    // are listed: a trigger raised beside an interlock that closed, or can no
+    // longer be read, starts nothing, and an edge beside the state it needs
+    // starts. Risk: a run started past an interlock already heard closed, or a
+    // request lost, for the order in which the tags of one answer are looked at.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ValuesThatArrivedTogether_AreJudgedTogether(bool triggerLast)
+    {
+        var interlocked = new ConditionWatch(new AllOf([TriggerIsOne, new NotOf(ReadyIsTrue)]));
+        var unreadable = new ConditionWatch(new AllOf([TriggerIsOne, new NotOf(ReadyIsTrue)]));
+        var edge = new ConditionWatch(new AllOf([new Edge(Bit, EventKind.RisingEdge), ReadyIsTrue]));
+        Baseline(interlocked, (Trigger, (short)0), (Ready, false));
+        Baseline(unreadable, (Trigger, (short)0), (Ready, false));
+        Baseline(edge, (Bit, false), (Ready, false));
+
+        Assert.False(interlocked.Observe(Together((Trigger, (short)1), (Ready, true)), isFirst: false));
+        Assert.False(unreadable.Observe(Together((Trigger, (short)1), (Ready, null)), isFirst: false));
+        Assert.True(edge.Observe(Together((Bit, true), (Ready, true)), isFirst: false));
+
+        IReadOnlyList<WatchedValue> Together(params (PlcTag Tag, object? Value)[] values)
+        {
+            WatchedValue[] heard = [.. values.Select(value => new WatchedValue(value.Tag.Address, value.Value, null))];
+            return triggerLast ? [.. heard.Reverse()] : heard;
+        }
     }
 
     // A change event starts a run at every new value but never at the first
@@ -192,12 +240,12 @@ public sealed class ConditionWatchTests
     {
         var watch = new ConditionWatch(new Edge(Trigger, EventKind.Changed));
 
-        Assert.False(watch.Observe(Trigger.Address, (short)3, true));
-        Assert.True(watch.Observe(Trigger.Address, (short)4, false));
-        Assert.False(watch.Observe(Trigger.Address, (short)4, false));
-        Assert.True(watch.Observe(Trigger.Address, (short)5, false));
-        Assert.True(watch.Observe(Trigger.Address, (short)6, false));
-        Assert.True(watch.Observe(Trigger.Address, (short)7, false));
+        Assert.False(Observe(watch, Trigger, (short)3, true));
+        Assert.True(Observe(watch, Trigger, (short)4, false));
+        Assert.False(Observe(watch, Trigger, (short)4, false));
+        Assert.True(Observe(watch, Trigger, (short)5, false));
+        Assert.True(Observe(watch, Trigger, (short)6, false));
+        Assert.True(Observe(watch, Trigger, (short)7, false));
     }
 
     // A numeric comparison starts a run when the value crosses into the
@@ -209,9 +257,9 @@ public sealed class ConditionWatchTests
         var watch = new ConditionWatch(new Compare(Trigger, ComparisonOperator.GreaterOrEqual, (short)10));
         Baseline(watch, (Trigger, (short)0));
 
-        Assert.False(watch.Observe(Trigger.Address, (short)9, false));
-        Assert.True(watch.Observe(Trigger.Address, (short)10, false));
-        Assert.False(watch.Observe(Trigger.Address, (short)12, false));
+        Assert.False(Observe(watch, Trigger, (short)9, false));
+        Assert.True(Observe(watch, Trigger, (short)10, false));
+        Assert.False(Observe(watch, Trigger, (short)12, false));
     }
 
     // Each comparison starts a run exactly when the value becomes such that
@@ -239,7 +287,7 @@ public sealed class ConditionWatchTests
         var watch = new ConditionWatch(new Compare(Trigger, comparison, (short)10));
         Baseline(watch, (Trigger, from));
 
-        Assert.Equal(starts, watch.Observe(Trigger.Address, to, false));
+        Assert.Equal(starts, Observe(watch, Trigger, to, false));
     }
 
     // An edge is one change of one bit in its own direction: the other
@@ -260,9 +308,9 @@ public sealed class ConditionWatchTests
     public void AnEdge_IsAChangeInItsOwnDirection(EventKind kind, bool? from, bool to, bool starts)
     {
         var watch = new ConditionWatch(new Edge(Bit, kind));
-        Assert.False(watch.Observe(Bit.Address, from, isFirst: true));
+        Assert.False(Observe(watch, Bit, from, isFirst: true));
 
-        Assert.Equal(starts, watch.Observe(Bit.Address, to, isFirst: false));
+        Assert.Equal(starts, Observe(watch, Bit, to, isFirst: false));
     }
 
     // A value that cannot be ordered against the configured one, being of
@@ -289,11 +337,14 @@ public sealed class ConditionWatchTests
         Assert.Equal([Trigger.Address, Ready.Address], watch.Tags.Select(tag => tag.Address));
     }
 
+    private static bool Observe(ConditionWatch watch, PlcTag tag, object? value, bool isFirst) =>
+        watch.Observe([new WatchedValue(tag.Address, value, null)], isFirst);
+
     private static void Baseline(ConditionWatch watch, params (PlcTag Tag, object Value)[] values)
     {
         foreach ((PlcTag tag, object value) in values)
         {
-            Assert.False(watch.Observe(tag.Address, value, true));
+            Assert.False(Observe(watch, tag, value, true));
         }
     }
 }

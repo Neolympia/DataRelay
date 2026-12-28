@@ -679,6 +679,25 @@ public sealed class ProgramRunnerTests : IDisposable
         AssertAnswer(succeeded: true, ErrorCode.None);
     }
 
+    // A session given up starts nothing more, though the PLC still speaks on it
+    // until the station has closed it. Tried by raising the trigger after the
+    // session was lost. Risk: a PLC whose trust was just taken away starting
+    // procedures with its data for as long as it keeps the station from
+    // finishing what it was doing.
+    [Fact]
+    public async Task AStartFromASessionGivenUp_StartsNothing()
+    {
+        _plc.Set(InputAddress, 1);
+        await using ProgramRunner runner = await ArmAsync(Standard());
+
+        _plc.DropConnection("The PLC's certificate is no longer trusted.");
+        _plc.Raise(TriggerAddress, (short)1);
+        await runner.DrainAsync();
+
+        Assert.Empty(_executor.Calls);
+        Assert.Empty(_plc.Writes);
+    }
+
     // An unreadable value is a run even inside a condition that would not
     // start on it, a change of the stamp while the trigger is 0: whether
     // the condition holds cannot be known, and the PLC learns it through the

@@ -1,15 +1,13 @@
-using DataRelay.Engine.Diagnostics;
-
 namespace DataRelay.Engine.Pieces;
 
-// What a watched tag is heard to hold. The first call carries the value the
-// tag already held when the watch began, never a change: isFirst lets the
-// runner take it as the baseline for edge detection without treating it as
-// a start. Each later call carries a value the tag took since, at least one
-// that differs from the call before. A value the tag's type cannot hold
-// arrives as null with the error that says why, since the session cannot
-// throw on the thread that delivers it.
-public delegate void WatchedValueHandler(object? value, TransactionError? unreadable, bool isFirst);
+// What the tags watched together are heard to hold, each at most once in a
+// call. Those that reached the session together arrive in one call, or a
+// condition would be judged on some of what is already known. isFirst says
+// they are what the tags already held when the watch began, never changes:
+// the runner takes them as the baseline for edge detection without treating
+// them as a start. Later calls carry values the tags took since, at least one
+// that differs from the call before.
+public delegate void WatchedValuesHandler(IReadOnlyList<WatchedValue> heard, bool isFirst);
 
 // Everything the engine needs from a PLC, and nothing about how a protocol
 // does it. Reads and writes take whole lists on purpose: each is one round
@@ -28,14 +26,15 @@ public interface IPlcSession : IAsyncDisposable
     // session starts with none.
     event EventHandler<PlcWarning>? Warned;
 
-    // Tells onValue the tag's value and then its changes. With readEveryMs,
-    // one of the protocol's IPlcProtocol.OverclockIntervals, the tag is read
-    // at that interval; without, the protocol hears its changes as it best
-    // can. Disposing the result stops the calls.
+    // Tells onValues the tags' values and then their changes; it watches all
+    // of them or, throwing, none. With readEveryMs, one of the protocol's
+    // IPlcProtocol.OverclockIntervals, the tags are read at that interval;
+    // without, the protocol hears their changes as it best can. Disposing the
+    // result stops the calls.
     Task<IAsyncDisposable> WatchAsync(
-        PlcTag tag,
+        IReadOnlyList<PlcTag> tags,
         int? readEveryMs,
-        WatchedValueHandler onValue,
+        WatchedValuesHandler onValues,
         CancellationToken ct);
 
     Task<IReadOnlyList<object?>> ReadAsync(IReadOnlyList<PlcTag> tags, CancellationToken ct);

@@ -7,14 +7,15 @@ namespace DataRelay.Protocols.OpcUa;
 // The start conditions of a session's overclocked transactions that share one
 // interval, read with one request per tick in place of the subscription's
 // notifications: a read is not held to the server's minimum sampling interval.
-// Each watched tag hears its first value as a subscription's first notification
-// would tell it, then only the values that differ from the last it heard. A
+// Each start condition hears its tags' first values as a subscription's first
+// notifications would tell them, then only the values that differ from the last
+// it heard, all those of one read together. A
 // read that fails starts nothing and is logged once until a read succeeds
 // again. The next read waits for the one in flight, so ticks missed meanwhile
 // are skipped, never queued.
 internal sealed partial class OverclockReader : IAsyncDisposable
 {
-    private readonly Func<IReadOnlyList<PlcTag>, CancellationToken, Task<IReadOnlyList<OverclockReading>>> _read;
+    private readonly Func<IReadOnlyList<PlcTag>, CancellationToken, Task<IReadOnlyList<WatchedValue>>> _read;
     private readonly ILogger _logger;
     private readonly object _gate = new();
     private readonly CancellationTokenSource _stop = new();
@@ -28,7 +29,7 @@ internal sealed partial class OverclockReader : IAsyncDisposable
     private IReadOnlyList<PlcTag> _tags = [];
 
     internal OverclockReader(
-        Func<IReadOnlyList<PlcTag>, CancellationToken, Task<IReadOnlyList<OverclockReading>>> read,
+        Func<IReadOnlyList<PlcTag>, CancellationToken, Task<IReadOnlyList<WatchedValue>>> read,
         ILogger logger)
     {
         _read = read;
@@ -53,19 +54,19 @@ internal sealed partial class OverclockReader : IAsyncDisposable
         }
     }
 
-    internal IAsyncDisposable Watch(PlcTag tag, WatchedValueHandler onValue)
+    internal IAsyncDisposable Watch(IReadOnlyList<PlcTag> tags, WatchedValuesHandler onValues)
     {
-        var watched = new Watched(tag, onValue);
+        var watched = new Watched(tags, onValues);
         lock (_gate)
         {
             _watched = [.. _watched, watched];
-            _tags = [.. _watched.Select(entry => entry.Tag)];
+            _tags = [.. _watched.SelectMany(entry => entry.Tags)];
         }
 
         return new Unwatch(this, watched);
     }
 
-    // One tick: reads every watched tag and tells each one what changed.
+    // One tick: reads every watched tag and tells each condition what changed.
     internal async Task ReadOnceAsync(CancellationToken ct)
     {
         Watched[] watched;
@@ -81,7 +82,7 @@ internal sealed partial class OverclockReader : IAsyncDisposable
             return;
         }
 
-        IReadOnlyList<OverclockReading> readings;
+        IReadOnlyList<WatchedValue> readings;
         try
         {
             readings = await _read(tags, ct);
@@ -117,9 +118,11 @@ internal sealed partial class OverclockReader : IAsyncDisposable
             Log.ReadAgain(_logger);
         }
 
-        for (int i = 0; i < watched.Length; i++)
+        int first = 0;
+        foreach (Watched condition in watched)
         {
-            watched[i].Hear(readings[i]);
+            condition.Hear(readings, first);
+            first += condition.Tags.Count;
         }
     }
 
@@ -137,7 +140,7 @@ internal sealed partial class OverclockReader : IAsyncDisposable
         lock (_gate)
         {
             _watched = [.. _watched.Where(entry => !ReferenceEquals(entry, watched))];
-            _tags = [.. _watched.Select(entry => entry.Tag)];
+            _tags = [.. _watched.SelectMany(entry => entry.Tags)];
         }
     }
 
@@ -158,27 +161,48 @@ internal sealed partial class OverclockReader : IAsyncDisposable
         }
     }
 
-    private sealed class Watched(PlcTag tag, WatchedValueHandler onValue)
+    // The tags of one start condition.
+    private sealed class Watched(IReadOnlyList<PlcTag> tags, WatchedValuesHandler onValues)
     {
-        private bool _heard;
-        private OverclockReading _last;
+        // Null until the first read.
+        private WatchedValue[]? _last;
 
-        public PlcTag Tag { get; } = tag;
+        public IReadOnlyList<PlcTag> Tags { get; } = tags;
 
-        // A read already under way when the tag was let go tells it nothing.
+        // A read already under way when the tags were let go tells nothing.
         public volatile bool Removed;
 
-        public void Hear(OverclockReading reading)
+        // The condition's own readings start at first.
+        public void Hear(IReadOnlyList<WatchedValue> readings, int first)
         {
-            if (Removed || (_heard && Equals(_last.Value, reading.Value) && Equals(_last.Unreadable, reading.Unreadable)))
+            if (Removed)
             {
                 return;
             }
 
-            bool initial = !_heard;
-            _heard = true;
-            _last = reading;
-            onValue(reading.Value, reading.Unreadable, initial);
+            if (_last is null)
+            {
+                _last = [.. readings.Skip(first).Take(Tags.Count)];
+                onValues([.. _last], isFirst: true);
+                return;
+            }
+
+            // Most ticks change nothing, and cost no list.
+            List<WatchedValue>? changed = null;
+            for (int i = 0; i < _last.Length; i++)
+            {
+                WatchedValue reading = readings[first + i];
+                if (_last[i] != reading)
+                {
+                    _last[i] = reading;
+                    (changed ??= []).Add(reading);
+                }
+            }
+
+            if (changed is not null)
+            {
+                onValues(changed, isFirst: false);
+            }
         }
     }
 

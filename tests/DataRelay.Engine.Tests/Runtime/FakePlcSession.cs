@@ -11,7 +11,7 @@ public sealed class FakePlcSession : IPlcSession
     private readonly object _gate = new();
     private readonly Dictionary<string, object?> _values = [];
     private readonly Dictionary<string, TransactionError> _unreadable = [];
-    private readonly List<(string Address, WatchedValueHandler Handler)> _watches = [];
+    private readonly List<(IReadOnlyList<PlcTag> Tags, WatchedValuesHandler Handler)> _watches = [];
     private readonly Dictionary<string, int> _watched = [];
     private readonly Dictionary<string, int?> _overclocks = [];
     private readonly Dictionary<string, List<WeakReference>> _listeners = [];
@@ -63,6 +63,7 @@ public sealed class FakePlcSession : IPlcSession
 
     public TimeSpan WriteDelay { get; set; }
 
+    // One for each start condition watched, whatever its tags.
     public int WatchCount
     {
         get
@@ -107,37 +108,45 @@ public sealed class FakePlcSession : IPlcSession
 
     // Changes a tag and tells whoever watches it, the way a data change
     // notification would arrive from a server.
-    public void Raise(string address, object? value)
-    {
-        List<WatchedValueHandler> handlers;
-        lock (_gate)
-        {
-            _values[address] = value;
-            _unreadable.Remove(address);
-            handlers = _watches.Where(s => s.Address == address).Select(s => s.Handler).ToList();
-        }
+    public void Raise(string address, object? value) => RaiseTogether((address, value));
 
-        foreach (WatchedValueHandler handler in handlers)
-        {
-            handler(value, unreadable: null, isFirst: false);
-        }
-    }
+    // Changes tags whose new values reach whoever watches them together, as
+    // one message of a server carries them.
+    public void RaiseTogether(params (string Address, object? Value)[] values) =>
+        Raise([.. values.Select(value => new WatchedValue(value.Address, value.Value, null))]);
 
     // Changes a tag to what its type cannot carry and notifies its
     // watchers with the error, as the real session does.
-    public void RaiseUnreadable(string address, TransactionError error)
+    public void RaiseUnreadable(string address, TransactionError error) => Raise([new WatchedValue(address, null, error)]);
+
+    private void Raise(WatchedValue[] values)
     {
-        List<WatchedValueHandler> handlers;
+        List<(IReadOnlyList<PlcTag> Tags, WatchedValuesHandler Handler)> watches;
         lock (_gate)
         {
-            _values[address] = null;
-            _unreadable[address] = error;
-            handlers = _watches.Where(s => s.Address == address).Select(s => s.Handler).ToList();
+            foreach (WatchedValue value in values)
+            {
+                _values[value.Address] = value.Value;
+                if (value.Unreadable is { } error)
+                {
+                    _unreadable[value.Address] = error;
+                }
+                else
+                {
+                    _unreadable.Remove(value.Address);
+                }
+            }
+
+            watches = [.. _watches];
         }
 
-        foreach (WatchedValueHandler handler in handlers)
+        foreach ((IReadOnlyList<PlcTag> tags, WatchedValuesHandler handler) in watches)
         {
-            handler(null, error, isFirst: false);
+            WatchedValue[] heard = [.. values.Where(value => tags.Any(tag => tag.Address == value.Address))];
+            if (heard.Length > 0)
+            {
+                handler(heard, isFirst: false);
+            }
         }
     }
 
@@ -171,9 +180,9 @@ public sealed class FakePlcSession : IPlcSession
     }
 
     public async Task<IAsyncDisposable> WatchAsync(
-        PlcTag tag,
+        IReadOnlyList<PlcTag> tags,
         int? readEveryMs,
-        WatchedValueHandler onValue,
+        WatchedValuesHandler onValues,
         CancellationToken ct)
     {
         if (WatchHold is { } hold)
@@ -181,8 +190,6 @@ public sealed class FakePlcSession : IPlcSession
             await hold(ct);
         }
 
-        object? current;
-        TransactionError? unreadable;
         if (WatchFailure is not null)
         {
             throw new TransactionException(WatchFailure);
@@ -193,23 +200,33 @@ public sealed class FakePlcSession : IPlcSession
             throw WatchCrash;
         }
 
-        (string Address, WatchedValueHandler Handler) entry = (tag.Address, onValue);
+        (IReadOnlyList<PlcTag> Tags, WatchedValuesHandler Handler) entry = (tags, onValues);
+        WatchedValue[] current;
         lock (_gate)
         {
-            _overclocks[entry.Address] = readEveryMs;
             _watches.Add(entry);
-            _watched[entry.Address] = _watched.GetValueOrDefault(entry.Address) + 1;
-            if (!_listeners.TryGetValue(entry.Address, out List<WeakReference>? listeners))
+            foreach (PlcTag tag in tags)
             {
-                _listeners[entry.Address] = listeners = [];
+                _overclocks[tag.Address] = readEveryMs;
+                _watched[tag.Address] = _watched.GetValueOrDefault(tag.Address) + 1;
+                if (!_listeners.TryGetValue(tag.Address, out List<WeakReference>? listeners))
+                {
+                    _listeners[tag.Address] = listeners = [];
+                }
+
+                listeners.Add(new WeakReference(onValues.Target));
             }
 
-            listeners.Add(new WeakReference(onValue.Target));
-            current = _values.TryGetValue(entry.Address, out object? held) ? held : Zero(tag.Type);
-            _unreadable.TryGetValue(entry.Address, out unreadable);
+            current =
+            [
+                .. tags.Select(tag => new WatchedValue(
+                    tag.Address,
+                    _values.TryGetValue(tag.Address, out object? held) ? held : Zero(tag.Type),
+                    _unreadable.GetValueOrDefault(tag.Address)))
+            ];
         }
 
-        onValue(current, unreadable, isFirst: true);
+        onValues(current, isFirst: true);
         return new Watch(() =>
         {
             if (UnwatchCrash is not null)
