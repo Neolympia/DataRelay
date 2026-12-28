@@ -123,7 +123,12 @@ export default function App() {
   if (access.user === null) {
     return marked(
       access.setupRequired || access.restarting ? (
-        <FirstStartScreen restarting={access.restarting === true} keyPasswordsOffered={access.keyPasswordsOffered === true} onDone={refresh} />
+        <FirstStartScreen
+          restarting={access.restarting === true}
+          accountsMissing={access.accountsMissing === true}
+          keyPasswordsOffered={access.keyPasswordsOffered === true}
+          onDone={refresh}
+        />
       ) : (
         <AccessScreen setup={false} onDone={refresh} />
       ),

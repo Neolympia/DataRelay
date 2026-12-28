@@ -40,6 +40,7 @@ const zh: Messages = {
   "access.setupAlreadyDone": "第一个账户已存在。",
   "access.setupBusy": "正在创建第一个账户或正在进行恢复。请几秒后重试。",
   "firstStart.title": "首次启动",
+  "firstStart.accountsMissingTitle": "缺少账户",
   "firstStart.intro": "此 DataRelay 尚无账户。请开始新安装，或恢复此计算机所替代的安装。",
   "firstStart.new": "新安装",
   "firstStart.newHint": "创建第一个账户，从零开始设置站点。",
@@ -71,7 +72,7 @@ const zh: Messages = {
   "firstStart.restarting": "恢复已就位；DataRelay 正在重新启动以加载它。",
   "access.setupNeedsCode": "要从其他计算机创建第一个账户，请输入 DataRelay 日志中的一次性代码。",
   "access.setupAccountsMissing":
-    "此 DataRelay 有站点但没有账户：账户已被删除，或数据文件夹恢复时缺少账户。要创建第一个账户，请输入 DataRelay 日志中的一次性代码。",
+    "此 DataRelay 有站点但没有账户：账户已被删除，或数据文件夹恢复时缺少账户。只能在运行 DataRelay 的计算机上，以管理员身份打开的终端中（Linux 上使用 sudo）创建第一个账户或进行恢复。",
   "access.recoverFromTerminal": "只能在运行 DataRelay 的计算机的终端中恢复所有者的密码。",
   "access.notEncrypted": "从其他计算机访问时，DataRelay 只通过 HTTPS 应答。请打开它的 https:// 地址。",
   "access.nameRequired": "请输入用户名。",

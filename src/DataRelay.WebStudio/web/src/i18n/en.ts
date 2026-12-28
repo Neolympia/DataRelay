@@ -45,6 +45,7 @@ const en = {
   "access.setupAlreadyDone": "The first account already exists.",
   "access.setupBusy": "The first account is being created or a restore is in progress. Try again in a few seconds.",
   "firstStart.title": "First start",
+  "firstStart.accountsMissingTitle": "Accounts missing",
   "firstStart.intro": "This DataRelay has no account yet. Start a new installation, or restore the installation this computer replaces.",
   "firstStart.new": "New installation",
   "firstStart.newHint": "Create the first account and set up the stations from scratch.",
@@ -79,7 +80,7 @@ const en = {
   "firstStart.restarting": "A restore is in place; DataRelay is restarting to load it.",
   "access.setupNeedsCode": "To create the first account from another computer, enter the one-time code from DataRelay's log.",
   "access.setupAccountsMissing":
-    "This DataRelay has stations but no accounts: they were removed, or the data folder came back without them. To create the first account, enter the one-time code from DataRelay's log.",
+    "This DataRelay has stations but no accounts: they were removed, or the data folder came back without them. The first account, or a restore, is made only on the computer DataRelay runs on, from a terminal opened as administrator (on Linux, with sudo).",
   "access.recoverFromTerminal": "An owner's password is recovered only from a terminal on the computer DataRelay runs on.",
   "access.notEncrypted": "DataRelay answers only over HTTPS from another computer. Open it at its https:// address.",
   "access.nameRequired": "Enter a name.",

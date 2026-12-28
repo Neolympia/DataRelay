@@ -13,9 +13,10 @@ namespace DataRelay.WebStudio.Access;
 //
 // Stations with no account are no fresh installation: the accounts' file was
 // taken away, or a copy of the data folder came back without it. Whoever did
-// that may be anybody who sits at this computer, so the page here asks for
-// the code too (AccountsMissing). The local channel does not: whoever opens
-// it reads the log as well.
+// that may be anybody who sits at this computer, and on Windows anybody there
+// reads the log too, so there is no code then: only the local channel, which
+// the system's administrators and DataRelay's own account open, makes the
+// first account or restores (AccountsMissing).
 public sealed class SetupGate(UserStore users, bool stationsKept = false)
 {
     private const string Restarting = "A restore is in place; DataRelay starts again to put it to use.";
@@ -26,7 +27,7 @@ public sealed class SetupGate(UserStore users, bool stationsKept = false)
     private const int Taken = 1;
     private const int Restored = 2;
 
-    private readonly string? _code = users.IsEmpty ? OneTimeCode.New() : null;
+    private readonly string? _code = users.IsEmpty && !stationsKept ? OneTimeCode.New() : null;
     private int _state;
 
     public bool Restoring => Volatile.Read(ref _state) == Restored;
@@ -43,9 +44,9 @@ public sealed class SetupGate(UserStore users, bool stationsKept = false)
 
     // Null when this request may make the first account or restore: no
     // restore in place, no account yet, and from this computer or with the
-    // one-time code, which nobody but the channel goes without while the
-    // accounts are missing. A request that came through a proxy looks local without
-    // being so; it needs the code like any other.
+    // one-time code; over the local channel alone while the accounts are
+    // missing. A request that came through a proxy looks local without being
+    // so; it needs the code like any other.
     public IResult? WhyClosed(HttpContext context, string? code)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -65,7 +66,7 @@ public sealed class SetupGate(UserStore users, bool stationsKept = false)
         }
 
         return (AccountsMissing
-            ? new Refusal("access.setupAccountsMissing", "This DataRelay has stations but no accounts, so it is no new installation: the first account needs the one-time code printed in DataRelay's log.")
+            ? new Refusal("access.setupAccountsMissing", "This DataRelay has stations but no accounts, so it is no new installation: the first account, or a restore, is made only with DataRelay setup, from a terminal opened as administrator on the computer it runs on.")
             : new Refusal("access.setupNeedsCode", "From another computer, the first account needs the one-time code printed in DataRelay's log."))
             .As(StatusCodes.Status403Forbidden);
     }

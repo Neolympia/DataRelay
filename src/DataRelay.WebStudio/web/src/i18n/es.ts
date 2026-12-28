@@ -43,6 +43,7 @@ const es: Messages = {
   "access.setupAlreadyDone": "La primera cuenta ya existe.",
   "access.setupBusy": "Se está creando la primera cuenta o hay una restauración en curso. Inténtelo de nuevo en unos segundos.",
   "firstStart.title": "Primer inicio",
+  "firstStart.accountsMissingTitle": "Faltan las cuentas",
   "firstStart.intro": "Este DataRelay aún no tiene ninguna cuenta. Inicie una instalación nueva o restaure la instalación a la que sustituye este equipo.",
   "firstStart.new": "Instalación nueva",
   "firstStart.newHint": "Cree la primera cuenta y configure las estaciones desde cero.",
@@ -78,7 +79,7 @@ const es: Messages = {
   "firstStart.restarting": "Hay una restauración aplicada; DataRelay se está reiniciando para cargarla.",
   "access.setupNeedsCode": "Para crear la primera cuenta desde otro equipo, introduzca el código de un solo uso del registro de DataRelay.",
   "access.setupAccountsMissing":
-    "Este DataRelay tiene estaciones pero ninguna cuenta: se eliminaron, o la carpeta de datos volvió sin ellas. Para crear la primera cuenta, introduzca el código de un solo uso del registro de DataRelay.",
+    "Este DataRelay tiene estaciones pero ninguna cuenta: se eliminaron, o la carpeta de datos volvió sin ellas. La primera cuenta, o una restauración, solo se hace en el equipo donde se ejecuta DataRelay, desde un terminal abierto como administrador (en Linux, con sudo).",
   "access.recoverFromTerminal": "La contraseña de un propietario solo se recupera desde un terminal del equipo donde se ejecuta DataRelay.",
   "access.notEncrypted": "Desde otro equipo, DataRelay solo responde por HTTPS. Ábralo en su dirección https://.",
   "access.nameRequired": "Introduzca un nombre.",

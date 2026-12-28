@@ -65,21 +65,23 @@ public static partial class StartupReport
     // A fresh installation has no accounts. Whoever sits at this machine can
     // create the first one; anyone else needs the code, which is why it goes
     // to the log and nowhere a browser can reach. Without the web (url null)
-    // only the local channel answers, and nobody else could use a code.
+    // only the local channel answers, and nobody else could use a code. With
+    // the accounts missing there is none, and only the channel makes one.
     public static void WriteSetup(ILogger logger, SetupGate gate, string? url, LocalChannel channel)
     {
         ArgumentNullException.ThrowIfNull(logger);
         ArgumentNullException.ThrowIfNull(gate);
         ArgumentNullException.ThrowIfNull(channel);
 
-        if (gate.Code is not { } code)
-        {
-            return;
-        }
-
         if (gate.AccountsMissing)
         {
             Log.AccountsMissing(logger);
+            return;
+        }
+
+        if (gate.Code is not { } code)
+        {
+            return;
         }
 
         if (url is null)
@@ -325,7 +327,7 @@ public static partial class StartupReport
         [LoggerMessage(6002, LogLevel.Warning, "No account exists yet. Open {Url} on this machine to create the first one; from another computer, use the one-time code {Code}.")]
         public static partial void SetupNeeded(ILogger logger, string url, string code);
 
-        [LoggerMessage(6030, LogLevel.Error, "There are stations but no accounts, so this is no new installation: the accounts' file was taken away, or the data folder came back without it. Find out how before going on; to have the accounts back, stop DataRelay and bring that file back, or restore a snapshot. Making the first account on the page now needs the one-time code on this machine too; DataRelay setup, from a terminal opened as administrator, does not ask for it.")]
+        [LoggerMessage(6030, LogLevel.Error, "There are stations but no accounts, so this is no new installation: the accounts' file was taken away, or the data folder came back without it. Find out how before going on; to have the accounts back, stop DataRelay and bring that file back, or restore a snapshot. The page makes no account now, on this machine either: only DataRelay setup does, from a terminal opened as administrator here.")]
         public static partial void AccountsMissing(ILogger logger);
 
         [LoggerMessage(6025, LogLevel.Information, "On this computer, DataRelay also answers on its local channel, {Channel}, open to the account it runs as and to the system's administrators.")]

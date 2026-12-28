@@ -31,6 +31,7 @@ public static class AccessEndpoints
             return Results.Ok(new
             {
                 setupRequired = gate.IsOpen,
+                accountsMissing = gate.AccountsMissing,
                 keyPasswordsOffered = gate.IsOpen && slots.WhyNotHere(context) is null,
                 restarting = gate.Restoring,
                 user = context.User.Identity?.IsAuthenticated == true

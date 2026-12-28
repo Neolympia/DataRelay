@@ -6,6 +6,9 @@ import type { Problem } from "./transactions";
 // another page open in the same browser from reading or changing anything.
 export type Access = {
   setupRequired: boolean;
+  // There are stations and no account: only a terminal on the computer DataRelay
+  // runs on makes the first.
+  accountsMissing?: boolean;
   // A restore at the first start is in place and DataRelay starts again.
   restarting?: boolean;
   // The first account may put the data key under its password: offered only

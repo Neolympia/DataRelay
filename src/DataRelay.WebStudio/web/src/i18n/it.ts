@@ -43,6 +43,7 @@ const it: Messages = {
   "access.setupAlreadyDone": "Il primo account esiste già.",
   "access.setupBusy": "Creazione del primo account o ripristino in corso. Riprova fra qualche secondo.",
   "firstStart.title": "Primo avvio",
+  "firstStart.accountsMissingTitle": "Account mancanti",
   "firstStart.intro": "Questo DataRelay non ha ancora nessun account. Avvia una nuova installazione oppure ripristina quella che questo computer sostituisce.",
   "firstStart.new": "Nuova installazione",
   "firstStart.newHint": "Crea il primo account e configura le stazioni da zero.",
@@ -79,7 +80,7 @@ const it: Messages = {
   "firstStart.restarting": "Ripristino completato; DataRelay si riavvia per caricarlo.",
   "access.setupNeedsCode": "Per creare il primo account da un altro computer, inserisci il codice monouso indicato nel log di DataRelay.",
   "access.setupAccountsMissing":
-    "Questo DataRelay ha stazioni ma nessun account: sono stati rimossi, o la cartella dei dati è tornata senza. Per creare il primo account, inserisci il codice monouso indicato nel log di DataRelay.",
+    "Questo DataRelay ha stazioni ma nessun account: sono stati rimossi, o la cartella dei dati è tornata senza. Il primo account, o un ripristino, si fa solo sul computer su cui gira DataRelay, da un terminale aperto come amministratore (su Linux, con sudo).",
   "access.recoverFromTerminal": "La password di un proprietario si recupera solo da un terminale sul computer su cui gira DataRelay.",
   "access.notEncrypted": "Da un altro computer DataRelay risponde solo in HTTPS. Aprilo al suo indirizzo https://.",
   "access.nameRequired": "Inserisci un nome.",

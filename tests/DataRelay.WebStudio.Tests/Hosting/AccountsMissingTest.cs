@@ -25,32 +25,34 @@ public sealed class AccountsMissingTest : IAsyncLifetime
         }
     }
 
-    // With stations and no accounts, the page on this computer makes the
-    // first account, or restores a snapshot, only with the code from the log,
-    // refused otherwise with a code of its own. Risk: whoever sits at the
-    // computer and got rid of the accounts' file made owner of a plant.
+    // With stations and no accounts, the page makes no first account and
+    // restores nothing, on this computer either: it is refused with a code of
+    // its own, no one-time code exists, and who asks is told the accounts are
+    // missing before typing anything. Risk: whoever sits at the computer, and on
+    // Windows reads the log DataRelay writes there as anybody may, made owner of
+    // a plant whose accounts' file went missing.
     [Fact]
-    public async Task OnThisComputer_TheFirstAccountNeedsTheCode()
+    public async Task OnThisComputer_ThePageMakesNoAccount()
     {
         HttpClient client = Host.NewClient();
         var account = new { name = StudioHost.AdminName, password = StudioHost.AdminPassword, code = (string?)null };
 
         HttpResponseMessage without = await StudioHost.PostAsync(client, "/api/access/setup", account);
         HttpResponseMessage restore = await StudioHost.PostAsync(client, "/api/first-start/restore", new { });
-        HttpResponseMessage with = await StudioHost.PostAsync(client, "/api/access/setup", account with { code = Host.Service<SetupGate>().Code });
+        string who = await client.GetStringAsync("/api/access", Ct);
 
         Assert.Equal(HttpStatusCode.Forbidden, without.StatusCode);
         Assert.Contains("access.setupAccountsMissing", await without.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.Forbidden, restore.StatusCode);
-        Assert.Equal(HttpStatusCode.OK, with.StatusCode);
+        Assert.Null(Host.Service<SetupGate>().Code);
+        Assert.Contains("\"accountsMissing\":true", who, StringComparison.Ordinal);
     }
 
-    // The local channel asks for no code even then: only the account
-    // DataRelay runs as and the system's administrators open it, who read the
-    // log anyway. Risk: the computer's administrator kept out of a plant
-    // whose log they cannot find.
+    // The local channel makes the first account even then: only the account
+    // DataRelay runs as and the system's administrators open it. Risk: a plant
+    // whose accounts went missing with no way back in.
     [Fact]
-    public async Task OnTheLocalChannel_TheFirstAccountNeedsNoCode()
+    public async Task OnTheLocalChannel_TheFirstAccountIsMade()
     {
         HttpResponseMessage made = await StudioHost.PostAsync(Host.NewChannelClient(), "/api/access/setup", new { name = StudioHost.AdminName, password = StudioHost.AdminPassword });
 

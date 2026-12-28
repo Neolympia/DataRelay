@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { asksForCode, setupBody } from "./setupBody";
 
 describe("asksForCode", () => {
-  // Rule: the field for the one-time code opens on both refusals that ask for
-  // it, from another computer and from this one with the accounts missing, and
-  // on no other. Risk: a form that says a code is needed and has nowhere to
-  // type it.
-  it("opens the field on each refusal that asks for the code", () => {
-    expect(["access.setupNeedsCode", "access.setupAccountsMissing", "access.setupBusy", null].map(asksForCode)).toEqual([true, true, false, false]);
+  // Rule: the field for the one-time code opens on the refusal that asks for
+  // it, from another computer, and on no other, the one for missing accounts
+  // included, for which no code exists. Risk: a form that says a code is needed
+  // and has nowhere to type it, or that asks for one nobody can find.
+  it("opens the field on the refusal that asks for the code", () => {
+    expect(["access.setupNeedsCode", "access.setupAccountsMissing", "access.setupBusy", null].map(asksForCode)).toEqual([true, false, false, false]);
   });
 });
 

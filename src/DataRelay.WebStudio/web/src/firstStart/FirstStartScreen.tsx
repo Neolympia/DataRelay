@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { AccessScreen } from "../AccessScreen";
 import { useI18n } from "../i18n";
-import { ScreenState, ScreenTitle, StandaloneFrame, stepText } from "../StandaloneFrame";
+import { Path, ScreenState, ScreenTitle, StandaloneFrame, stepText } from "../StandaloneFrame";
 import { NewInstallationSign, RestoreSign } from "./icons";
 import { RestoreSnapshot } from "./RestoreSnapshot";
 
-// How often the page asks again while DataRelay starts again, so it moves on
-// to the sign-in by itself once the restore is in use.
+// How often the page asks again while DataRelay starts again, or its first
+// account is made in a terminal, so it moves on to the sign-in by itself.
 const RetryMs = 3000;
 
 // One of the two ways out of a first start: a plate, as a station is, that
@@ -29,22 +29,33 @@ function Choice({ sign, title, text, onChoose }: { sign: ReactNode; title: strin
 // first account, or a restore from the snapshot and key copy of the one it
 // replaces. Once a restore is in place DataRelay stops and its service
 // manager starts it again; meanwhile the page says so, and asks again until
-// the sign-in answers.
-export function FirstStartScreen({ restarting, keyPasswordsOffered, onDone }: { restarting: boolean; keyPasswordsOffered: boolean; onDone: () => void }) {
+// the sign-in answers. An installation whose accounts are missing offers
+// neither: the page says where the first account is made, and asks again too.
+export function FirstStartScreen({
+  restarting,
+  accountsMissing,
+  keyPasswordsOffered,
+  onDone,
+}: {
+  restarting: boolean;
+  accountsMissing: boolean;
+  keyPasswordsOffered: boolean;
+  onDone: () => void;
+}) {
   const { t } = useI18n();
   const [path, setPath] = useState<"choose" | "new" | "restore">("choose");
   const [restored, setRestored] = useState(false);
   const waiting = restarting || restored;
 
   useEffect(() => {
-    if (!waiting) {
+    if (!waiting && !accountsMissing) {
       return;
     }
     const timer = setInterval(onDone, RetryMs);
     return () => clearInterval(timer);
-  }, [waiting, onDone]);
+  }, [waiting, accountsMissing, onDone]);
 
-  if (path === "new" && !waiting) {
+  if (path === "new" && !waiting && !accountsMissing) {
     return <AccessScreen setup onDone={onDone} onBack={() => setPath("choose")} keyPasswordsOffered={keyPasswordsOffered} />;
   }
 
@@ -57,6 +68,12 @@ export function FirstStartScreen({ restarting, keyPasswordsOffered, onDone }: { 
             {t("firstStart.restartingState")}
           </ScreenState>
           <p className={stepText}>{t("firstStart.restartingText")}</p>
+        </div>
+      ) : accountsMissing ? (
+        <div className="space-y-4">
+          <ScreenTitle>{t("firstStart.accountsMissingTitle")}</ScreenTitle>
+          <p className={stepText}>{t("access.setupAccountsMissing")}</p>
+          <Path>DataRelay setup</Path>
         </div>
       ) : path === "restore" ? (
         <RestoreSnapshot onBack={() => setPath("choose")} onRestored={() => setRestored(true)} />

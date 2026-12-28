@@ -43,6 +43,7 @@ const ja: Messages = {
   "access.setupAlreadyDone": "最初のアカウントはすでに存在します。",
   "access.setupBusy": "最初のアカウントを作成中、または復元を適用中です。数秒後にもう一度お試しください。",
   "firstStart.title": "初回起動",
+  "firstStart.accountsMissingTitle": "アカウントがありません",
   "firstStart.intro":
     "この DataRelay にはまだアカウントがありません。新規インストールを開始するか、このコンピューターが置き換えるインストールを復元してください。",
   "firstStart.new": "新規インストール",
@@ -77,7 +78,7 @@ const ja: Messages = {
   "firstStart.restarting": "復元の準備ができました。DataRelay は読み込みのため再起動しています。",
   "access.setupNeedsCode": "別のコンピューターから最初のアカウントを作成するには、DataRelay のログに出力されたワンタイムコードを入力してください。",
   "access.setupAccountsMissing":
-    "この DataRelay にはステーションがありますが、アカウントがありません。削除されたか、データフォルダーがアカウントなしで戻されています。最初のアカウントを作成するには、DataRelay のログに出力されたワンタイムコードを入力してください。",
+    "この DataRelay にはステーションがありますが、アカウントがありません。削除されたか、データフォルダーがアカウントなしで戻されています。最初のアカウントの作成と復元は、DataRelay が動作しているコンピューターで、管理者として開いたターミナル（Linux では sudo）からのみ行えます。",
   "access.recoverFromTerminal": "オーナーのパスワードを回復できるのは、DataRelay が動作しているコンピューターのターミナルからだけです。",
   "access.notEncrypted": "別のコンピューターからは、DataRelay は HTTPS でのみ応答します。https:// アドレスで開いてください。",
   "access.nameRequired": "ユーザー名を入力してください。",

@@ -44,6 +44,7 @@ const de: Messages = {
   "access.setupAlreadyDone": "Das erste Konto existiert bereits.",
   "access.setupBusy": "Das erste Konto wird gerade angelegt oder eine Wiederherstellung läuft. Versuchen Sie es in einigen Sekunden erneut.",
   "firstStart.title": "Erster Start",
+  "firstStart.accountsMissingTitle": "Konten fehlen",
   "firstStart.intro":
     "Dieses DataRelay hat noch kein Konto. Beginnen Sie eine neue Installation oder stellen Sie die Installation wieder her, die dieser Computer ersetzt.",
   "firstStart.new": "Neue Installation",
@@ -81,7 +82,7 @@ const de: Messages = {
   "firstStart.restarting": "Eine Wiederherstellung steht an; DataRelay startet neu, um sie zu laden.",
   "access.setupNeedsCode": "Um das erste Konto von einem anderen Computer aus anzulegen, geben Sie den Einmalcode aus dem Log von DataRelay ein.",
   "access.setupAccountsMissing":
-    "Dieses DataRelay hat Stationen, aber keine Konten: Sie wurden entfernt, oder der Datenordner kam ohne sie zurück. Um das erste Konto anzulegen, geben Sie den Einmalcode aus dem Log von DataRelay ein.",
+    "Dieses DataRelay hat Stationen, aber keine Konten: Sie wurden entfernt, oder der Datenordner kam ohne sie zurück. Das erste Konto oder eine Wiederherstellung ist nur auf dem Computer möglich, auf dem DataRelay läuft, in einem als Administrator geöffneten Terminal (unter Linux mit sudo).",
   "access.recoverFromTerminal": "Das Passwort eines Eigentümers lässt sich nur in einem Terminal auf dem Computer wiederherstellen, auf dem DataRelay läuft.",
   "access.notEncrypted": "Von einem anderen Computer aus antwortet DataRelay nur über HTTPS. Öffnen Sie es unter seiner https://-Adresse.",
   "access.nameRequired": "Geben Sie einen Namen ein.",

@@ -44,9 +44,10 @@ public sealed class StartupReportTest
     // the web, the page's address and the one-time code for another
     // computer; without it, the local channel, and no code, since nothing
     // but this computer can reach DataRelay then. With stations and no
-    // accounts it first says, as an error, that the accounts are missing: read
+    // accounts it only says, as an error, that the accounts are missing: read
     // as a new installation, that would hide somebody at work on the data
-    // folder. Without the line nobody
+    // folder, and on Windows anybody at the computer reads the log and would
+    // find a code there. Without the line nobody
     // would know where to begin; a code printed for nobody would only sit in
     // the log.
     [Fact]
@@ -72,7 +73,7 @@ public sealed class StartupReportTest
 
             var missing = new RecordingLogger();
             StartupReport.WriteSetup(missing, new SetupGate(users, stationsKept: true), LocalListening.Default.Url, channel);
-            Assert.Equal([AccountsMissing, SetupWithCode], missing.Events);
+            Assert.Equal([AccountsMissing], missing.Events);
         }
         finally
         {
