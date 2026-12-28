@@ -410,6 +410,35 @@ public sealed class DeviceSearchTests
         Assert.Equal(StationAddresses.MostAtOnce, asked);
     }
 
+    // A name that found no room to be asked is asked at the next reading, and
+    // one that was asked is not. Tried with as many slow names as are asked at
+    // once before the one that waits. Risk: a few names nobody answers for
+    // making every other station's PLC look free to be added again.
+    [Fact]
+    public async Task ANameThatFoundNoRoom_IsAskedAgain()
+    {
+        List<string> asked = [];
+        var slow = new TaskCompletionSource<IPAddress[]>();
+        var addresses = new StationAddresses(
+            (name, _) =>
+            {
+                lock (asked)
+                {
+                    asked.Add(name);
+                }
+
+                return name == "known.plant" ? Task.FromResult<IPAddress[]>([Ip("10.0.0.2")]) : slow.Task;
+            },
+            TimeProvider.System);
+        StationHost[] stations = [.. Enumerable.Range(0, StationAddresses.MostAtOnce).Select(at => new StationHost($"Station {at}", $"slow{at}.plant")), new StationHost("Line1", "known.plant")];
+
+        Assert.Empty(await addresses.OfAsync(stations));
+        slow.SetResult([]);
+
+        Assert.Equal("Line1", (await addresses.OfAsync(stations))[Ip("10.0.0.2")]);
+        Assert.Equal(StationAddresses.MostAtOnce + 1, asked.Count);
+    }
+
     // One search at a time: asking while one runs begins none, whoever
     // asks and whatever for, and its results serve until they are too old or
     // a person asks again. Risk: every person who opens the window doubling
@@ -665,6 +694,21 @@ public sealed class DeviceSearchTests
         Assert.False((await quiet.RunAsync()).LeftOut);
     }
 
+    // A probe that stopped at the most it keeps on a cable makes the search
+    // say it left something out. Risk: a hostile device filling a cable's
+    // list with made up ones, and a person told that the PLC they look for is
+    // not there.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AProbeThatStoppedAtItsMost_IsSaid(bool leftOut)
+    {
+        var links = new TestLinks(null, Device(null, A)) { LeftOut = leftOut };
+        await using var bench = new SearchBench([new TestProbe("one", null, links)], networks: Network("10.0.0.1", 30));
+
+        Assert.Equal(leftOut, (await bench.RunAsync()).LeftOut);
+    }
+
     // As many ranges as a search takes, the limit itself, are accepted and
     // gone through. Risk: the largest request a person may make refused for
     // being at the limit.
@@ -683,10 +727,12 @@ public sealed class DeviceSearchTests
     // Beyond the addresses it goes through, a search asks at most
     // SearchRun.MostExtra more, those where devices were seen on the cables
     // or named by others in a network too large to go through, and those
-    // they name in turn: the count is kept across the rounds. Tried with
+    // they name in turn: the count is kept across the rounds, and the search
+    // says it left some out. Tried with
     // 600 devices on a cable at addresses not gone through, each naming a
     // neighbour at another. Risk: a device naming neighbours without end
-    // keeping a search on a plant's network for as long as it likes.
+    // keeping a search on a plant's network for as long as it likes, or
+    // keeping a PLC from being asked with nobody told.
     [Fact]
     public async Task WhatIsAskedBeyondTheAddressesGoneThrough_HasALimit()
     {
@@ -702,9 +748,10 @@ public sealed class DeviceSearchTests
         await using var bench = new SearchBench([new TestProbe("one", addresses, cable)], networks: Network("10.0.0.1", 16));
         int gone = Network("10.0.0.1", 16).Addresses().Count();
 
-        await bench.RunAsync();
+        SearchStatus status = await bench.RunAsync();
 
         Assert.Equal(gone + SearchRun.MostExtra, addresses.Asked.Count);
+        Assert.True(status.LeftOut);
     }
 
     // More ranges than a search takes are refused whole. Risk: a request

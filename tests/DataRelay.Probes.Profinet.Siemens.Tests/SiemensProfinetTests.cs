@@ -75,7 +75,7 @@ public sealed class SiemensProfinetTests
         using var frames = new TestFrames(request => [Recorded.Answer(Recorded.IdOf(request))], fails: true);
         var running = new RunningProfinet(new ProfinetProbe(), [SiemensProfinet.Instance], frames, Timeout.InfiniteTimeSpan);
 
-        FoundDevice found = Assert.Single(await running.OnAsync(Recorded.Link, new Dictionary<string, string>(), TestContext.Current.CancellationToken));
+        FoundDevice found = Assert.Single((await running.OnAsync(Recorded.Link, new Dictionary<string, string>(), TestContext.Current.CancellationToken)).Devices);
 
         Assert.Equal(
             new FoundDevice("Siemens", "S7-1500", null, null, "plcxb1.profinetxainterfacexb1036c", IPAddress.Parse("10.0.5.12"), PhysicalAddress.Parse("AC6417000083")),

@@ -22,12 +22,15 @@ public sealed class TestLinks(ProbeObstacle? obstacle, params FoundDevice[] devi
         }
     }
 
+    // Whether it stopped at the most it keeps.
+    public bool LeftOut { get; init; }
+
     // Thrown when asked what keeps it off the cables.
     public Exception? Fault { get; init; }
 
     public ProbeObstacle? Obstacle() => Fault is null ? obstacle : throw Fault;
 
-    public Task<IReadOnlyList<FoundDevice>> OnAsync(ProbeLink link, IReadOnlyDictionary<string, string> fields, CancellationToken ct)
+    public Task<HeardDevices> OnAsync(ProbeLink link, IReadOnlyDictionary<string, string> fields, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(link);
         lock (_gate)
@@ -35,6 +38,6 @@ public sealed class TestLinks(ProbeObstacle? obstacle, params FoundDevice[] devi
             _heard.Add(link.Interface);
         }
 
-        return Task.FromResult<IReadOnlyList<FoundDevice>>(devices);
+        return Task.FromResult(new HeardDevices(devices, LeftOut));
     }
 }

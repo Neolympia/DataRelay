@@ -13,5 +13,5 @@ public interface ILinkProbing
     // does.
     ProbeObstacle? Obstacle();
 
-    Task<IReadOnlyList<FoundDevice>> OnAsync(ProbeLink link, IReadOnlyDictionary<string, string> fields, CancellationToken ct);
+    Task<HeardDevices> OnAsync(ProbeLink link, IReadOnlyDictionary<string, string> fields, CancellationToken ct);
 }

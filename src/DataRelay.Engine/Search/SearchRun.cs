@@ -161,6 +161,11 @@ internal sealed partial class SearchRun : IDisposable
             await AskAllAsync(more, ct);
         }
 
+        if (Seen().Any(seen => !asked.Contains(seen.Address)))
+        {
+            LeaveOut();
+        }
+
         await PacedAsync(Seen(), seen => KnockAsync(seen.Address, seen.Controller, ct), ct);
     }
 
@@ -269,9 +274,14 @@ internal sealed partial class SearchRun : IDisposable
             Expect(each.Source, cables.Length);
             foreach (ProbeLink cable in cables)
             {
-                IReadOnlyList<FoundDevice> devices = await GuardedAsync(
-                    each.Probe.Probe.Name, cable.Address, each.Links.Wait, token => each.Links.OnAsync(cable, FieldsOf(each.Probe), token), ct) ?? [];
-                Keep(each.Probe, devices, each.Source, null);
+                HeardDevices heard = await GuardedAsync(
+                    each.Probe.Probe.Name, cable.Address, each.Links.Wait, token => each.Links.OnAsync(cable, FieldsOf(each.Probe), token), ct) ?? HeardDevices.None;
+                Keep(each.Probe, heard.Devices, each.Source, null);
+                if (heard.LeftOut)
+                {
+                    LeaveOut();
+                }
+
                 Advance(each.Source);
             }
         }));
@@ -392,6 +402,14 @@ internal sealed partial class SearchRun : IDisposable
         lock (_gate)
         {
             return _findings.Seen();
+        }
+    }
+
+    private void LeaveOut()
+    {
+        lock (_gate)
+        {
+            _findings.LeaveOut();
         }
     }
 

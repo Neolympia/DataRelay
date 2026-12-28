@@ -17,10 +17,11 @@ internal static class SearchStudio
     // No search reaches it: it is in no network nor range.
     public const string DeviceAddress = "203.0.113.9";
 
-    // At any address it is asked about, the one device.
-    public static TestAddresses Addresses() => new((_, _) => Task.FromResult<IReadOnlyList<FoundDevice>>(
+    // At any address it is asked about, the one device, at each of its own.
+    public static TestAddresses Addresses(params string[] others) => new((_, _) => Task.FromResult<IReadOnlyList<FoundDevice>>(
     [
-        new FoundDevice(TestCatalog.Name, "CPU 1", "6ES7", "V1", "press", IPAddress.Parse(DeviceAddress), System.Net.NetworkInformation.PhysicalAddress.Parse("0200000000AB")),
+        .. others.Prepend(DeviceAddress).Select(address =>
+            new FoundDevice(TestCatalog.Name, "CPU 1", "6ES7", "V1", "press", IPAddress.Parse(address), System.Net.NetworkInformation.PhysicalAddress.Parse("0200000000AB"))),
     ]));
 
     // The protocol's servers answer as the knock given, or are switched off.

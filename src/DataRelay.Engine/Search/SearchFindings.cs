@@ -26,6 +26,8 @@ internal sealed class SearchFindings(SearchScope scope, int neighbours)
     // Whether something seen was left out, the limits being reached.
     public bool LeftOut { get; private set; }
 
+    public void LeaveOut() => LeftOut = true;
+
     // The devices kept; the one at the address asked takes the MAC this
     // computer's system reached that address at.
     public FoundDevice[] Keep(string probe, int rank, IReadOnlyList<FoundDevice> devices, int source, (IPAddress Asked, PhysicalAddress Mac)? reached)
@@ -45,7 +47,7 @@ internal sealed class SearchFindings(SearchScope scope, int neighbours)
         bool isNeighbour = device.NeighbourOf is not null;
         if (_places == MostSightings || (isNeighbour && _neighbours == MostNeighbours))
         {
-            LeftOut = true;
+            LeaveOut();
             return false;
         }
 

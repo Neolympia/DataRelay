@@ -35,7 +35,7 @@ public sealed class RunningProfinetTests
         RunningProfinet running = Running(frames, Siemens);
         var clock = System.Diagnostics.Stopwatch.StartNew();
 
-        Assert.Equal([Cpu], await running.OnAsync(Recorded.Link, NoFields, Ct));
+        Assert.Equal([Cpu], (await running.OnAsync(Recorded.Link, NoFields, Ct)).Devices);
         Assert.True(clock.Elapsed < running.Wait, $"Took {clock.Elapsed}.");
         Assert.True(frames.Disposed);
     }
@@ -50,7 +50,7 @@ public sealed class RunningProfinetTests
     {
         using var frames = new TestFrames(request => [Recorded.Answer(thisRequest ? Recorded.IdOf(request) : ~Recorded.IdOf(request))]);
 
-        Assert.Empty(await Running(frames, (ushort)vendor).OnAsync(Recorded.Link, NoFields, Ct));
+        Assert.Empty((await Running(frames, (ushort)vendor).OnAsync(Recorded.Link, NoFields, Ct)).Devices);
     }
 
     // A network that goes down meanwhile keeps what had answered, and one
@@ -63,21 +63,23 @@ public sealed class RunningProfinetTests
     {
         using var frames = new TestFrames(request => [Recorded.Answer(Recorded.IdOf(request))], fails: true, opens);
 
-        Assert.Equal(found, (await Running(frames, Siemens).OnAsync(Recorded.Link, NoFields, Ct)).Count);
+        Assert.Equal(found, (await Running(frames, Siemens).OnAsync(Recorded.Link, NoFields, Ct)).Devices.Count);
     }
 
     // Past the most devices a network holds the search ends, whatever goes
-    // on answering. Risk: one hostile host filling the memory with made up
-    // devices.
+    // on answering, and says it may have left some out. Risk: one hostile host
+    // filling the memory with made up devices, or keeping the PLCs out of the
+    // list with nobody told.
     [Fact]
     public async Task On_StopsAtTheMostDevices()
     {
         using var frames = new TestFrames(request => Endless(Recorded.IdOf(request)));
 
-        IReadOnlyList<FoundDevice> found = await new RunningProfinet(new ProfinetProbe(), [new TestProfinetBridge(Siemens)], frames, Timeout.InfiniteTimeSpan)
+        HeardDevices found = await new RunningProfinet(new ProfinetProbe(), [new TestProfinetBridge(Siemens)], frames, Timeout.InfiniteTimeSpan)
             .OnAsync(Recorded.Link, NoFields, Ct);
 
-        Assert.Equal(RunningProfinet.MostDevices, found.Count);
+        Assert.Equal(RunningProfinet.MostDevices, found.Devices.Count);
+        Assert.True(found.LeftOut);
     }
 
     // What no bridge recognises does not count towards the most: a PLC that
@@ -93,7 +95,10 @@ public sealed class RunningProfinetTests
             Recorded.Answer(Recorded.IdOf(request)),
         ]);
 
-        Assert.Equal([Cpu], await Running(frames, Siemens).OnAsync(Recorded.Link, NoFields, Ct));
+        HeardDevices found = await Running(frames, Siemens).OnAsync(Recorded.Link, NoFields, Ct);
+
+        Assert.Equal([Cpu], found.Devices);
+        Assert.False(found.LeftOut);
     }
 
     // A search stopped halfway comes out as a cancellation, at once, and
@@ -104,7 +109,7 @@ public sealed class RunningProfinetTests
     {
         using var frames = new TestFrames(_ => []);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Ct);
-        Task<IReadOnlyList<FoundDevice>> search = new RunningProfinet(new ProfinetProbe(), [], frames, Timeout.InfiniteTimeSpan)
+        Task<HeardDevices> search = new RunningProfinet(new ProfinetProbe(), [], frames, Timeout.InfiniteTimeSpan)
             .OnAsync(Recorded.Link, NoFields, stop.Token);
 
         await stop.CancelAsync();
@@ -158,7 +163,7 @@ public sealed class RunningProfinetTests
             return [];
         });
 
-        Assert.Empty(await Running(frames, Siemens).OnAsync(Recorded.Link with { Own = PhysicalAddress.None }, NoFields, Ct));
+        Assert.Empty((await Running(frames, Siemens).OnAsync(Recorded.Link with { Own = PhysicalAddress.None }, NoFields, Ct)).Devices);
         Assert.False(sent);
     }
 
@@ -186,7 +191,7 @@ public sealed class RunningProfinetTests
     {
         IRunningProbe running = new ProfinetProbe().Start(new ProbeStart([], NullLoggerFactory.Instance));
 
-        Assert.Empty(await running.Links!.OnAsync(Recorded.Link, NoFields, Ct));
+        Assert.Empty((await running.Links!.OnAsync(Recorded.Link, NoFields, Ct)).Devices);
     }
 
     private static RunningProfinet Running(TestFrames frames, ushort vendor) =>

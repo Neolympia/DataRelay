@@ -182,6 +182,12 @@ public static class SearchCommand
     private static string Device(JsonElement device)
     {
         var text = new StringBuilder(string.Join("  ", DeviceParts.Select(part => CommandKit.TextOf(device, part))));
+        string[] others = [.. device.GetProperty("otherAddresses").EnumerateArray().Select(address => address.GetString()!)];
+        if (others.Length > 0)
+        {
+            text.Append(CultureInfo.InvariantCulture, $"  also at {string.Join(", ", others)}");
+        }
+
         foreach (JsonElement answer in device.GetProperty("answers").EnumerateArray())
         {
             text.Append(CultureInfo.InvariantCulture, $"  {answer.GetProperty("protocol").GetString()} {answer.GetProperty("address").GetString()}:{answer.GetProperty("port").GetInt32()}");

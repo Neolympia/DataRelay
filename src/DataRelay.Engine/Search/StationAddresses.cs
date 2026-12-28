@@ -50,9 +50,21 @@ internal sealed class StationAddresses(Func<string, CancellationToken, Task<IPAd
         using var time = new CancellationTokenSource(Wait, clock);
         try
         {
+            await _room.WaitAsync(time.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            // Never asked, so nothing is known of it: kept as a name nobody
+            // knows, the PLC of a station would look free for as long as the
+            // search's results are kept. The next reading asks again.
+            _resolved.TryRemove(name, out _);
+            return [];
+        }
+
+        try
+        {
             // Off the caller's thread and no longer than that: a system's
             // resolver may block, or not heed the token.
-            await _room.WaitAsync(time.Token);
             return await Task.Run(() => AskAsync(name, time.Token), CancellationToken.None).WaitAsync(time.Token);
         }
         catch (Exception e) when (e is SocketException or OperationCanceledException or ArgumentException)

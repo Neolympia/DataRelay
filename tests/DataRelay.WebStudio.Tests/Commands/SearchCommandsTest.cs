@@ -17,13 +17,14 @@ public sealed class SearchCommandsTest
 
     // The command waits for the search and writes what it found; one another
     // person stopped did not go through everything, and the exit code says
-    // so. What a probe asks is asked without echo and reaches it. Risk: a
-    // script that takes half a search for the plant's every device, or a
-    // password among the arguments.
+    // so. A device is written with every address it has. What a probe asks is
+    // asked without echo and reaches it. Risk: a script that takes half a
+    // search for the plant's every device, a second address of a PLC that
+    // passes for another PLC's, or a password among the arguments.
     [Fact]
     public async Task ASearch_IsWaitedFor_AndOneCutShortSaysSo()
     {
-        TestAddresses addresses = SearchStudio.Addresses();
+        TestAddresses addresses = SearchStudio.Addresses("203.0.113.10");
         (StudioHost host, _) = await SearchStudio.StartAsync(addresses);
         await using StudioHost running = host;
 
@@ -35,7 +36,7 @@ public sealed class SearchCommandsTest
 
         Assert.Equal((ExitCode.Done, ExitCode.Fault, ExitCode.Done), (joined.Exit, searched.Exit, shown.Exit));
         Assert.Contains("Stopped", searched.Error, StringComparison.Ordinal);
-        Assert.Contains($"Test  CPU 1  6ES7  V1  press  {SearchStudio.DeviceAddress}  02:00:00:00:00:AB  OutsideNetworks", searched.Out, StringComparison.Ordinal);
+        Assert.Contains($"Test  CPU 1  6ES7  V1  press  {SearchStudio.DeviceAddress}  02:00:00:00:00:AB  OutsideNetworks  also at 203.0.113.10", searched.Out, StringComparison.Ordinal);
         Assert.Contains("Link  test  Not on this computer.", searched.Out, StringComparison.Ordinal);
         Assert.Contains("Range  10.9.0.1 - 10.9.3.255", searched.Out, StringComparison.Ordinal);
         Assert.Equal(searched.Out, shown.Out);

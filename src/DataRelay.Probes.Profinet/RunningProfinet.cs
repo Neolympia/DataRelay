@@ -48,7 +48,7 @@ internal sealed class RunningProfinet : IRunningProbe, ILinkProbing
     internal static FoundDevice? Recognise(IReadOnlyList<IProfinetBridge> bridges, ProfinetDevice device) =>
         bridges.Select(bridge => bridge.Recognise(device)).FirstOrDefault(found => found is not null);
 
-    public async Task<IReadOnlyList<FoundDevice>> OnAsync(ProbeLink link, IReadOnlyDictionary<string, string> fields, CancellationToken ct)
+    public async Task<HeardDevices> OnAsync(ProbeLink link, IReadOnlyDictionary<string, string> fields, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(link);
 
@@ -56,7 +56,7 @@ internal sealed class RunningProfinet : IRunningProbe, ILinkProbing
         if (link.Own.GetAddressBytes().Length != DcpFrame.MacBytes)
         {
             // A tunnel or another network with no Ethernet below it.
-            return [];
+            return HeardDevices.None;
         }
 
         // Only what a bridge recognises counts towards the most: the rest of a
@@ -65,7 +65,7 @@ internal sealed class RunningProfinet : IRunningProbe, ILinkProbing
         using IFrameChannel? channel = _frames.Open(link);
         if (channel is null)
         {
-            return [];
+            return HeardDevices.None;
         }
 
         // Drawn for each search, so an answer to another program's Identify
@@ -97,6 +97,6 @@ internal sealed class RunningProfinet : IRunningProbe, ILinkProbing
 
         // A network that failed as the search was stopped is still a stop.
         ct.ThrowIfCancellationRequested();
-        return [.. found.Values];
+        return new HeardDevices([.. found.Values], LeftOut: found.Count == MostDevices);
     }
 }
