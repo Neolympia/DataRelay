@@ -82,7 +82,7 @@ public static class AccessSetup
                 options.Events.OnValidatePrincipal = ValidateAsync;
                 options.Events.OnCheckSlidingExpiration = context =>
                 {
-                    context.ShouldRenew &= context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<AskedByThePageItself>() is null;
+                    context.ShouldRenew &= !AskedByThePageItself.Is(context.HttpContext);
                     return Task.CompletedTask;
                 };
             });

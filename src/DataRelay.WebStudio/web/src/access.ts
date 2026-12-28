@@ -70,8 +70,10 @@ export type Locked = {
   codeLocation: string;
 };
 
-export async function readAccess(): Promise<Access> {
-  const response = await studioFetch("/api/access");
+// Asked with nobody at the page, it does not lengthen the session
+// (AskedByThePageItself on the server).
+export async function readAccess(unattended = false): Promise<Access> {
+  const response = await studioFetch("/api/access", unattended ? { headers: { "X-DataRelay-Unattended": "1" } } : {});
   return (await response.json()) as Access;
 }
 
@@ -126,6 +128,41 @@ function keepProof(proof: string) {
   }
 }
 
+// The proof goes with the session: the other tabs, which hear of it, look at
+// who is signed in again.
+export async function signOut(): Promise<Outcome> {
+  const outcome = await send("/api/access/sign-out");
+  if (outcome.ok) {
+    tabProof = "";
+    try {
+      localStorage.removeItem(proofKey);
+    } catch {
+      // Kept for this tab alone, which has just dropped it.
+    }
+  }
+  return outcome;
+}
+
+const refusals = new EventTarget();
+const unauthorized = "unauthorized";
+
+// Calls back when the session may have ended or changed: a call refused for
+// want of one, or another tab that signed out or in. Returns what stops it.
+export function onSessionChange(changed: () => void): () => void {
+  const stored = (event: StorageEvent) => {
+    // No key is a storage emptied whole.
+    if (event.key === proofKey || event.key === null) {
+      changed();
+    }
+  };
+  refusals.addEventListener(unauthorized, changed);
+  window.addEventListener("storage", stored);
+  return () => {
+    refusals.removeEventListener(unauthorized, changed);
+    window.removeEventListener("storage", stored);
+  };
+}
+
 // The headers every call to the API carries; without the first the server
 // refuses, so a page of another site, or of another port of this host, can
 // neither read nor change anything with the person's session. The proof is
@@ -144,6 +181,9 @@ export async function studioFetch(path: string, init: Omit<RequestInit, "headers
   const proof = response.headers.get(proofHeader);
   if (proof !== null) {
     keepProof(proof);
+  }
+  if (response.status === 401) {
+    refusals.dispatchEvent(new Event(unauthorized));
   }
   return response;
 }

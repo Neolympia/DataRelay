@@ -219,11 +219,13 @@ public sealed class CredentialApiTest : IAsyncLifetime
 
     // What a page left open asks for by itself does not lengthen its person's
     // session, while any request the person makes does; tried with every list
-    // a page asks again on a timer and with the live channel, which is made of
-    // requests where no WebSocket gets through, past half of the idle time,
+    // a page asks again on a timer, with the live channel, which is made of
+    // requests where no WebSocket gets through, and with who is signed in,
+    // asked by a page nobody touched and by one somebody did, past half of the idle time,
     // when the cookie is renewed. Risk: a page forgotten open on a panel that never
     // signs its integrator out.
     [Theory]
+    [InlineData("GET", "/api/access", true)]
     [InlineData("GET", "/api/credentials/standings")]
     [InlineData("GET", "/api/certificates")]
     [InlineData("GET", "/api/audit-copy")]
@@ -231,20 +233,25 @@ public sealed class CredentialApiTest : IAsyncLifetime
     [InlineData("GET", "/api/plcs")]
     [InlineData("GET", "/api/stations")]
     [InlineData("POST", "/hub/live/negotiate?negotiateVersion=1")]
-    public async Task WhatThePageAsksByItself_DoesNotLengthenTheSession(string method, string asked)
+    public async Task WhatThePageAsksByItself_DoesNotLengthenTheSession(string method, string asked, bool unattended = false)
     {
         var clock = new ManualClock();
         Host.Service<IOptionsMonitor<CookieAuthenticationOptions>>().Get(CookieAuthenticationDefaults.AuthenticationScheme).TimeProvider = clock;
         SessionCopy session = await Host.SessionCopyAsync(StudioHost.AdminName, StudioHost.AdminPassword);
         clock.Advance(TimeSpan.FromMinutes(20));
 
-        Assert.False(await RenewsAsync(new HttpMethod(method), asked));
-        Assert.True(await RenewsAsync(HttpMethod.Get, "/api/credentials"));
+        Assert.False(await RenewsAsync(new HttpMethod(method), asked, unattended));
+        Assert.True(await RenewsAsync(HttpMethod.Get, unattended ? asked : "/api/credentials"));
 
-        async Task<bool> RenewsAsync(HttpMethod by, string path)
+        async Task<bool> RenewsAsync(HttpMethod by, string path, bool unattended = false)
         {
             using var request = new HttpRequestMessage(by, path);
             session.SendWith(request);
+            if (unattended)
+            {
+                request.Headers.Add("X-DataRelay-Unattended", "1");
+            }
+
             using HttpResponseMessage response = await Host.NewCookielessClient().SendAsync(request, Ct);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             return response.Headers.Contains("Set-Cookie");

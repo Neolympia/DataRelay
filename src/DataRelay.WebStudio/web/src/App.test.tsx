@@ -1,8 +1,16 @@
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { read } from "./access";
 import App from "./App";
 import { json, serve, show } from "./testing";
+
+const person = (name: string) => ({ name, language: null, still: false, role: "Observer", grants: [], offer: [], capabilities: [], version: "1.0.0" });
+
+afterEach(() => {
+  vi.useRealTimers();
+  localStorage.clear();
+});
 
 describe("App", () => {
   // A page opened while the studio does not answer says so, and asks again
@@ -40,9 +48,8 @@ describe("App", () => {
   // person who walks away from the computer believing the session closed.
   it("says when the session could not be closed", async () => {
     let asked = 0;
-    const user = { name: "Mario", language: null, still: false, role: "Observer", grants: [], offer: [], capabilities: [], version: "1.0.0" };
     serve({
-      "GET /api/access": () => json({ user: asked > 1 ? null : user, setupRequired: false }),
+      "GET /api/access": () => json({ user: asked > 1 ? null : person("Mario"), setupRequired: false }),
       "POST /api/access/sign-out": () => {
         asked++;
         return asked > 1 ? json({}) : json({ code: "x", message: "The disk is full." }, 500);
@@ -61,5 +68,93 @@ describe("App", () => {
     await signOut();
     expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
     expect(screen.queryByText(/still signed in/)).toBeNull();
+  });
+
+  // Rule: a page open for somebody asks once a minute whether they are still
+  // signed in, and is cleared for the sign-in as soon as nobody is. The asking
+  // is marked as the page's own while nobody touches it, and not once somebody
+  // typed or pointed since the last time. Risk: a service account's key left on
+  // the screen of a shared computer for whoever comes next; a page left open
+  // that keeps its session alive by asking; or a person signed out while typing.
+  it("is cleared within a minute of the session's end", async () => {
+    vi.useFakeTimers();
+    let user: ReturnType<typeof person> | null = person("Mario");
+    const fetch = serve({ "GET /api/access": () => json({ user, setupRequired: false }) });
+    const minute = () => act(() => vi.advanceTimersByTimeAsync(60_000));
+    const lastMarked = () => {
+      const asked = fetch.mock.calls.filter(([path]) => path === "/api/access");
+      return "X-DataRelay-Unattended" in (asked.at(-1)?.[1]?.headers ?? {});
+    };
+    show(<App />);
+    await act(() => vi.advanceTimersByTimeAsync(0));
+    screen.getByRole("button", { name: /Mario/ });
+
+    await minute();
+    expect(lastMarked()).toBe(true);
+    fireEvent.keyDown(document.body, { key: "a" });
+    await minute();
+    expect(lastMarked()).toBe(false);
+    await minute();
+    expect(lastMarked()).toBe(true);
+    screen.getByRole("button", { name: /Mario/ });
+
+    user = null;
+    await minute();
+    screen.getByRole("heading", { name: "Sign in" });
+    expect(screen.queryByRole("button", { name: /Mario/ })).toBeNull();
+  });
+
+  // Rule: the page looks at once who is signed in when another tab signs out or
+  // in, when a call is refused for want of a session, and when the page is
+  // looked at again. Tried with each, a minute never passing. Risk: a person who
+  // signed out in one tab leaving what they were reading open in another.
+  it.each<[string, () => void]>([
+    ["another tab changed the session", () => window.dispatchEvent(new StorageEvent("storage", { key: "datarelay.session" }))],
+    ["a call was refused", () => void read("/api/anything")],
+    ["the page is looked at again", () => window.dispatchEvent(new Event("focus"))],
+  ])("looks who is signed in at once when %s", async (_, happens) => {
+    let user: ReturnType<typeof person> | null = person("Mario");
+    serve({ "GET /api/access": () => json({ user, setupRequired: false }), "GET /api/anything": () => new Response("", { status: 401 }) });
+    show(<App />);
+    await screen.findByRole("button", { name: /Mario/ });
+
+    user = null;
+    act(happens);
+
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
+  });
+
+  // Rule: nothing of one person's page stays in the next one's, while a page
+  // still its person's, or whose studio does not answer, keeps what was typed in
+  // it. Tried with a password typed and not sent, then the same person, no
+  // answer, and another person signed in from another tab. Risk: a new
+  // integrator sending what an administrator had typed, or an edit lost for a
+  // studio away for a moment.
+  it("keeps nothing of one person's page for another", async () => {
+    let answer = () => json({ user: person("Mario"), setupRequired: false });
+    serve({ "GET /api/access": () => answer() });
+    const looked = async () => {
+      await act(async () => {
+        window.dispatchEvent(new Event("focus"));
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+    };
+    show(<App />);
+    await screen.findByRole("button", { name: /Mario/ });
+    const typed = () => [...document.querySelectorAll<HTMLInputElement>("input[type=password]")].map((input) => input.value).join("");
+    fireEvent.change(document.querySelector("input[type=password]")!, { target: { value: "typed" } });
+
+    await looked();
+    expect(typed()).toBe("typed");
+    answer = () => {
+      throw new TypeError("Failed to fetch");
+    };
+    await looked();
+    expect(typed()).toBe("typed");
+
+    answer = () => json({ user: person("Anna"), setupRequired: false });
+    await looked();
+    screen.getByRole("button", { name: /Anna/ });
+    expect(typed()).toBe("");
   });
 });

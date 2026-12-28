@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
-import { readAccess, send, type Access, type Capability } from "./access";
+import { Fragment, lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { readAccess, send, signOut, type Access, type Capability } from "./access";
 import { AccessScreen } from "./AccessScreen";
 import { BootMark } from "./BootMark";
 import { isLanguage, useI18n } from "./i18n";
@@ -17,6 +17,7 @@ import { Shell, type View } from "./Shell";
 import { notice } from "./ui";
 import { StationsView } from "./StationsView";
 import { usePageTitle } from "./usePageTitle";
+import { useSessionWatch } from "./useSessionWatch";
 
 // Nothing behind the page answers without a session, so the page first asks
 // who is there: the first start's choice on a fresh installation, the
@@ -52,30 +53,36 @@ export default function App() {
   // Somebody signed in has the window named by the page they are on (Shell).
   usePageTitle(access?.user ? null : []);
 
+  const open = useCallback(
+    (next: Access) => {
+      if (isLanguage(next.user?.language)) {
+        // One that does not load leaves the page as it is: the same
+        // DataRelay that just answered serves the file, so the next
+        // refresh brings it.
+        void setLanguage(next.user.language);
+      }
+      if (next.user) {
+        setStill(next.user.still);
+      } else {
+        setStillSignedIn(false);
+      }
+      setUnreachable(false);
+      setAccess(next);
+    },
+    [setLanguage],
+  );
+
+  // What is on screen stays: a studio that is away for a while must
+  // not cost anybody the transaction they were editing. Only a page
+  // that has nothing yet says that nothing answers.
+  const away = useCallback(() => setUnreachable(true), []);
+
   const refresh = useCallback(() => {
-    readAccess()
-      .then((next) => {
-        if (isLanguage(next.user?.language)) {
-          // One that does not load leaves the page as it is: the same
-          // DataRelay that just answered serves the file, so the next
-          // refresh brings it.
-          void setLanguage(next.user.language);
-        }
-        if (next.user) {
-          setStill(next.user.still);
-        } else {
-          setStillSignedIn(false);
-        }
-        setUnreachable(false);
-        setAccess(next);
-      })
-      // What is on screen stays: a studio that is away for a while must
-      // not cost anybody the transaction they were editing. Only a page
-      // that has nothing yet says that nothing answers.
-      .catch(() => setUnreachable(true));
-  }, [setLanguage]);
+    readAccess().then(open).catch(away);
+  }, [open, away]);
 
   useEffect(refresh, [refresh, attempt]);
+  useSessionWatch(access?.user ?? null, open, away);
 
   useEffect(() => {
     if (!unreachable) {
@@ -154,8 +161,9 @@ export default function App() {
     </>
   );
 
+  // Another person's page is another: nothing of the one before stays in it.
   return marked(
-    <>
+    <Fragment key={user.name}>
       <Shell
         user={user}
         views={views}
@@ -167,7 +175,7 @@ export default function App() {
         onSignOut={() =>
           leave(() => {
             // Asked again either way: a session that had already ended is a refusal too.
-            void send("/api/access/sign-out").then((outcome) => {
+            void signOut().then((outcome) => {
               setStillSignedIn(!outcome.ok);
               refresh();
             });
@@ -210,6 +218,6 @@ export default function App() {
         </Suspense>
       </Shell>
       {leaving && <LeaveDialog {...leaving} />}
-    </>,
+    </Fragment>,
   );
 }

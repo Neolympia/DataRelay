@@ -5,9 +5,8 @@ import type { EngineSnapshot } from "./engine";
 
 // Holds the live picture of the engine. The first paint comes from the REST
 // endpoint so the page is never blank while the socket is negotiating, then
-// the hub takes over and pushes every change. Whenever the server stops
-// answering, lost is called so the page can check whether the session has
-// simply expired.
+// the hub takes over and pushes every change. Whenever the channel closes,
+// lost is called so the page can check whether the session has simply expired.
 export function useEngine(lost: () => void) {
   const [snapshot, setSnapshot] = useState<EngineSnapshot | null>(null);
   const [online, setOnline] = useState(false);
@@ -16,12 +15,7 @@ export function useEngine(lost: () => void) {
     let cancelled = false;
 
     studioFetch("/api/state")
-      .then((response) => {
-        if (response.status === 401) {
-          lost();
-        }
-        return response.json();
-      })
+      .then((response) => response.json())
       .then((state: EngineSnapshot) => {
         if (!cancelled) {
           setSnapshot((current) => (current === null ? state : current));

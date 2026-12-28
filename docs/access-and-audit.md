@@ -21,6 +21,10 @@ out ends the session on the server too: a copy of its cookie no longer works.
 A browser sends a cookie to every port of a computer, so the cookie alone opens
 nothing: the page keeps a second secret of the session, which only pages served
 from DataRelay's own address and port can read, and sends it with every request.
+A session nobody uses ends after 30 minutes, and any after 12 hours. The page
+then clears itself within a minute, and at once when its person signs out in
+another tab: what was typed and not saved goes with it. Typing, pointing or
+scrolling counts as use.
 
 ## Roles and permissions
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { read, send } from "./access";
+import { read, send, signOut } from "./access";
 
 // Every module of the page, as text, to find who calls fetch() itself.
 const sources = import.meta.glob<string>(["./**/*.ts", "./**/*.tsx", "!./**/*.test.ts", "!./**/*.test.tsx"], { query: "?raw", import: "default", eager: true });
@@ -69,6 +69,32 @@ describe("the session's proof", () => {
 
     expect(fetch.mock.calls[1][1]?.headers).toMatchObject({ "X-DataRelay-Session": "first" });
     expect(fetch.mock.calls[3][1]?.headers).toMatchObject({ "X-DataRelay-Session": "second" });
+  });
+});
+
+describe("signing out", () => {
+  // Rule: the proof goes with the session it opened, from the browser's storage
+  // too, and stays when the studio could not close it. Risk: the other tabs,
+  // which hear of the proof going, never told that nobody is signed in; or a
+  // session still open that the page can no longer close.
+  it("drops the proof once the studio has closed the session", async () => {
+    const storage = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    });
+    let status = 500;
+    vi.stubGlobal("fetch", (path: string) =>
+      Promise.resolve(new Response("{}", path === "/api/access/sign-in" ? { headers: { "X-DataRelay-Session": "mine" } } : { status })),
+    );
+    await send("/api/access/sign-in", {});
+
+    await signOut();
+    expect(storage.get("datarelay.session")).toBe("mine");
+    status = 200;
+    await signOut();
+    expect(storage.size).toBe(0);
   });
 });
 
