@@ -60,11 +60,19 @@ public sealed class DatabaseStandings(SealedSecrets secrets, PieceCatalog catalo
             return shut;
         }
 
+        return Reply.Ok(await TriedAsync(provider, connection, account).WaitAsync(ct));
+    }
+
+    // Not under the caller's cancellation: a driver goes on for a while after
+    // whoever asked has left, and so does the server, which may refuse the
+    // login. The place is left, and the refusal counted, once it has ended.
+    private async Task<ConnectionAnswer> TriedAsync(IDatabaseProvider provider, Secret connection, string account)
+    {
         ConnectionAnswer? answer = null;
         try
         {
-            answer = await AskAsync(provider, connection, ct);
-            return Reply.Ok(answer);
+            answer = await AskAsync(provider, connection);
+            return answer;
         }
         finally
         {
@@ -96,21 +104,20 @@ public sealed class DatabaseStandings(SealedSecrets secrets, PieceCatalog catalo
 
     private async Task<DatabaseStanding> StandingAsync(string name, IDatabaseProvider provider, Secret connection)
     {
-        ConnectionAnswer answer = await AskAsync(provider, connection, CancellationToken.None);
+        ConnectionAnswer answer = await AskAsync(provider, connection);
         return new DatabaseStanding(name, answer.Standing, answer.Detail, time.GetUtcNow());
     }
 
     // Away from the caller's thread, which may hold the lock: a driver can
     // work for a while before it first waits.
-    private async Task<ConnectionAnswer> AskAsync(IDatabaseProvider provider, Secret connection, CancellationToken ct)
+    private async Task<ConnectionAnswer> AskAsync(IDatabaseProvider provider, Secret connection)
     {
-        using var limit = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        limit.CancelAfter(_wait);
+        using var limit = new CancellationTokenSource(_wait);
         try
         {
             return await Task.Run(() => provider.Check.AskAsync(connection, limit.Token), limit.Token);
         }
-        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        catch (OperationCanceledException)
         {
             return new ConnectionAnswer(ConnectionStanding.Unreachable);
         }

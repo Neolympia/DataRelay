@@ -161,8 +161,35 @@ public sealed class DatabaseStandingsTest : IDisposable
         Assert.False((await TryAsync("first", "olga")).Failed);
     }
 
-    private Task<Reply> TryAsync(string password, string account) => _standings.TryAsync(
-        new TypedConnection { Provider = TestDatabaseProvider.TestName, Value = $"sql01;Plant;dr;{password}" }, account, Ct);
+    // A try whose caller has gone keeps its place until the driver ends, and
+    // a login refused after that counts like any other. Risk: requests sent
+    // and dropped at once keeping the driver busy without limit, and guessing
+    // a password for free.
+    [Fact]
+    public async Task ATryLeftByItsCaller_KeepsItsPlace_AndItsRefusalCounts()
+    {
+        var answer = new TaskCompletionSource<ConnectionAnswer>();
+        _check.Answering = (_, _) => answer.Task;
+        for (int at = 0; at < TypedTries.MostUnderWay; at++)
+        {
+            using var gone = new CancellationTokenSource();
+            Task<Reply> left = TryAsync("wrong", "ivo", gone.Token);
+            await gone.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => left);
+        }
+
+        Reply busy = await TryAsync("wrong", "ivo");
+        answer.SetResult(new ConnectionAnswer(ConnectionStanding.LoginRefused));
+        Reply? fifth = null;
+        await Eventually.TrueAsync(() => (fifth = TryAsync("wrong", "ivo").GetAwaiter().GetResult()).Refusal?.Code != "credentials.triesBusy");
+
+        Assert.Equal("credentials.triesBusy", busy.Refusal!.Code);
+        Assert.False(fifth!.Failed);
+        await Eventually.TrueAsync(() => TryAsync("wrong", "ivo").GetAwaiter().GetResult().Refusal?.Code == "credentials.triesShut");
+    }
+
+    private Task<Reply> TryAsync(string password, string account, CancellationToken? caller = null) => _standings.TryAsync(
+        new TypedConnection { Provider = TestDatabaseProvider.TestName, Value = $"sql01;Plant;dr;{password}" }, account, caller ?? Ct);
 
     // A credential removed is no longer asked about nor listed. Risk: a
     // database shown that nobody can open any more.
