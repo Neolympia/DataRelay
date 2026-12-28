@@ -157,14 +157,15 @@ public sealed partial class BoundaryTests
     // rather than knowing any: of the pieces it knows only those, the
     // controller's interface (and what every piece is, which it extends),
     // what a controller's and a database's types are in the engine's neutral
-    // terms, and the tags and parameters it hands the pieces. The sessions,
+    // terms, the tags and parameters it hands the pieces, and the values it is
+    // told its start condition's tags hold. The sessions,
     // the executors and the catalog run programs, and a program reaching
     // them would run itself. Which parts of the engine it knows, the module
     // map says.
     [Fact]
     public void Programs_KnowOfThePiecesOnlyWhatTheyAreHanded()
     {
-        string[] known = ["IPiece", "IController", "IPlcTypes", "PlcType", "ValueForm", "IParameterTypes", "ParameterType", "ValueFamily", "PlcTag", "ProcedureParameter"];
+        string[] known = ["IPiece", "IController", "IPlcTypes", "PlcType", "ValueForm", "IParameterTypes", "ParameterType", "ValueFamily", "PlcTag", "WatchedValue", "ProcedureParameter"];
         string[] piecesButThese = [.. Engine.That().ResideInNamespace("DataRelay.Engine.Pieces")
             .GetTypes().Where(type => !known.Contains(type.Name)).Select(type => type.FullName!)];
         Assert.NotEmpty(piecesButThese);
