@@ -949,6 +949,7 @@ const it: Messages = {
   "audit.detail": "Dettaglio",
   "audit.refers": "Riferita alla voce",
   "audit.lockedFor": "bloccato per {duration}",
+  "audit.unknownName": "un nome che nessun account ha",
   "audit.moreChanges": { one: "{count} altra modifica", other: "{count} altre modifiche" },
   "audit.linesRemoved": { one: "−{count} riga", other: "−{count} righe" },
   "audit.linesAdded": { one: "+{count} riga", other: "+{count} righe" },

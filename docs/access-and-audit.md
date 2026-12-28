@@ -154,8 +154,9 @@ the startup.
 
 ## The audit trail
 
-Every change to stations and accounts, every sign-in, every wrong password and
-every time the Log aliases page or `DataRelay aliases` tells an alias back goes
+Every change to stations and accounts, every sign-in, every wrong password (not
+the name typed, when no account has it: it may be a password in the wrong field)
+and every time the Log aliases page or `DataRelay aliases` tells an alias back goes
 into the **audit trail**, in `audit/` in the data folder: who, when, from where,
 what changed field by field and, to apply a station or take it offline, why.
 An approval, and turning four eyes on or off, have entries of their own. The

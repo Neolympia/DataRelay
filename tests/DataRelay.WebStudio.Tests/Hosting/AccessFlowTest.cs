@@ -417,18 +417,49 @@ public sealed class AccessFlowTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
     }
 
-    // Whoever has no account can still type any name, and the log keeps what
-    // it is given for good: a name longer than any account can have is cut
-    // before it is recorded or counted, so nobody fills the disk with it.
+    // Whoever has no account can still type any name, and what the locks count
+    // is kept: a name longer than any account can have is cut first, so names
+    // that differ only past there are one, and lock together. Risk: somebody
+    // filling the disk with names as long as a request.
     [Fact]
-    public async Task AWrongPasswordForAnImpossiblyLongName_RecordsItCut()
+    public async Task NamesLongerThanAnyAccounts_AreCountedCut()
     {
         string name = new('x', AccessEndpoints.MaxBodyBytes / 2);
+        HttpClient client = Host.NewClient();
+        for (int attempt = 0; attempt < SignInThrottle.AllowedForNameFromAddress; attempt++)
+        {
+            await StudioHost.PostAsync(client, "/api/access/sign-in", new { name = name + attempt, password = "a wrong guess" });
+        }
 
-        await StudioHost.PostAsync(Host.NewClient(), "/api/access/sign-in", new { name, password = "a wrong guess" });
+        HttpResponseMessage response = await StudioHost.PostAsync(client, "/api/access/sign-in", new { name, password = "a wrong guess" });
 
-        AuditEntry entry = Assert.Single(await Host.Audit.FindAsync(new AuditQuery(Action: AuditAction.WrongPassword), Ct));
-        Assert.Equal(new string('x', AccountName.MaxLength) + "…", entry.Target);
+        Assert.Equal(HttpStatusCode.TooManyRequests, response.StatusCode);
+    }
+
+    // A wrong password for a name no account has is recorded, and so is the
+    // lock it brings on, with where it came from but not with what was typed;
+    // for an account's, with the account's name as it is kept. Risk: somebody
+    // who types their password in the name's field leaves it in clear in a log
+    // the auditors read, copied to another machine and never deleted.
+    [Fact]
+    public async Task ANameNoAccountHas_IsNotWrittenInTheLog()
+    {
+        const string Typed = "my own secret password";
+        await Host.AdminAsync();
+        HttpClient client = Host.NewClient();
+        await StudioHost.PostAsync(client, "/api/access/sign-in", new { name = StudioHost.AdminName.ToUpperInvariant(), password = "a wrong guess" });
+        for (int attempt = 0; attempt < SignInThrottle.AllowedForNameFromAddress; attempt++)
+        {
+            await StudioHost.PostAsync(client, "/api/access/sign-in", new { name = Typed, password = "a wrong guess" });
+        }
+
+        IReadOnlyList<AuditEntry> entries = await Host.Audit.FindAsync(new AuditQuery(), Ct);
+
+        Assert.DoesNotContain(Typed, JsonSerializer.Serialize(entries), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(StudioHost.AdminName, Assert.Single(entries, entry => entry is { Action: AuditAction.WrongPassword, Target: not null }).Target);
+        AuditEntry[] unknown = [.. entries.Where(entry => entry.Action is AuditAction.WrongPassword or AuditAction.LockedOut && entry.Target is null)];
+        Assert.Equal(SignInThrottle.AllowedForNameFromAddress + 1, unknown.Length);
+        Assert.All(unknown, entry => Assert.Equal("127.0.0.1", entry.Actor.Address));
     }
 
     // Signing out answers by telling the browser to delete the session

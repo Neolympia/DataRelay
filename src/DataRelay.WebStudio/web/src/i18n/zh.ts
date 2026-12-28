@@ -895,6 +895,7 @@ const zh: Messages = {
   "audit.detail": "详情",
   "audit.refers": "涉及的记录",
   "audit.lockedFor": "已锁定 {duration}",
+  "audit.unknownName": "没有账户使用的名称",
   "audit.moreChanges": { other: "另有 {count} 项更改" },
   "audit.linesRemoved": { other: "−{count} 行" },
   "audit.linesAdded": { other: "+{count} 行" },

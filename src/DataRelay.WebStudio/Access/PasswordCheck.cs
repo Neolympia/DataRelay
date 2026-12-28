@@ -11,7 +11,8 @@ namespace DataRelay.WebStudio.Access;
 // password can be guessed at either.
 //
 // Every wrong password goes into the audit log, and so does the lock it
-// brings on. Attempts made while locked are neither checked nor recorded,
+// brings on: with the account it was for, or with none when no account has
+// the name, since what somebody typed there may be their password. Attempts made while locked are neither checked nor recorded,
 // which is also what keeps somebody hammering at a name from filling the
 // disk with entries.
 public static class PasswordCheck
@@ -53,11 +54,12 @@ public static class PasswordCheck
         }
 
         AuditActor actor = AuditActor.Of(context);
-        await audit.RecordAsync(new AuditRecord(AuditAction.WrongPassword, actor, typed), CancellationToken.None);
+        string? account = users.Find(name)?.Name;
+        await audit.RecordAsync(new AuditRecord(AuditAction.WrongPassword, actor, account), CancellationToken.None);
 
         if (throttle.LockedFor(address, typed) is { } locked)
         {
-            await audit.RecordAsync(new AuditRecord(AuditAction.LockedOut, actor, typed, Detail: Refusal.WaitSeconds(locked).ToString(CultureInfo.InvariantCulture)), CancellationToken.None);
+            await audit.RecordAsync(new AuditRecord(AuditAction.LockedOut, actor, account, Detail: Refusal.WaitSeconds(locked).ToString(CultureInfo.InvariantCulture)), CancellationToken.None);
             return (null, Locked(locked));
         }
 
@@ -101,8 +103,8 @@ public static class PasswordCheck
         throttle.Forgive(OverLoopback(name), name);
     }
 
-    // Anyone can type a name of any length, and both the audit log and the
-    // lock file keep what they are given. No account's name is longer than
+    // Anyone can type a name of any length, and the lock file keeps what it is
+    // given. No account's name is longer than
     // MaxLength, so past it the name is cut, and the mark makes it one
     // character longer than any account's: it can never pass for a real one.
     // It is folded first, as the accounts are looked up, or one name written

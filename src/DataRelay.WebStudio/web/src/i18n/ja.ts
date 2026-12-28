@@ -932,6 +932,7 @@ const ja: Messages = {
   "audit.detail": "詳細",
   "audit.refers": "参照先エントリ",
   "audit.lockedFor": "{duration} ロック",
+  "audit.unknownName": "どのアカウントにもない名前",
   "audit.moreChanges": { other: "ほか {count} 件の変更" },
   "audit.linesRemoved": { other: "−{count} 行" },
   "audit.linesAdded": { other: "+{count} 行" },

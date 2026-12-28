@@ -954,6 +954,7 @@ const es: Messages = {
   "audit.detail": "Detalle",
   "audit.refers": "Referida a la entrada",
   "audit.lockedFor": "bloqueada durante {duration}",
+  "audit.unknownName": "un nombre que ninguna cuenta tiene",
   "audit.moreChanges": { one: "{count} cambio más", other: "{count} cambios más" },
   "audit.linesRemoved": { one: "−{count} línea", other: "−{count} líneas" },
   "audit.linesAdded": { one: "+{count} línea", other: "+{count} líneas" },

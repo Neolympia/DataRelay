@@ -54,6 +54,21 @@ describe("AuditRow", () => {
     expect(screen.queryByText(/10\.0\.0\.7/)).toBeNull();
   });
 
+  // Rule: a wrong password, or a lock, that names no account says that no account has the
+  // name, in the row and in what it opens; any other entry about nothing says nothing.
+  // Risk: the entries of somebody trying names read as if a part of them were lost.
+  it.each([
+    ["WrongPassword", 2],
+    ["LockedOut", 2],
+    ["SignedIn", 0],
+  ] as const)("says of %s without a name that no account has it", (action, times) => {
+    const entry = found(true, null);
+    row({ ...entry, entry: { ...entry.entry, action, target: null } });
+    fireEvent.click(screen.getByRole("button", { expanded: false }));
+
+    expect(screen.queryAllByText("a name no account has")).toHaveLength(times);
+  });
+
   // Rule: what an entry is about, who acted, why, and the fields that changed are shown with
   // the characters nobody sees written as their codes, as its values are. Tried with a space
   // of no width in each. Risk: the change of one transaction, or the act of one account, read

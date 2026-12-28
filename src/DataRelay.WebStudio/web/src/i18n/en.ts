@@ -937,6 +937,7 @@ const en = {
   "audit.detail": "Detail",
   "audit.refers": "Refers to entry",
   "audit.lockedFor": "locked for {duration}",
+  "audit.unknownName": "a name no account has",
   "audit.moreChanges": { one: "{count} more change", other: "{count} more changes" },
   "audit.linesRemoved": { one: "−{count} line", other: "−{count} lines" },
   "audit.linesAdded": { one: "+{count} line", other: "+{count} lines" },

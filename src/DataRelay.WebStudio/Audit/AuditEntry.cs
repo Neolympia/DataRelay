@@ -32,8 +32,7 @@ public sealed record AuditRecord(
 
 // Who did it and from where. Via says how they proved it - a session, one of
 // a service's keys, the same key used through the MCP server by an AI - or
-// that they did not, as with a failed sign-in, where
-// Name is only the name that was typed. DataRelay itself is the actor of what
+// that they did not, as with a failed sign-in. DataRelay itself is the actor of what
 // it notes on its own, with no request behind it. Starting over is done by
 // nobody signed in, since no account can be read: from the page, with the code
 // from the data folder, or from a terminal over the local channel, whose

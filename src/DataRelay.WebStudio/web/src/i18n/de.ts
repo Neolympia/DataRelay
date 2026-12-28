@@ -975,6 +975,7 @@ const de: Messages = {
   "audit.detail": "Detail",
   "audit.refers": "Bezieht sich auf Eintrag",
   "audit.lockedFor": "gesperrt für {duration}",
+  "audit.unknownName": "ein Name, den kein Konto hat",
   "audit.moreChanges": { one: "{count} weitere Änderung", other: "{count} weitere Änderungen" },
   "audit.linesRemoved": { one: "−{count} Zeile", other: "−{count} Zeilen" },
   "audit.linesAdded": { one: "+{count} Zeile", other: "+{count} Zeilen" },

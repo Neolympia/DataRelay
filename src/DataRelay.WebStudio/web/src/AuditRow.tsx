@@ -36,6 +36,7 @@ export function AuditRow({ found, pieces }: Props) {
     after: value(field, after),
   }));
   const listed = open || changes.length === changesInRow + 1 ? changes : changes.slice(0, changesInRow);
+  const target = useTarget(entry);
   const tone = failureActions.has(entry.action) ? "text-hot" : quiet ? "text-text-muted" : "text-text";
 
   return (
@@ -60,8 +61,10 @@ export function AuditRow({ found, pieces }: Props) {
                 {t(auditActionTexts[entry.action])}
               </button>
             </h5>
-            {entry.target !== null && (
-              <span className={`font-mono text-label [overflow-wrap:anywhere] ${quiet ? "text-text-muted" : "text-acid"}`}>{visible(entry.target)}</span>
+            {target !== null && (
+              <span className={`font-mono text-label [overflow-wrap:anywhere] ${quiet || entry.target === null ? "text-text-muted" : "text-acid"}`}>
+                {target}
+              </span>
             )}
             {entry.reason !== null && <span className="line-clamp-2 text-small text-text-muted [overflow-wrap:anywhere]">{visible(entry.reason)}</span>}
           </div>
@@ -100,6 +103,16 @@ export function AuditRow({ found, pieces }: Props) {
   );
 }
 
+// What an entry is about. A wrong password for a name no account has comes without the name,
+// and its entry says so: the server does not keep what was typed there.
+function useTarget({ action, target }: AuditFound["entry"]): string | null {
+  const { t } = useI18n();
+  if (target !== null) {
+    return visible(target);
+  }
+  return action === "WrongPassword" || action === "LockedOut" ? t("audit.unknownName") : null;
+}
+
 // Who acted: the name as it was written, kept apart from the text around it, and the way in
 // under a frame of its own. A name is chosen by whoever makes the account, so one that reads
 // "DataRelay itself" must not look like DataRelay's own.
@@ -118,6 +131,7 @@ function Actor({ actor }: { actor: AuditActor }) {
 // Everything the entry records beside its changes: who and from where, on what and why.
 function EntryFacts({ found: { entry } }: { found: AuditFound }) {
   const { language, t } = useI18n();
+  const target = useTarget(entry);
   const detail =
     entry.action === "LockedOut" && entry.detail !== null && /^\d+$/.test(entry.detail)
       ? t("audit.lockedFor", { duration: countdown(Number(entry.detail) * 1000, language) })
@@ -131,10 +145,10 @@ function EntryFacts({ found: { entry } }: { found: AuditFound }) {
         {entry.actor.name === null ? "—" : <bdi translate="no">{visible(entry.actor.name)}</bdi>} · {viaText(t, entry.actor.via)}
         {entry.actor.address !== null && ` · ${entry.actor.address}`}
       </dd>
-      {entry.target !== null && (
+      {target !== null && (
         <>
           <dt className="text-text-dim">{t("audit.target")}</dt>
-          <dd className="break-all text-text">{visible(entry.target)}</dd>
+          <dd className="break-all text-text">{target}</dd>
         </>
       )}
       {entry.reason !== null && (
