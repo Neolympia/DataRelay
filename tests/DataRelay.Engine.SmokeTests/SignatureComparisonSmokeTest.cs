@@ -28,7 +28,7 @@ public sealed class SignatureComparisonSmokeTest(SqlServerFixture sql) : IClassF
             [("Input", "int"), ("Label", "nvarchar(64)")],
             [("Doubled", "int"), ("LabelUpper", "nvarchar(64)")]);
 
-        Assert.Empty(SignatureComparison.Compare(signature, block));
+        Assert.Empty(new SignatureComparison(signature).Compare(block));
     }
 
     // A parameter the procedure lacks, a type other than the declared one
@@ -46,7 +46,7 @@ public sealed class SignatureComparisonSmokeTest(SqlServerFixture sql) : IClassF
 
         Assert.Equal(
             [("Label", SignatureMismatch.TypeDiffers), ("Doubled", SignatureMismatch.DirectionDiffers), ("Missing", SignatureMismatch.UnknownParameter)],
-            SignatureComparison.Compare(signature, block).Select(finding => (finding.Parameter, finding.Mismatch)));
+            new SignatureComparison(signature).Compare(block).Select(finding => (finding.Parameter, finding.Mismatch)));
     }
 
     private async Task<IReadOnlyList<ProcedureParameter>> EchoSignatureAsync()

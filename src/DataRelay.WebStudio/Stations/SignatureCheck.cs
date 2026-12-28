@@ -41,17 +41,35 @@ public sealed class SignatureCheck(TimeSpan? wait = null)
         Dictionary<string, SignatureLookup?> lookups = await LookUpAsync(reader, procedures, connection, ct);
         var named = new Dictionary<string, object> { ["provider"] = provider.Title };
 
-        List<ConfigurationError> errors = [];
-        List<ConfigurationError> warnings = [];
+        // A file may call one procedure thousands of times and each call leave
+        // out all its parameters: what is found is counted by the blocks times
+        // the parameters, and only the first of it is ever put in words.
+        ErrorList errors = [];
+        ErrorList warnings = [];
+        Dictionary<string, SignatureComparison> comparisons = new(StringComparer.Ordinal);
         foreach ((string path, ExecuteStep step) in blocks)
         {
             switch (lookups[step.Procedure])
             {
                 case SignatureFound found:
-                    ILookup<string, string> places = PlacesOf(step, path);
-                    foreach (SignatureFinding finding in SignatureComparison.Compare(found.Parameters, step))
+                    if (!comparisons.TryGetValue(step.Procedure, out SignatureComparison? comparison))
                     {
-                        (finding.IsError ? errors : warnings).Add(Describe(finding, path, places, step.Procedure, provider.Types));
+                        comparisons[step.Procedure] = comparison = new SignatureComparison(found.Parameters);
+                    }
+
+                    ILookup<string, string> places = PlacesOf(step, path);
+                    foreach (SignatureFinding finding in comparison.Compare(step))
+                    {
+                        ErrorList list = finding.IsError ? errors : warnings;
+                        if (!list.Full)
+                        {
+                            list.Add(Describe(finding, path, places, step.Procedure, provider.Types));
+                        }
+                        else if (!finding.IsError)
+                        {
+                            // Only more parameters left out can follow.
+                            break;
+                        }
                     }
 
                     break;
@@ -87,7 +105,7 @@ public sealed class SignatureCheck(TimeSpan? wait = null)
         }
 
         List<string> notChecked = [.. procedures.Where(procedure => lookups[procedure] is null or SignatureUnreachable or SignatureLoginRefused)];
-        return new SignatureCheckResult(errors, warnings, notChecked, Offered: true);
+        return new SignatureCheckResult([.. errors], [.. warnings], notChecked, Offered: true);
     }
 
     // Null stands for a procedure the wait ran out on, before or while it

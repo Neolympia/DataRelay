@@ -28,7 +28,7 @@ public sealed class SignatureComparisonTests
     {
         ExecuteStep step = Step([Input("RecipeId", "int"), Input("Label", "nvarchar(64)")], [Output("Result", "decimal(10,2)")]);
 
-        Assert.Empty(SignatureComparison.Compare(Without("Batch"), step));
+        Assert.Empty(new SignatureComparison(Without("Batch")).Compare(step));
     }
 
     // A parameter the procedure does not have is an error, for an input and
@@ -40,7 +40,7 @@ public sealed class SignatureComparisonTests
 
         Assert.Equal(
             [(SignatureMismatch.UnknownParameter, "Recipe", true), (SignatureMismatch.UnknownParameter, "Extra", true)],
-            Summary(SignatureComparison.Compare(Without("Batch"), step)));
+            Summary(new SignatureComparison(Without("Batch")).Compare(step)));
     }
 
     public static TheoryData<string, string> WrongTypes => new()
@@ -62,7 +62,7 @@ public sealed class SignatureComparisonTests
         List<ProcedureInput> inputs = [Input("RecipeId", "int"), Input("Label", "nvarchar(64)")];
         inputs[inputs.FindIndex(input => input.Parameter == parameter)] = Input(parameter, type);
 
-        IReadOnlyList<SignatureFinding> findings = SignatureComparison.Compare(Without("Batch"), Step(inputs, [Output("Result", "decimal(10,2)")]));
+        IReadOnlyList<SignatureFinding> findings = [.. new SignatureComparison(Without("Batch")).Compare(Step(inputs, [Output("Result", "decimal(10,2)")]))];
 
         Assert.Equal([(SignatureMismatch.TypeDiffers, parameter, true)], Summary(findings));
     }
@@ -76,8 +76,8 @@ public sealed class SignatureComparisonTests
         ExecuteStep scale = Step([Input("RecipeId", "int"), Input("Label", "nvarchar(64)")], [Output("Result", "decimal(10,3)")]);
         ExecuteStep precision = Step([Input("RecipeId", "int"), Input("Label", "nvarchar(64)")], [Output("Result", "decimal(12,2)")]);
 
-        Assert.Equal([(SignatureMismatch.TypeDiffers, "Result", true)], Summary(SignatureComparison.Compare(Without("Batch"), scale)));
-        Assert.Equal([(SignatureMismatch.TypeDiffers, "Result", true)], Summary(SignatureComparison.Compare(Without("Batch"), precision)));
+        Assert.Equal([(SignatureMismatch.TypeDiffers, "Result", true)], Summary(new SignatureComparison(Without("Batch")).Compare(scale)));
+        Assert.Equal([(SignatureMismatch.TypeDiffers, "Result", true)], Summary(new SignatureComparison(Without("Batch")).Compare(precision)));
     }
 
     // A spelling SQL Server treats as the same type - numeric for decimal - is
@@ -87,7 +87,7 @@ public sealed class SignatureComparisonTests
     {
         ExecuteStep step = Step([Input("RecipeId", "int"), Input("Label", "nvarchar(64)")], [Output("Result", "numeric(10,2)")]);
 
-        Assert.Empty(SignatureComparison.Compare(Without("Batch"), step));
+        Assert.Empty(new SignatureComparison(Without("Batch")).Compare(step));
     }
 
     // The direction must be the declared one both ways: an output the
@@ -100,7 +100,7 @@ public sealed class SignatureComparisonTests
 
         Assert.Equal(
             [(SignatureMismatch.DirectionDiffers, "Result", true), (SignatureMismatch.DirectionDiffers, "RecipeId", true)],
-            Summary(SignatureComparison.Compare(Without("Batch"), step)));
+            Summary(new SignatureComparison(Without("Batch")).Compare(step)));
     }
 
     // A block naming a parameter whose type the engine cannot send is an
@@ -111,7 +111,7 @@ public sealed class SignatureComparisonTests
     {
         ExecuteStep step = Step([Input("RecipeId", "int"), Input("Label", "nvarchar(64)"), Input("Batch", "nvarchar(36)")], [Output("Result", "decimal(10,2)")]);
 
-        Assert.Equal([(SignatureMismatch.UnsupportedType, "Batch", true)], Summary(SignatureComparison.Compare(Signature, step)));
+        Assert.Equal([(SignatureMismatch.UnsupportedType, "Batch", true)], Summary(new SignatureComparison(Signature).Compare(step)));
     }
 
     // A declared parameter the block leaves out, of any type or direction,
@@ -124,7 +124,7 @@ public sealed class SignatureComparisonTests
 
         Assert.Equal(
             [(SignatureMismatch.ParameterOmitted, "Label", false), (SignatureMismatch.ParameterOmitted, "Batch", false), (SignatureMismatch.ParameterOmitted, "Result", false)],
-            Summary(SignatureComparison.Compare(Signature, step)));
+            Summary(new SignatureComparison(Signature).Compare(step)));
     }
 
     // Names match regardless of case, as the file's own check for repeated
@@ -134,7 +134,7 @@ public sealed class SignatureComparisonTests
     {
         ExecuteStep step = Step([Input("recipeid", "int"), Input("LABEL", "nvarchar(64)")], [Output("result", "decimal(10,2)")]);
 
-        Assert.Empty(SignatureComparison.Compare(Without("Batch"), step));
+        Assert.Empty(new SignatureComparison(Without("Batch")).Compare(step));
     }
 
     // A signature holding two names that differ only in case, which only a
@@ -146,14 +146,14 @@ public sealed class SignatureComparisonTests
     {
         IReadOnlyList<ProcedureParameter> signature = [Declared("Id", "int"), Declared("ID", "nvarchar(10)")];
 
-        IReadOnlyList<SignatureFinding> findings = SignatureComparison.Compare(signature, Step([Input("id", "int")], []));
+        IReadOnlyList<SignatureFinding> findings = [.. new SignatureComparison(signature).Compare(Step([Input("id", "int")], []))];
 
         Assert.DoesNotContain(findings, finding => finding.IsError);
     }
 
     private static IReadOnlyList<ProcedureParameter> Without(string name) => [.. Signature.Where(parameter => parameter.Name != name)];
 
-    private static IEnumerable<(SignatureMismatch, string, bool)> Summary(IReadOnlyList<SignatureFinding> findings) =>
+    private static IEnumerable<(SignatureMismatch, string, bool)> Summary(IEnumerable<SignatureFinding> findings) =>
         findings.Select(finding => (finding.Mismatch, finding.Parameter, finding.IsError));
 
     private static ProcedureParameter Declared(string name, string type, bool isOutput = false, bool supported = true) =>

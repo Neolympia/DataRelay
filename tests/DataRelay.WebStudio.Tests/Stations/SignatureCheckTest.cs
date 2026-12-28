@@ -59,9 +59,10 @@ public sealed class SignatureCheckTest
     }
 
     // What the check costs grows with the parameters a block names and not with
-    // their square: twenty thousand the procedure lacks are each told under
-    // their own path in moments. Risk: every station's changes, which wait for
-    // one another, held for minutes by one saved file.
+    // their square, and only the first problems are told, then that there are
+    // more: tried with twenty thousand the procedure lacks. Risk: every
+    // station's changes, which wait for one another, held for minutes by one
+    // saved file, or an answer many times larger than the file.
     [Fact]
     public async Task ThousandsOfUnknownParameters_AreToldInMoments()
     {
@@ -72,8 +73,37 @@ public sealed class SignatureCheckTest
         SignatureCheckResult result = await Check(new StandInReader(new SignatureFound([]))).CheckAsync(station, Connection, Ct);
 
         Assert.InRange(Stopwatch.GetElapsedTime(start), TimeSpan.Zero, TimeSpan.FromSeconds(10));
-        Assert.Equal(Many, result.Errors.Count);
-        Assert.Equal($"{Block}.Inputs[{Many - 1}].Parameter", result.Errors[^1].Path);
+        Assert.Equal(ErrorList.Most + 1, result.Errors.Count);
+        Assert.Equal($"{Block}.Inputs[{ErrorList.Most - 1}].Parameter", result.Errors[ErrorList.Most - 1].Path);
+        Assert.Equal(FieldCodes.MoreProblems, result.Errors[^1].Code);
+    }
+
+    // The parameters that blocks leave out are told up to the same number,
+    // however many blocks call the procedure and however many it declares,
+    // and an error in the last block is still found. Tried with as many
+    // blocks as ten transactions hold, on a procedure with as many parameters
+    // as SQL Server allows. Risk: a small file that names one procedure in
+    // thousands of blocks filling the memory with warnings, and every station
+    // stopping with DataRelay.
+    [Fact]
+    public async Task ParametersLeftOutByEveryBlock_AreToldUpToANumber_AndTheErrorsStillFound()
+    {
+        const int Transactions = 10;
+        const int Blocks = 63;
+        StationConfig config = TestStation.Config();
+        TransactionConfig transaction = config.Transactions![0]!;
+        ExecuteStepConfig execute = transaction.Steps![1]!.Execute! with { TimeoutMs = 1 };
+        StepConfig[] steps = [transaction.Steps[0]!, .. Enumerable.Repeat(new StepConfig(Execute: execute), Blocks)];
+        TransactionConfig[] transactions = [.. Enumerable.Range(0, Transactions).Select(index => transaction with { Name = $"T{index}", Steps = steps })];
+        transactions[^1] = transactions[^1] with { Steps = [.. steps[..^1], new StepConfig(Execute: execute with { Inputs = [new ProcedureInputConfig("Nowhere", "whole", "In")] })] };
+        ProcedureParameter[] signature = [.. TestStation.Signature, .. Enumerable.Range(0, 2_100).Select(index => TestStation.Parameter($"P{index}", "whole", output: false))];
+
+        long before = GC.GetAllocatedBytesForCurrentThread();
+        SignatureCheckResult result = await Check(new StandInReader(new SignatureFound(signature))).CheckAsync(Parse(config with { Transactions = transactions }), Connection, Ct);
+
+        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 100_000_000);
+        Assert.Equal(ErrorList.Most + 1, result.Warnings.Count);
+        Assert.Equal($"Transactions[{Transactions - 1}].Steps[{Blocks}].Execute.Inputs[0].Parameter", Assert.Single(result.Errors).Path);
     }
 
     // A parameter the procedure declares and the block leaves out is only a
