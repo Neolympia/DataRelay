@@ -184,7 +184,7 @@ internal sealed partial class PlcCertificateStores : IPlcCertificates, IDisposab
     // list past its next update counts as none, as the validator holds it.
     private static bool RevocationListMissing(Certificate plc, ICollection<Certificate> authorities, List<X509CRL> lists) =>
         new[] { plc }.Concat(IssuersOf(plc, authorities))
-            .Where(certificate => !SameName(certificate.IssuerName, certificate.SubjectName))
+            .Where(certificate => !IsSelfIssued(certificate))
             .Any(certificate => !lists.Any(list => SameName(list.IssuerName, certificate.IssuerName) && list.NextUpdate > DateTime.UtcNow));
 
     private static bool SameName(X500DistinguishedName left, X500DistinguishedName right) =>
@@ -197,15 +197,26 @@ internal sealed partial class PlcCertificateStores : IPlcCertificates, IDisposab
         store.Where(certificate => !(MaySign(certificate) && ApplicationUri(certificate) is null)
             && !store.Any(other => !other.Equals(certificate) && IssuedBy(other, certificate)));
 
-    // The chain above the PLC as far as the store holds it.
+    // The chain above the PLC as far as the store holds it. An authority's
+    // key is public, so anybody can put it in a certificate of their own that
+    // passes for the authority's: every one that fits is kept, or a false one
+    // would take the true one's place and the PLC stay refused. A root needs
+    // none beside it, since only the authority can have signed it.
     private static List<Certificate> IssuersOf(Certificate plc, ICollection<Certificate> store)
     {
         List<Certificate> issuers = [];
-        Certificate current = plc;
-        while (store.FirstOrDefault(candidate => !candidate.Equals(current) && !issuers.Contains(candidate) && IssuedBy(current, candidate)) is { } issuer)
+        for (int at = -1; at < issuers.Count; at++)
         {
-            issuers.Add(issuer);
-            current = issuer;
+            Certificate current = at < 0 ? plc : issuers[at];
+            if (IsSelfIssued(current))
+            {
+                continue;
+            }
+
+            Certificate[] signers = [.. store.Where(candidate =>
+                !candidate.Equals(plc) && !candidate.Equals(current) && !issuers.Contains(candidate) && IssuedBy(current, candidate))];
+            Certificate[] roots = [.. signers.Where(IsSelfIssued)];
+            issuers.AddRange(roots.Length > 0 ? roots : signers);
         }
 
         return issuers;
@@ -213,12 +224,19 @@ internal sealed partial class PlcCertificateStores : IPlcCertificates, IDisposab
 
     // An authority that issued a certificate: its subject is the
     // certificate's issuer, it may sign certificates, and its key made this
-    // one's signature. By name alone, whoever answers at a PLC's address could
-    // send a false authority to be kept, or to hide another certificate.
+    // one's signature, and its own if it says it issued itself. By name
+    // alone, whoever answers at a PLC's address could send a false authority
+    // to be kept, or to hide another certificate.
     private static bool IssuedBy(Certificate certificate, Certificate authority) =>
         SameName(certificate.IssuerName, authority.SubjectName)
         && MaySign(authority)
-        && Read(() =>
+        && SignedWithTheKeyOf(authority, certificate)
+        && (!IsSelfIssued(authority) || SignedWithTheKeyOf(authority, authority));
+
+    private static bool IsSelfIssued(Certificate certificate) => SameName(certificate.IssuerName, certificate.SubjectName);
+
+    private static bool SignedWithTheKeyOf(Certificate authority, Certificate certificate) =>
+        Read(() =>
         {
             using X509Certificate2 signer = X509CertificateLoader.LoadCertificate(authority.RawData);
             return new X509Signature(certificate.RawData).Verify(signer);

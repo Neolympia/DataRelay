@@ -332,6 +332,46 @@ public sealed class PlcCertificateStoresTests : IAsyncLifetime
         Assert.Equal(authority.Thumbprint, Assert.Single(issuers).Thumbprint);
     }
 
+    // A certificate somebody else made around an authority's public key never
+    // takes the authority's place: beside a root none is kept, whether it says
+    // it issued itself or names another issuer. Tried with two false ones and
+    // the true one, all of them in the store. Risk: whoever answers at a PLC's
+    // address, once, keeping the true PLC refused after a person has trusted
+    // it, since its chain no longer closes.
+    [Theory]
+    [InlineData("Plant CA")]
+    [InlineData("Another CA")]
+    public async Task ACertificateMadeAroundARootsKey_IsNotKept(string issuer)
+    {
+        Certificate root = Authority("Plant CA");
+        Certificate plc = Plc("Line1", root);
+        await RefuseAsync(Around(root, issuer), Around(root, issuer), plc, root);
+
+        Assert.True(await _stores.TrustAsync(plc.Thumbprint, Ct));
+
+        using CertificateCollection kept = await ReadAsync(_client.Configuration.SecurityConfiguration.TrustedIssuerCertificates);
+        Assert.Equal(root.Thumbprint, Assert.Single(kept).Thumbprint);
+    }
+
+    // Beside an authority under a root, which nothing in the store tells from
+    // a false one around its key, the true one is kept all the same, with the
+    // root above it. Risk: the false one taken for it, and the true PLC
+    // refused after a person has trusted it.
+    [Fact]
+    public async Task ACertificateMadeAroundAnAuthoritysKey_DoesNotTakeItsPlace()
+    {
+        Certificate root = Authority("Plant CA");
+        Certificate line = Authority("Line CA", root);
+        Certificate plc = Plc("Line1", line);
+        await RefuseAsync(Around(line, "Another CA"), Around(line, "Another CA"), plc, line, root);
+
+        Assert.True(await _stores.TrustAsync(plc.Thumbprint, Ct));
+
+        using CertificateCollection kept = await ReadAsync(_client.Configuration.SecurityConfiguration.TrustedIssuerCertificates);
+        Assert.Contains(kept, certificate => certificate.Thumbprint == line.Thumbprint);
+        Assert.Contains(kept, certificate => certificate.Thumbprint == root.Thumbprint);
+    }
+
     // An authority left alone among the rejected, its PLC gone from there
     // before it, is not listed and cannot be trusted as a PLC. Risk: one
     // click on a line that looks like a PLC trusting every PLC that authority
@@ -390,6 +430,23 @@ public sealed class PlcCertificateStoresTests : IAsyncLifetime
     {
         var builder = DefaultCertificateFactory.Instance.CreateCertificate($"CN={name}").SetCAConstraint(-1);
         return Keep(issuer is null ? builder.CreateForRSA() : builder.SetIssuer(issuer).CreateForRSA());
+    }
+
+    // The authority's name and public key, signed by a key that is not its.
+    private Certificate Around(Certificate authority, string issuer)
+    {
+        using X509Certificate2 real = X509CertificateLoader.LoadCertificate(authority.RawData);
+        using RSA itsKey = real.GetRSAPublicKey()!;
+        using var another = RSA.Create(2048);
+        var request = new CertificateRequest(real.SubjectName, itsKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(certificateAuthority: true, hasPathLengthConstraint: false, 0, critical: true));
+        using X509Certificate2 made = request.Create(
+            new X500DistinguishedName($"CN={issuer}"),
+            X509SignatureGenerator.CreateForRSA(another, RSASignaturePadding.Pkcs1),
+            DateTimeOffset.UtcNow.AddDays(-1),
+            DateTimeOffset.UtcNow.AddDays(30),
+            RandomNumberGenerator.GetBytes(8));
+        return Keep(Certificate.FromRawData(made.RawData));
     }
 
     private Certificate Keep(Certificate certificate)
