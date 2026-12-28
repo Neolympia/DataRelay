@@ -119,8 +119,10 @@ export function inlineDiff(before: string, after: string): InlineDiff {
   };
 }
 
-// A character that is not seen, or that turns the reading order round.
-const unseen = /[\p{Cf}\p{Zl}\p{Zp}]/gu;
+// A character that is not seen, that turns the reading order round, or that is as blank as a
+// space without being one, letters and a braille sign among them. A line's end and a tab lay
+// a value out, and the wide space of Chinese and Japanese is told from a space by its width.
+const unseen = /(?![\n\t \u{3000}])[\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\p{Z}\u{2800}]/gu;
 
 // A value with the characters that are not seen written as their codes: two names that
 // only differ by one would otherwise read the same to whoever approves or audits a change.

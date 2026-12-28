@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { indented, inlineDiff, lineDiff, unifiedLines } from "./compare";
+import { indented, inlineDiff, lineDiff, unifiedLines, visible } from "./compare";
 
 describe("lineDiff", () => {
   // Rule: of two values set side by side, a line both have, in the order both
@@ -60,6 +60,22 @@ describe("indented", () => {
   // ASCII. Risk: a second person approving a name that reads as another.
   it("shows what cannot be seen as its code", () => {
     expect(indented('{"as":"spe\\u200Bed\\u202E","from":"velocità 速度"}')).toBe('{\n  "as": "spe\\u200Bed\\u202E",\n  "from": "velocità 速度"\n}');
+  });
+});
+
+describe("visible", () => {
+  // Rule: a character as blank as a space without being one is shown as its
+  // code, whatever kind of character it is, and what lays a text out (a space,
+  // a line's end, a tab, the wide space of Chinese and Japanese) stays. Tried
+  // with a no-break space, a letter that fills a place without a sign, a blank
+  // braille sign, a selector of variants and an escape. Risk: a second person
+  // approving a change to "Load" that is made to another transaction.
+  it("shows blanks that are no space as their codes", () => {
+    for (const code of [0xa0, 0x3164, 0x2800, 0xfe0f, 0x1b]) {
+      expect(visible(`Load${String.fromCharCode(code)}`)).toBe(`Load\\u${code.toString(16).toUpperCase().padStart(4, "0")}`);
+    }
+    const laidOut = `a b\n\tc${String.fromCharCode(0x3000)}速度`;
+    expect(visible(laidOut)).toBe(laidOut);
   });
 });
 

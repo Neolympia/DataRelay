@@ -60,8 +60,8 @@ function Row({ name, sides, difference }: { name: string; sides: Sides; differen
   const lines = both[0] !== null && both[1] !== null ? lineDiff(both[0].split("\n"), both[1].split("\n")) : null;
   return (
     <div role="row" className={`space-y-1 py-2 ${columns} sm:space-y-0`}>
-      <span role="cell" className="block break-words font-sans text-small text-text" title={path}>
-        {name}
+      <span role="cell" className="block break-words font-sans text-small text-text" title={visible(path)}>
+        {visible(name)}
       </span>
       <span aria-hidden="true" className={`block pt-1 ${stackedLabel}`}>
         {sides.before}

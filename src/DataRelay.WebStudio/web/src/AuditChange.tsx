@@ -26,7 +26,7 @@ export function ChangeInRow({ change }: { change: ShownChange }) {
     <li className="font-mono text-label leading-code [overflow-wrap:anywhere]">
       {/* Over the row's button, so the name gives its field and a value can be selected and copied. */}
       <span className="relative z-10 text-text">
-        <span className="text-text-muted" title={change.field}>
+        <span className="text-text-muted" title={visible(change.field)}>
           {change.name}
         </span>{" "}
         {isLong(change) ? <LineCount change={change} /> : <Words change={change} />}
@@ -88,7 +88,7 @@ const lineLooks: Record<UnifiedLine["side"], { sign: string; line: string; mark:
 export function ChangeInLines({ change }: { change: ShownChange }) {
   return (
     <li className="space-y-1.5">
-      <p className="text-small font-medium text-text" title={change.field}>
+      <p className="text-small font-medium text-text" title={visible(change.field)}>
         {change.name}
       </p>
       <ScrollBox className="max-h-96 border border-line bg-ground">

@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { auditActionTexts, changeField, changeValue, failureActions, quietActions, viaText, wayInText, type AuditActor, type AuditFound } from "./audit";
 import { ChangeInLines, ChangeInRow, isLong, type ShownChange } from "./AuditChange";
+import { visible } from "./compare";
 import type { FieldPieces } from "./fieldPath";
 import { countdown, list } from "./format";
 import { useI18n } from "./i18n";
@@ -30,7 +31,7 @@ export function AuditRow({ found, pieces }: Props) {
   const value = (field: string, side: string | null) => changeValue(t, field, side, (items) => list(items, language));
   const changes = (entry.changes ?? []).map(({ field, before, after }): ShownChange => ({
     field,
-    name: changeField(t, entry.action, field, pieces),
+    name: visible(changeField(t, entry.action, field, pieces)),
     before: value(field, before),
     after: value(field, after),
   }));
@@ -60,9 +61,9 @@ export function AuditRow({ found, pieces }: Props) {
               </button>
             </h5>
             {entry.target !== null && (
-              <span className={`font-mono text-label [overflow-wrap:anywhere] ${quiet ? "text-text-muted" : "text-acid"}`}>{entry.target}</span>
+              <span className={`font-mono text-label [overflow-wrap:anywhere] ${quiet ? "text-text-muted" : "text-acid"}`}>{visible(entry.target)}</span>
             )}
-            {entry.reason !== null && <span className="line-clamp-2 text-small text-text-muted [overflow-wrap:anywhere]">{entry.reason}</span>}
+            {entry.reason !== null && <span className="line-clamp-2 text-small text-text-muted [overflow-wrap:anywhere]">{visible(entry.reason)}</span>}
           </div>
           {!intact && <p className="text-small font-medium text-hot">{t("audit.altered")}</p>}
           {listed.length > 0 && (
@@ -107,7 +108,7 @@ function Actor({ actor }: { actor: AuditActor }) {
   const wayIn = wayInText(t, actor);
   return (
     <>
-      {actor.name !== null && <bdi translate="no">{actor.name}</bdi>}
+      {actor.name !== null && <bdi translate="no">{visible(actor.name)}</bdi>}
       {actor.name !== null && wayIn !== null && " "}
       {wayIn !== null && <span className="border border-line px-1 text-text-muted">{wayIn}</span>}
     </>
@@ -127,25 +128,25 @@ function EntryFacts({ found: { entry } }: { found: AuditFound }) {
     <dl className={facts}>
       <dt className="text-text-dim">{t("audit.actor")}</dt>
       <dd className="break-all text-text">
-        {entry.actor.name === null ? "—" : <bdi translate="no">{entry.actor.name}</bdi>} · {viaText(t, entry.actor.via)}
+        {entry.actor.name === null ? "—" : <bdi translate="no">{visible(entry.actor.name)}</bdi>} · {viaText(t, entry.actor.via)}
         {entry.actor.address !== null && ` · ${entry.actor.address}`}
       </dd>
       {entry.target !== null && (
         <>
           <dt className="text-text-dim">{t("audit.target")}</dt>
-          <dd className="break-all text-text">{entry.target}</dd>
+          <dd className="break-all text-text">{visible(entry.target)}</dd>
         </>
       )}
       {entry.reason !== null && (
         <>
           <dt className="text-text-dim">{t("audit.reason")}</dt>
-          <dd className="wrap-anywhere text-text">{entry.reason}</dd>
+          <dd className="wrap-anywhere text-text">{visible(entry.reason)}</dd>
         </>
       )}
       {detail !== null && (
         <>
           <dt className="text-text-dim">{t("audit.detail")}</dt>
-          <dd className="wrap-anywhere text-text">{detail}</dd>
+          <dd className="wrap-anywhere text-text">{visible(detail)}</dd>
         </>
       )}
       {entry.refers !== null && (

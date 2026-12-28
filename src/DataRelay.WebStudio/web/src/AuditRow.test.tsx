@@ -54,6 +54,32 @@ describe("AuditRow", () => {
     expect(screen.queryByText(/10\.0\.0\.7/)).toBeNull();
   });
 
+  // Rule: what an entry is about, who acted, why, and the fields that changed are shown with
+  // the characters nobody sees written as their codes, as its values are. Tried with a space
+  // of no width in each. Risk: the change of one transaction, or the act of one account, read
+  // as another's whose name looks the same.
+  it("shows what cannot be seen in a name", () => {
+    const unseen = (name: string) => `${name}${String.fromCharCode(0x200b)}`;
+    const entry = found(true, [{ field: `Transactions["${unseen("Load")}"].Name`, before: null, after: "1" }]);
+    row({
+      ...entry,
+      entry: {
+        ...entry.entry,
+        action: "StationSaved",
+        target: unseen("Line"),
+        reason: unseen("Why"),
+        detail: unseen("What"),
+        actor: { name: unseen("Mario"), via: "session", address: null },
+      },
+    });
+    fireEvent.click(screen.getByRole("button", { expanded: false }));
+
+    for (const name of ["Load", "Line", "Why", "What", "Mario"]) {
+      expect(document.body.textContent).toContain(`${name}\\u200B`);
+      expect(document.body.textContent).not.toContain(unseen(name));
+    }
+  });
+
   // Rule: the way in stands in an element of its own beside the name, never in one text with
   // it. Risk: an account called "DataRelay itself" whose changes read as notes DataRelay
   // made on its own.
