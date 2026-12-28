@@ -99,6 +99,18 @@ if ($service) {
 }
 $dataFolders = $dataFolders.GetEnumerator() | Where-Object { Test-Path -LiteralPath $_.Value }
 
+# Whoever took over the service's account may have put a link where its data
+# was: followed, everything done here as administrator would be done to the
+# folder it points at.
+function Assert-NoLink([string] $path) {
+    for ($at = [IO.Path]::GetFullPath($path); $at; $at = [IO.Path]::GetDirectoryName($at)) {
+        if ((Test-Path -LiteralPath $at) -and ((Get-Item -LiteralPath $at -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "$at is a link, and what it points at may not be DataRelay's. No data was deleted: see where it leads, remove the link, and run this script again."
+        }
+    }
+}
+$dataFolders | ForEach-Object { Assert-NoLink $_.Value }
+
 if ($KeepData) {
     if ((Test-Path -LiteralPath $KeepData) -and (Get-ChildItem -LiteralPath $KeepData -Force)) {
         throw "The folder $KeepData is not empty: name a new one."
@@ -119,15 +131,10 @@ if ($service) {
         Write-Host "Stopping $Name (runs in flight may take up to 75 seconds to answer)..."
         Stop-Service -Name $Name
     }
-    sc.exe delete $Name | Out-Null
-    Write-Host "Service $Name deleted."
 }
 
-if ([Diagnostics.EventLog]::SourceExists($Name)) {
-    [Diagnostics.EventLog]::DeleteEventSource($Name)
-    Write-Host "Event log source $Name deleted."
-}
-
+# The service goes only once the copy is made: its settings are what says, to a
+# second run, where the data is.
 if ($KeepData -and $dataFolders) {
     # Only administrators and SYSTEM, inherited by nothing above: the copy
     # holds private keys and personal data.
@@ -142,8 +149,14 @@ if ($KeepData -and $dataFolders) {
     # changes too.
     $acl.SetOwner((New-Object Security.Principal.SecurityIdentifier 'S-1-5-32-544'))
     Set-Acl -LiteralPath $KeepData -AclObject $acl
+    # Closed only now: a folder somebody put inside before would keep the
+    # permissions they gave it.
+    if (Get-ChildItem -LiteralPath $KeepData -Force) {
+        throw "Somebody wrote in $KeepData meanwhile: name a new folder. No data was deleted."
+    }
 
     foreach ($folder in $dataFolders) {
+        Assert-NoLink $folder.Value
         $target = Join-Path $KeepData $folder.Key
         # /COPY:DAT leaves out each file's own permissions, which may let others
         # in, so every one takes the new folder's; robocopy fails from 8 up.
@@ -155,9 +168,20 @@ if ($KeepData -and $dataFolders) {
     }
 }
 
+if ($service) {
+    sc.exe delete $Name | Out-Null
+    Write-Host "Service $Name deleted."
+}
+
+if ([Diagnostics.EventLog]::SourceExists($Name)) {
+    [Diagnostics.EventLog]::DeleteEventSource($Name)
+    Write-Host "Event log source $Name deleted."
+}
+
 # One setting's folder may lie inside another's, already deleted with it.
 foreach ($folder in $dataFolders) {
     if (Test-Path -LiteralPath $folder.Value) {
+        Assert-NoLink $folder.Value
         # A link goes as a link: following one would delete, as administrator,
         # whatever the one who could write here pointed it at.
         foreach ($link in @(Get-ChildItem -LiteralPath $folder.Value -Recurse -Force -Attributes ReparsePoint)) {

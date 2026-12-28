@@ -713,12 +713,16 @@ To remove it, with everything it left on the machine:
 scripts\uninstall-service.ps1 -KeepData D:\DataRelay-backup   # or -DeleteData
 ```
 
-The script lists what it will remove and asks before it starts. It stops and
+The script lists what it will remove and asks before it starts. It stops,
+without touching anything, when a data folder or one above it is a link: see
+where it leads, and remove it. It stops and
 deletes the service, its event log source, the program folder and the data
 folders: the default one and any the service's settings moved elsewhere.
 Without `-KeepData` or `-DeleteData` it removes nothing, since the data holds
 the audit log, which cannot be recovered once deleted. `-KeepData` first
-copies it to a new folder that only administrators can open. That copy keeps the
+copies it to a new folder that only administrators can open; if the copy fails,
+the service stays, stopped, and the script can be run again with another
+folder. That copy keeps the
 audit log, but everything encrypted in it, the log included, opens only with the
 data key from the key copy once the service's account is gone. Before
 uninstalling, export the key copy and keep the copied folder if the
