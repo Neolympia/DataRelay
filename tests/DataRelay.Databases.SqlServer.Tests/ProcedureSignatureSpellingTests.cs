@@ -1,3 +1,4 @@
+using DataRelay.Engine.Pieces;
 using DataRelay.Engine.Secrets;
 using Microsoft.Data.SqlClient;
 using Xunit;
@@ -21,6 +22,22 @@ public sealed class ProcedureSignatureSpellingTests
 
         Assert.Equal((0, 4), (apart.MinPoolSize, apart.MaxPoolSize));
         Assert.False(apart.EquivalentTo(new SqlConnectionStringBuilder(station.Reveal())));
+    }
+
+    // A connection the driver refuses, though each of its options reads well,
+    // is one out of reach, said in words that quote nothing of it. Tried with
+    // two ways of signing in at once. Risk: a credential saved with a value
+    // the driver does not take making every apply fail with no reason given.
+    [Fact]
+    public async Task AConnectionTheDriverRefuses_IsUnreachable()
+    {
+        var connection = new Secret("Server=sql01;Integrated Security=true;Authentication=SqlPassword;User Id=dr;Password=x");
+        Assert.Equal(ConnectionFault.None, new SqlConnectionFormat().FaultIn(connection));
+
+        SignatureUnreachable unreachable = Assert.IsType<SignatureUnreachable>(
+            await new ProcedureSignatureReader().ReadAsync(connection, "dbo.Any", TestContext.Current.CancellationToken));
+
+        Assert.DoesNotContain("sql01", unreachable.Detail, StringComparison.Ordinal);
     }
 
     // A parameter's type is spelled from the catalog's columns as a procedure

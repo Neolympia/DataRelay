@@ -30,16 +30,16 @@ internal sealed class ProcedureSignatureReader : IProcedureSignatureReader
     {
         ArgumentNullException.ThrowIfNull(connectionString);
 
-        await using var connection = new SqlConnection(Apart(connectionString).ConnectionString);
-        if (await SqlCancellation.OpenAsync(connection, ct) is { } failed)
-        {
-            return SqlConnectionFailure.StandingOf(failed) is ConnectionStanding.LoginRefused or ConnectionStanding.DatabaseRefused
-                ? new SignatureLoginRefused(failed.Message)
-                : new SignatureUnreachable(failed.Message);
-        }
-
         try
         {
+            await using var connection = new SqlConnection(Apart(connectionString).ConnectionString);
+            if (await SqlCancellation.OpenAsync(connection, ct) is { } failed)
+            {
+                return SqlConnectionFailure.StandingOf(failed) is ConnectionStanding.LoginRefused or ConnectionStanding.DatabaseRefused
+                    ? new SignatureLoginRefused(failed.Message)
+                    : new SignatureUnreachable(failed.Message);
+            }
+
             return await ReadAsync(connection, procedure, ct);
         }
         catch (Exception ex) when (SqlCancellation.Is(ex, ct))
@@ -50,6 +50,12 @@ internal sealed class ProcedureSignatureReader : IProcedureSignatureReader
         {
             return new SignatureUnreachable(ex.Message);
         }
+        catch (ArgumentException)
+        {
+            // The driver may refuse, as it connects, options that read well
+            // each on its own. Its reason may quote the connection.
+            return new SignatureUnreachable("the driver does not take the credential's connection as it is written");
+        }
     }
 
     // SqlClient keeps one pool for each text of a connection string, so this
@@ -59,6 +65,10 @@ internal sealed class ProcedureSignatureReader : IProcedureSignatureReader
         new(connection.Reveal()) { MinPoolSize = 0, MaxPoolSize = MostConnections };
 
     private const int MostConnections = 4;
+
+    // SQL Server's own limit for a procedure: what lists more is no SQL
+    // Server, and could go on without end.
+    private const int MostParameters = 2_100;
 
     // On a connection already open, which lets a test read as a user with
     // fewer rights than the connection's login.
@@ -81,6 +91,13 @@ internal sealed class ProcedureSignatureReader : IProcedureSignatureReader
         List<ProcedureParameter> parameters = [];
         while (await reader.ReadAsync(ct))
         {
+            if (parameters.Count == MostParameters)
+            {
+                // Closing the reader would read the rest first.
+                command.Cancel();
+                break;
+            }
+
             string spelled = Spell(reader.GetString(1), reader.GetInt16(2), reader.GetByte(3), reader.GetByte(4));
             SqlType? type = SqlType.TryParse(spelled, out SqlType? parsed) ? parsed : null;
             parameters.Add(new ProcedureParameter(reader.GetString(0).TrimStart('@'), spelled, type, reader.GetBoolean(5)));
