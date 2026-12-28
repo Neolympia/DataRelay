@@ -14,8 +14,10 @@ public sealed class AuditChainPropertyTest : IDisposable
 
     private static readonly Gen<string?> Text = Gen.Frequency((1, Gen.Const((string?)null)), (4, TextFuzz.Any.Select(text => (string?)text)));
 
+    // Every action but AuditEndMissing: the log alone writes it, after its end
+    // was lost and so never first, where the check rightly reports it.
     private static readonly Gen<AuditRecord> Record = Gen.Select(
-        Gen.Enum<AuditAction>(),
+        Gen.Enum<AuditAction>().Where(action => action != AuditAction.AuditEndMissing),
         Gen.Select(Text, Gen.Int[0, Vias.Length - 1].Select(at => Vias[at]), Text, (name, via, address) => new AuditActor(name, via, address)),
         Text,
         Text,
