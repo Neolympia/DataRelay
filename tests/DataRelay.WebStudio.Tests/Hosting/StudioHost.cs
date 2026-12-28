@@ -247,12 +247,19 @@ internal sealed class StudioHost : IAsyncDisposable
     public HttpClient NewHttpsClient() => NewHttpsClient(_https!.Certificate.Thumbprint);
 
     // A client signed in as the first account, created the way a fresh
-    // installation creates it. The code is asked only of an installation whose
-    // stations the test put there first.
+    // installation creates it, or over the local channel where the test put
+    // stations there first: the page makes none then.
     public async Task<HttpClient> AdminAsync()
     {
         HttpClient client = NewClient();
-        HttpResponseMessage response = await PostAsync(client, "/api/access/setup", new { name = AdminName, password = AdminPassword, code = Service<SetupGate>().Code });
+        var account = new { name = AdminName, password = AdminPassword };
+        if (Service<SetupGate>().AccountsMissing)
+        {
+            HttpResponseMessage made = await PostAsync(NewChannelClient(), "/api/access/setup", account);
+            Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync(Ct));
+        }
+
+        HttpResponseMessage response = await PostAsync(client, Users.IsEmpty ? "/api/access/setup" : "/api/access/sign-in", account);
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync(Ct));
         return client;
     }
