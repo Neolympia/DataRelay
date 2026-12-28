@@ -43,6 +43,7 @@ export function PendingRestore({ snapshot, date, onCancelled }: Props) {
           <p className={hint}>{t(snapshot.fourEyes ? "snapshot.fourEyesOn" : "snapshot.fourEyesOff")}</p>
           {/* Who asked for the restore is not told here, so what depends on it is said for both. */}
           <p className={hint}>{t("snapshot.ownersOnly")}</p>
+          <p className={hint}>{t("snapshot.keysBack")}</p>
           {snapshot.httpsCertificate && <p className={hint}>{t("snapshot.bringsHttpsCertificate")}</p>}
         </>
       )}

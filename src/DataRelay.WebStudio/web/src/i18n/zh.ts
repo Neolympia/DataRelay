@@ -998,7 +998,7 @@ const zh: Messages = {
   "snapshot.filePassword": "快照密码（如有）",
   "snapshot.importTitle": "要替换此 DataRelay 的数据文件夹吗？",
   "snapshot.importConsequence":
-    "下次重启时，站点、凭据、账户、审计日志副本目标、双人确认的设置和 DataRelay 自己的证书将被文件中的内容替换；文件中没有的内容将被删除。在此之前仍可丢弃该快照。",
+    "下次重启时，站点、凭据、账户、审计日志副本目标、双人确认的设置和 DataRelay 自己的证书将被文件中的内容替换；文件中没有的内容将被删除。创建快照之后吊销的 API 密钥会重新生效：请在重启后再次吊销。重启之前仍可丢弃该快照。",
   "snapshot.restartPending": "有一个快照待加载。请重启 DataRelay 服务以加载它。在此之前不会有任何更改；下一次重启（无论何时）都将替换数据文件夹。",
   "snapshot.pendingUnreadable": "有一个快照待加载，但无法打开，因此重启后数据文件夹将保持不变。请重新上传，或将其丢弃。",
   "snapshot.madeOn": "创建于",
@@ -1012,6 +1012,7 @@ const zh: Messages = {
   "snapshot.fourEyesOn": "启用双人确认。",
   "snapshot.fourEyesOff": "停用双人确认。",
   "snapshot.ownersOnly": "如由管理员恢复，审计日志副本和双人确认保持现状。",
+  "snapshot.keysBack": "创建快照之后吊销的 API 密钥会重新生效：请在重启后再次吊销。",
   "snapshot.bringsHttpsCertificate": "恢复 DataRelay 自己的 HTTPS 证书。",
   "snapshot.cancel": "丢弃",
   "snapshot.passwordRefused": "该密码不符合快照密码规则。",

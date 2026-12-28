@@ -232,7 +232,9 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
 
         if (Current() is { } current)
         {
-            Tell("account", ByName(current), ByName(After(content, restorer)));
+            IReadOnlyList<UserAccount> then = After(content, restorer);
+            Tell("account", ByName(current), ByName(then));
+            TellKeys(KeysOf(current), KeysOf(then));
         }
         else
         {
@@ -247,6 +249,17 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
             if (before != after)
             {
                 told.Add($"the audit log is copied to {after}, before to {before}");
+            }
+        }
+
+        // One revoked since the snapshot was made is among them, and whoever
+        // still has it is let in: it has to be revoked again.
+        void TellKeys(IEnumerable<HeldKey> before, IEnumerable<HeldKey> after)
+        {
+            string back = string.Join(", ", after.Except(before).Select(key => $"{key.Id} of {GivenName.Quoted(key.Account)}"));
+            if (back.Length > 0)
+            {
+                told.Add($"API keys that did not work before and do now: {back}");
             }
         }
 
@@ -309,6 +322,11 @@ public sealed class SnapshotFolders(IReadOnlyList<SnapshotPart> parts, SealedFol
     // access.
     private static Dictionary<string, Said> ByName(IReadOnlyList<UserAccount> accounts) =>
         accounts.ToDictionary(account => account.Name, account => SaidBy(UserStore.FileOf([account with { Language = null, Still = false }])), StringComparer.Ordinal);
+
+    private static IEnumerable<HeldKey> KeysOf(IReadOnlyList<UserAccount> accounts) =>
+        accounts.SelectMany(account => (account.Keys ?? []).Select(key => new HeldKey(account.Name, key.Id, key.Hash)));
+
+    private sealed record HeldKey(string Account, string Id, string Hash);
 
     private IReadOnlyList<UserAccount> After(SnapshotContent content, Role restorer) =>
         RoleHierarchy.RestoresEveryone(restorer) ? AccountsIn(content) : AccountsAfter(content, restorer);

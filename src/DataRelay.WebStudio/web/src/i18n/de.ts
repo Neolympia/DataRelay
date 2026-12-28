@@ -1081,7 +1081,7 @@ const de: Messages = {
   "snapshot.filePassword": "Snapshot-Passwort (falls vorhanden)",
   "snapshot.importTitle": "Datenordner dieses DataRelay ersetzen?",
   "snapshot.importConsequence":
-    "Beim nächsten Neustart werden Stationen, Anmeldedaten, Konten, das Ziel der Audit-Log-Kopie, das Vier-Augen-Prinzip und die eigenen Zertifikate von DataRelay durch die der Datei ersetzt; was die Datei nicht enthält, wird gelöscht. Bis dahin können Sie den Snapshot noch verwerfen.",
+    "Beim nächsten Neustart werden Stationen, Anmeldedaten, Konten, das Ziel der Audit-Log-Kopie, das Vier-Augen-Prinzip und die eigenen Zertifikate von DataRelay durch die der Datei ersetzt; was die Datei nicht enthält, wird gelöscht. Seit dem Snapshot widerrufene API-Schlüssel gelten wieder: Widerrufen Sie sie nach dem Neustart erneut. Bis dahin können Sie den Snapshot noch verwerfen.",
   "snapshot.restartPending":
     "Ein Snapshot steht aus. Starten Sie den DataRelay-Dienst neu, um ihn zu laden. Bis dahin ändert sich nichts; der nächste Neustart, wann auch immer, ersetzt den Datenordner.",
   "snapshot.pendingUnreadable":
@@ -1097,6 +1097,7 @@ const de: Messages = {
   "snapshot.fourEyesOn": "Aktiviert das Vier-Augen-Prinzip.",
   "snapshot.fourEyesOff": "Deaktiviert das Vier-Augen-Prinzip.",
   "snapshot.ownersOnly": "Hat ein Administrator ihn wiederhergestellt, bleiben die Kopie des Audit-Logs und das Vier-Augen-Prinzip, wie sie jetzt sind.",
+  "snapshot.keysBack": "Seit dem Snapshot widerrufene API-Schlüssel gelten dann wieder: Widerrufen Sie sie nach dem Neustart erneut.",
   "snapshot.bringsHttpsCertificate": "Stellt das eigene HTTPS-Zertifikat von DataRelay wieder her.",
   "snapshot.cancel": "Verwerfen",
   "snapshot.passwordRefused": "Das Passwort erfüllt die Regeln für Snapshot-Passwörter nicht.",

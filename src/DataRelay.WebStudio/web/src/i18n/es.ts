@@ -1059,7 +1059,7 @@ const es: Messages = {
   "snapshot.filePassword": "Contraseña del snapshot (si la tiene)",
   "snapshot.importTitle": "¿Reemplazar la carpeta de datos de este DataRelay?",
   "snapshot.importConsequence":
-    "En el próximo reinicio, las estaciones, las credenciales, las cuentas, el destino de la copia del registro de auditoría, los cuatro ojos y los certificados propios de DataRelay se sustituyen por los del archivo; lo que el archivo no contenga se elimina. Hasta entonces aún puede descartarlo.",
+    "En el próximo reinicio, las estaciones, las credenciales, las cuentas, el destino de la copia del registro de auditoría, los cuatro ojos y los certificados propios de DataRelay se sustituyen por los del archivo; lo que el archivo no contenga se elimina. Las claves de API revocadas después del snapshot vuelven a ser válidas: revóquelas de nuevo tras el reinicio. Hasta entonces aún puede descartarlo.",
   "snapshot.restartPending":
     "Hay un snapshot pendiente. Reinicie el servicio DataRelay para cargarlo. Hasta entonces no cambia nada; el próximo reinicio, cuando se produzca, sustituye la carpeta de datos.",
   "snapshot.pendingUnreadable":
@@ -1075,6 +1075,7 @@ const es: Messages = {
   "snapshot.fourEyesOn": "Activa los cuatro ojos.",
   "snapshot.fourEyesOff": "Desactiva los cuatro ojos.",
   "snapshot.ownersOnly": "Si lo restauró un Administrador, la copia del registro de auditoría y los cuatro ojos quedan como están ahora.",
+  "snapshot.keysBack": "Las claves de API revocadas después del snapshot volverán a ser válidas: revóquelas de nuevo tras el reinicio.",
   "snapshot.bringsHttpsCertificate": "Restaura el certificado HTTPS propio de DataRelay.",
   "snapshot.cancel": "Descartar",
   "snapshot.passwordRefused": "La contraseña no cumple las reglas de contraseña del snapshot.",

@@ -1042,7 +1042,7 @@ const en = {
   "snapshot.filePassword": "Snapshot password (if any)",
   "snapshot.importTitle": "Replace this DataRelay's data folder?",
   "snapshot.importConsequence":
-    "At the next restart, the stations, credentials, accounts, audit log copy target, four eyes and DataRelay's own certificates are replaced by those in the file; anything the file does not contain is deleted. Until then you can still discard it.",
+    "At the next restart, the stations, credentials, accounts, audit log copy target, four eyes and DataRelay's own certificates are replaced by those in the file; anything the file does not contain is deleted. API keys revoked since the snapshot was taken work again: revoke them again after the restart. Until then you can still discard it.",
   "snapshot.restartPending":
     "A snapshot is pending. Restart the DataRelay service to load it. Until then nothing changes; the next restart, whenever it happens, replaces the data folder.",
   "snapshot.pendingUnreadable":
@@ -1058,6 +1058,7 @@ const en = {
   "snapshot.fourEyesOn": "Turns four eyes on.",
   "snapshot.fourEyesOff": "Turns four eyes off.",
   "snapshot.ownersOnly": "If an Administrator restored it, the audit log copy and four eyes stay as they are now.",
+  "snapshot.keysBack": "API keys revoked since the snapshot was taken will work again: revoke them again after the restart.",
   "snapshot.bringsHttpsCertificate": "Restores DataRelay's own HTTPS certificate.",
   "snapshot.cancel": "Discard it",
   "snapshot.passwordRefused": "The password does not meet the snapshot password rules.",

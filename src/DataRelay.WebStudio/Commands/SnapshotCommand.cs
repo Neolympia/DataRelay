@@ -65,7 +65,7 @@ public static class SnapshotCommand
             string encoded = Convert.ToBase64String(content);
             string answer = await UnderPasswordAsync(kit, password => client.PostAsync(ImportPath, new SnapshotEndpoints.ImportRequest { File = encoded, Password = password }, cancel));
 
-            await kit.WriteAsync(parsed, answer, summary => $"Put aside for the next start, which replaces the data folder with it: {Summary(summary)}.{Environment.NewLine}");
+            await kit.WriteAsync(parsed, answer, summary => $"Put aside for the next start, which replaces the data folder with it: {Summary(summary)}. API keys revoked since it was made will work again: revoke them again.{Environment.NewLine}");
         });
         return command;
     }

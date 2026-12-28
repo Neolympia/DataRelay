@@ -1037,7 +1037,7 @@ const ja: Messages = {
   "snapshot.filePassword": "スナップショットのパスワード (ある場合)",
   "snapshot.importTitle": "この DataRelay のデータフォルダーを置き換えますか？",
   "snapshot.importConsequence":
-    "次回の再起動で、ステーション、資格情報、アカウント、監査ログのコピー先、二人確認の設定、DataRelay 自身の証明書がファイルの内容に置き換わり、ファイルにないものは削除されます。それまでは破棄できます。",
+    "次回の再起動で、ステーション、資格情報、アカウント、監査ログのコピー先、二人確認の設定、DataRelay 自身の証明書がファイルの内容に置き換わり、ファイルにないものは削除されます。スナップショット作成後に無効化した API キーは再び有効になるため、再起動後にもう一度無効化してください。再起動までは破棄できます。",
   "snapshot.restartPending":
     "スナップショットが保留中です。読み込むには DataRelay サービスを再起動してください。それまでは何も変わりません。次回の再起動時に、いつであってもデータフォルダーが置き換わります。",
   "snapshot.pendingUnreadable":
@@ -1053,6 +1053,7 @@ const ja: Messages = {
   "snapshot.fourEyesOn": "二人確認を有効にします。",
   "snapshot.fourEyesOff": "二人確認を無効にします。",
   "snapshot.ownersOnly": "管理者が復元した場合、監査ログのコピーと二人確認は現在のまま残ります。",
+  "snapshot.keysBack": "スナップショット作成後に無効化した API キーは再び有効になります。再起動後にもう一度無効化してください。",
   "snapshot.bringsHttpsCertificate": "DataRelay 自身の HTTPS 証明書を復元します。",
   "snapshot.cancel": "破棄",
   "snapshot.passwordRefused": "パスワードがスナップショットのパスワード規則を満たしていません。",

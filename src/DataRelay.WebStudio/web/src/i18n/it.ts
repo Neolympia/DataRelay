@@ -1055,7 +1055,7 @@ const it: Messages = {
   "snapshot.filePassword": "Password dello snapshot (se presente)",
   "snapshot.importTitle": "Sostituire la cartella dei dati di questo DataRelay?",
   "snapshot.importConsequence":
-    "Al prossimo riavvio stazioni, credenziali, account, destinazione della copia del log di audit, quattro occhi e certificati di DataRelay vengono sostituiti da quelli del file; ciò che il file non contiene viene eliminato. Fino ad allora puoi ancora scartarlo.",
+    "Al prossimo riavvio stazioni, credenziali, account, destinazione della copia del log di audit, quattro occhi e certificati di DataRelay vengono sostituiti da quelli del file; ciò che il file non contiene viene eliminato. Le chiavi API revocate dopo lo snapshot tornano valide: vanno revocate di nuovo dopo il riavvio. Fino ad allora puoi ancora scartarlo.",
   "snapshot.restartPending":
     "Uno snapshot è in sospeso. Riavvia il servizio DataRelay per caricarlo. Fino ad allora nulla cambia; il prossimo riavvio, in qualsiasi momento avvenga, sostituisce la cartella dei dati.",
   "snapshot.pendingUnreadable":
@@ -1071,6 +1071,7 @@ const it: Messages = {
   "snapshot.fourEyesOn": "Attiva i quattro occhi.",
   "snapshot.fourEyesOff": "Disattiva i quattro occhi.",
   "snapshot.ownersOnly": "Se lo ha ripristinato un Amministratore, la copia del log di audit e i quattro occhi restano come sono ora.",
+  "snapshot.keysBack": "Le chiavi API revocate dopo lo snapshot torneranno valide: revocale di nuovo dopo il riavvio.",
   "snapshot.bringsHttpsCertificate": "Ripristina il certificato HTTPS di DataRelay.",
   "snapshot.cancel": "Scarta",
   "snapshot.passwordRefused": "La password non rispetta le regole per le password degli snapshot.",

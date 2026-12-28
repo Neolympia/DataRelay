@@ -332,7 +332,15 @@ what it held. Restored by an administrator, it leaves as they are now the
 accounts of owners, administrators and auditors, where the audit log is copied
 to and whether four eyes are on: a restore is no way around [who manages
 whom](access-and-audit.md#roles-and-permissions). Restored by an owner, it
-replaces them too. The audit log records who asked, what came in and, by name,
+replaces them too.
+
+**API keys and passwords come back as they were.** A key revoked since the
+snapshot was taken works again, and a password changed since is the old one:
+after the restart, revoke that key and change that password again. The audit
+log's entry of the restore lists every key that did not work before it and does
+now.
+
+The audit log records who asked, what came in and, by name,
 which stations, credentials, accounts, certificates and settings it added,
 changed or removed; the entry of the snapshot brought holds the file's
 SHA-256, the same as when it was taken unless somebody altered it. The log

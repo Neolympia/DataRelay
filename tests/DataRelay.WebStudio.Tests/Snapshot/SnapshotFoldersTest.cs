@@ -204,6 +204,30 @@ public sealed class SnapshotFoldersTest : IDisposable
         Assert.EndsWith("; the accounts of before would not open", _folders.Differences(snapshot, Role.Administrator), StringComparison.Ordinal);
     }
 
+    // The API keys that work after a restore and did not before are told, each
+    // by its id and its account; those that go on working are not, nor those
+    // the restorer does not reach. Tried with one kept, one revoked since, one
+    // of a service removed since, and one of an account above the restorer's.
+    // Risk: a key taken away because it had leaked opens DataRelay again, and
+    // nothing says it has to be revoked once more.
+    [Fact]
+    public void ARestoreThatBringsKeysBack_NamesThem()
+    {
+        static UserAccount Service(string name, Role role, params string[] keys) =>
+            new(name, role, [], null, "s", Keys: [.. keys.Select(id => new ApiKey(id, "hash of " + id, "label", DateTimeOffset.UnixEpoch))]);
+        var owner = new UserAccount("Ada", Role.Owner, [], "hash", "s");
+        void Save(params UserAccount[] services) => WriteUsers(Encoding.UTF8.GetString(UserStore.FileOf([owner, .. services])));
+        Save(Service("MES", Role.Observer, "kept", "leaked"), Service("Gone", Role.Observer, "old"), Service("Auditing", Role.Auditor, "above"));
+        SnapshotContent snapshot = _folders.Collect("PLANT-PC", DateTimeOffset.UnixEpoch);
+        Assert.Equal("nothing differs from what was there", _folders.Differences(snapshot, Role.Owner));
+
+        Save(Service("MES", Role.Observer, "kept", "new"), Service("Auditing", Role.Auditor));
+
+        const string Back = "; API keys that did not work before and do now: leaked of \"MES\", old of \"Gone\"";
+        Assert.EndsWith(Back, _folders.Differences(snapshot, Role.Administrator), StringComparison.Ordinal);
+        Assert.EndsWith(Back + ", above of \"Auditing\"", _folders.Differences(snapshot, Role.Owner), StringComparison.Ordinal);
+    }
+
     // Where the audit log is copied to is told by its value, before and after,
     // to an owner's restore, the only one that changes it, with the
     // certificates the server is trusted by. Tried with another server, with
