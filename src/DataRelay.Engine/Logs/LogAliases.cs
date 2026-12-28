@@ -327,7 +327,10 @@ public sealed partial class LogAliases
     // alias told back named once: what a reader learned, which the studio
     // records without the values. One the dictionary does not hold stays as
     // it is, and one two values share (a chance of one in four billion for
-    // each pair) names both. One of a long value is followed by it once.
+    // each pair) names both. One of a long value is followed by it once. What
+    // would act unseen in a value is written as its code: whatever answers at
+    // a PLC's address chooses its certificate's name, and a line's end in it
+    // would make up an entry of the log.
     public LogTranslation Tell(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -345,7 +348,7 @@ public sealed partial class LogAliases
                 return match.Value;
             }
 
-            string value = string.Join(" | ", named);
+            string value = string.Join(" | ", named.Select(VisibleText.Of));
             return told.Add(match.Value) || value.Length <= LongestRepeated ? $"{match.Value} ({value})" : match.Value;
         });
         return new LogTranslation(translated, [.. told]);

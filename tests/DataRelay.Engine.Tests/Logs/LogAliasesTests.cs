@@ -158,6 +158,19 @@ public sealed partial class LogAliasesTests : IDisposable
             hidden);
     }
 
+    // A value told back shows what would act unseen in it as its code, a
+    // line's end included. Tried with a certificate's name that goes on with
+    // an entry of its own. Risk: a device writing lines into the log an
+    // auditor reads.
+    [Fact]
+    public void AValueToldBack_CannotMakeUpALine()
+    {
+        LogAliases aliases = Begun("plant");
+        string alias = aliases.HideField("CN=Press\nStation Line1 online\u001b[1A");
+
+        Assert.Equal($@"PLC {alias} (CN=Press\nStation Line1 online\u001B[1A)", aliases.Tell($"PLC {alias}").Text);
+    }
+
     // A computer's account is hidden with the domain a server writes before
     // it, as one value that is told back whole; any other known value leaves
     // what stands before a backslash as it is. Tried with SQL Server's refusal
