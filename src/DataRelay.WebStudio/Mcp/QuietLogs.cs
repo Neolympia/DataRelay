@@ -8,10 +8,11 @@ namespace DataRelay.WebStudio.Mcp;
 // The entries the MCP server would write about nothing that went wrong,
 // dropped, since lines that cry wolf teach whoever watches the logs to skip
 // them; every other entry is logged as it was:
-// - A tool that sends a person to the page answers with the SDK's URL
-//   elicitation, an exception, and the SDK logs every exception out of a
-//   call as an error of the tool and a failure of the request. Only the
-//   SDK's entries that carry that exception go.
+// - An answer the protocol has a word for (a tool that does not exist, a
+//   person sent to the page) is an exception to the SDK, which logs every one
+//   out of a call as an error of the tool, naming it as the caller did: a
+//   guess written there would come out as the alias of what it names in the
+//   plant. Only the SDK's entries that carry such an exception go.
 // - Listing the tools, the SDK asks the authorization of each, to hide those
 //   the role does not reach, and every one hidden is logged as an
 //   authorization failed. Only the informational entries written while a
@@ -43,11 +44,11 @@ public static class QuietLogs
         }
     };
 
-    private static bool SendsToThePage(Exception? exception)
+    private static bool IsAnAnswer(Exception? exception)
     {
         for (; exception is not null; exception = exception.InnerException)
         {
-            if (exception is UrlElicitationRequiredException)
+            if (exception is McpProtocolException)
             {
                 return true;
             }
@@ -62,7 +63,7 @@ public static class QuietLogs
         {
             ILogger logger = inner.CreateLogger(categoryName);
             return categoryName.StartsWith(McpEndpoints.SdkCategory, StringComparison.OrdinalIgnoreCase)
-                ? new Logger(logger, (_, exception) => SendsToThePage(exception))
+                ? new Logger(logger, (_, exception) => IsAnAnswer(exception))
                 : categoryName == Authorization ? new Logger(logger, (level, _) => Listing.Value && level <= LogLevel.Information)
                 : logger;
         }

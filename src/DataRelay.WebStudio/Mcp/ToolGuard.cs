@@ -23,9 +23,7 @@ internal static class ToolGuard
     // ordinary filter, so this one goes first in that pipeline; the SDK's
     // check, after it, agrees. That pipeline is experimental in the SDK
     // (MCPEXP002): should it change, the tests of a refused role fail. A
-    // name that matches no tool is told as the SDK would, but without the
-    // name: the SDK logs its own error, and whatever a caller can put in a log
-    // comes out as the alias it has there.
+    // name that matches no tool is told as the SDK would.
 #pragma warning disable MCPEXP002 // The only place before the SDK's own check of the capability.
     public static void AskFirst(McpRequestFilters filters)
     {

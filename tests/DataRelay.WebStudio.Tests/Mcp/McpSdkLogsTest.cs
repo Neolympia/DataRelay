@@ -9,11 +9,12 @@ namespace DataRelay.WebStudio.Tests.Mcp;
 public sealed class McpSdkLogsTest
 {
     // With the MCP server added, the SDK's categories, the server's and the
-    // transport's, never log below Information, even with the configuration
-    // at Trace for them and for everything; DataRelay's own categories keep
+    // transport's, never log below Error, even with the configuration at
+    // Trace for them and for everything; DataRelay's own categories keep
     // Trace. Otherwise a configuration turned to Debug to look into a fault
     // writes the JSON-RPC traffic, a credential's connection string or an
-    // API key with it, into the process logs, where no alias hides it.
+    // API key with it, into the process logs, where no alias hides it; and
+    // the entries above it carry words the caller chose.
     [Fact]
     public void TheSdksTraffic_IsNeverLogged()
     {
@@ -30,8 +31,8 @@ public sealed class McpSdkLogsTest
 
         foreach (string category in new[] { "ModelContextProtocol.Server.StreamableHttpHandler", "ModelContextProtocol.AspNetCore.StreamableHttpHandler" })
         {
-            Assert.False(factory.CreateLogger(category).IsEnabled(LogLevel.Debug));
-            Assert.True(factory.CreateLogger(category).IsEnabled(LogLevel.Information));
+            Assert.False(factory.CreateLogger(category).IsEnabled(LogLevel.Warning));
+            Assert.True(factory.CreateLogger(category).IsEnabled(LogLevel.Error));
         }
 
         Assert.True(factory.CreateLogger("DataRelay.Stations").IsEnabled(LogLevel.Trace));

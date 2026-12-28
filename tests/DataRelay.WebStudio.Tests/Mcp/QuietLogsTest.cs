@@ -11,13 +11,14 @@ public sealed class QuietLogsTest
 {
     private const string Sdk = "ModelContextProtocol.Server.McpServer";
 
-    // Only the MCP SDK's entries that carry a URL elicitation, directly or
-    // inside another exception, are dropped; the SDK's other exceptions and
-    // any other category's entries are logged as they were. Otherwise the
-    // filter that keeps a person sent to the page out of the error logs
-    // could hide a real failure of the server.
+    // Only the MCP SDK's entries that carry an answer of the protocol, such as
+    // a URL elicitation, directly or inside another exception, are dropped;
+    // the SDK's other exceptions and any other category's entries are logged
+    // as they were. Otherwise the filter that keeps a person sent to the page,
+    // or a tool's name made up, out of the error logs could hide a real
+    // failure of the server.
     [Fact]
-    public void OnlyTheSdksEntriesOfALink_AreDropped()
+    public void OnlyTheSdksEntriesOfAnAnswer_AreDropped()
     {
         using var captured = new CapturedLogs();
         var services = new ServiceCollection();
@@ -29,6 +30,7 @@ public sealed class QuietLogsTest
 
         Error(factory, Sdk, link);
         Error(factory, Sdk, new InvalidOperationException("wrapped", link));
+        Error(factory, Sdk, new McpProtocolException("Unknown tool.", McpErrorCode.InvalidParams));
         Error(factory, Sdk, failure);
         Error(factory, "DataRelay.Stations", link);
 

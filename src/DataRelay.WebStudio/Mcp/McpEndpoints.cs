@@ -55,8 +55,10 @@ public static class McpEndpoints
 
         // The SDK writes the JSON-RPC traffic it carries at Debug and Trace, an
         // API key a tool made included, and the aliases hide the plant's names,
-        // not secrets.
-        return services.AddLogFloor(SdkCategory, LogLevel.Information);
+        // not secrets. Up to Warning its entries name the caller's program and
+        // the methods it asks for, whatever words it chose: a guess written
+        // there would come out as the alias of what it names in the plant.
+        return services.AddLogFloor(SdkCategory, LogLevel.Error);
     }
 
     // Only a key opens /mcp, never the session cookie: a browser never adds

@@ -184,9 +184,43 @@ public sealed class McpServerTest : AdminSessionTest
         Assert.DoesNotContain(captured.Entries, entry => entry.ToString().Contains("no_such_tool", StringComparison.Ordinal));
     }
 
-    private static HttpRequestMessage InitializeRequest()
+    // Nothing a caller names in a request reaches a log: neither the client's
+    // name, a method, a notification nor a request's own number. Risk: whoever
+    // holds a key, and reads the logs but may not tell the aliases back,
+    // writing guesses there and seeing which become the alias of something in
+    // the plant.
+    [Fact]
+    public async Task WhatACallerNames_ReachesNoLog()
     {
-        var request = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent(Initialize, Encoding.UTF8, "application/json") };
+        using var captured = new CapturedLogs();
+        Host.Service<ILoggerFactory>().AddProvider(captured);
+        HttpClient keyed = Host.WithKey(await StudioHost.NewServiceKeyAsync(Admin, "Assistant", Auditor));
+        string[] requests =
+        [
+            """{"jsonrpc":"2.0","id":"guess-1","method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"guess-client","version":"guess-2"}}}""",
+            """{"jsonrpc":"2.0","id":"guess-3","method":"guess-method"}""",
+            """{"jsonrpc":"2.0","id":"guess-4","method":"resources/read","params":{"uri":"guess://resource"}}""",
+            """{"jsonrpc":"2.0","id":"guess-5","method":"prompts/get","params":{"name":"guess-prompt"}}""",
+            """{"jsonrpc":"2.0","id":"guess-6","method":"tools/call","params":{"name":"guess-tool"}}""",
+            """{"jsonrpc":"2.0","method":"notifications/guess"}""",
+            """{"jsonrpc":"2.0","id":"guess-7","result":{}}""",
+        ];
+        foreach (string body in requests)
+        {
+            using HttpRequestMessage request = McpRequest(body);
+            using HttpResponseMessage answer = await keyed.SendAsync(request, Ct);
+            await answer.Content.ReadAsStringAsync(Ct);
+        }
+
+        string[] told = [.. captured.Entries.Select(entry => $"{entry.Level} {entry.Category} {entry.Message} {entry.Exception}").Where(line => line.Contains("guess", StringComparison.OrdinalIgnoreCase))];
+        Assert.True(told.Length == 0, string.Join(Environment.NewLine, told));
+    }
+
+    private static HttpRequestMessage InitializeRequest() => McpRequest(Initialize);
+
+    private static HttpRequestMessage McpRequest(string body)
+    {
+        var request = new HttpRequestMessage(HttpMethod.Post, "/mcp") { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         request.Headers.Accept.ParseAdd("application/json");
         request.Headers.Accept.ParseAdd("text/event-stream");
         return request;

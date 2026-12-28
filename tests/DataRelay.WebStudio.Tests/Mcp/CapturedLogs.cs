@@ -3,12 +3,12 @@ using Microsoft.Extensions.Logging;
 namespace DataRelay.WebStudio.Tests.Mcp;
 
 // Every entry logged through a factory it is added to, with its category,
-// level and exception.
+// level, message and exception.
 internal sealed class CapturedLogs : ILoggerProvider
 {
-    private readonly List<(string Category, LogLevel Level, Exception? Exception)> entries = [];
+    private readonly List<(string Category, LogLevel Level, string Message, Exception? Exception)> entries = [];
 
-    public IReadOnlyList<(string Category, LogLevel Level, Exception? Exception)> Entries
+    public IReadOnlyList<(string Category, LogLevel Level, string Message, Exception? Exception)> Entries
     {
         get
         {
@@ -36,7 +36,7 @@ internal sealed class CapturedLogs : ILoggerProvider
         {
             lock (logs.entries)
             {
-                logs.entries.Add((category, logLevel, exception));
+                logs.entries.Add((category, logLevel, formatter(state, exception), exception));
             }
         }
     }
