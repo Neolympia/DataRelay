@@ -44,12 +44,16 @@ internal sealed class BrowseCalls(OpcUaClient client)
         }
     }
 
+    // The host and the port alone: a port left out, or a user's name before
+    // the host, would make another PLC of the same one.
+    internal static string PlcOf(Uri endpoint) => $"{endpoint.DnsSafeHost}:{OpcUaAddress.PortOf(endpoint)}";
+
     // Only opening the session throws TransactionException; what is read in
     // it fails as the OPC UA stack does.
     public async Task<PlcBrowse> InSessionAsync(
         PlcLink plc, ExpandedNodeId? wanted, Func<ISession, NodeId?, CancellationToken, Task<PlcBrowse>> read, CancellationToken ct)
     {
-        SemaphoreSlim turns = _turns.GetOrAdd(OpcUaClient.Over(plc).Endpoint.Authority, _ => new SemaphoreSlim(MostSessions));
+        SemaphoreSlim turns = _turns.GetOrAdd(PlcOf(OpcUaClient.Over(plc).Endpoint), _ => new SemaphoreSlim(MostSessions));
         await turns.WaitAsync(ct);
         try
         {

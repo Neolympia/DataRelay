@@ -23,7 +23,7 @@ internal sealed class OpcUaPlcBrowser(BrowseCalls calls, OpcUaDialects dialects)
         try
         {
             // DnsSafeHost, since Host keeps the brackets of an IPv6 address.
-            await connection.ConnectAsync(endpoint.DnsSafeHost, endpoint.Port > 0 ? endpoint.Port : OpcUaAddress.RegisteredPort, ct);
+            await connection.ConnectAsync(endpoint.DnsSafeHost, OpcUaAddress.PortOf(endpoint), ct);
             return true;
         }
         catch (SocketException)

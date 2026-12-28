@@ -10,7 +10,7 @@ namespace DataRelay.Protocols.OpcUa;
 internal static class OpcUaAddress
 {
     // Where OPC UA servers listen when an address names no port.
-    internal const int RegisteredPort = 4840;
+    private const int RegisteredPort = 4840;
 
     private static readonly string DefaultPort = RegisteredPort.ToString(CultureInfo.InvariantCulture);
 
@@ -60,6 +60,8 @@ internal static class OpcUaAddress
     }
 
     private static string Endpoint(string host, string port, string path) => $"{OpcUaProtocol.Scheme}://{host}:{port}{path}";
+
+    public static int PortOf(Uri endpoint) => endpoint.Port > 0 ? endpoint.Port : RegisteredPort;
 
     // Written in full, whatever its transport: validation names a wrong one.
     private static bool HasScheme(string text)
