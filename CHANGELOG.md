@@ -74,7 +74,10 @@ not read; each such change is listed under **Changed** with what to do.
   NOT on such a tag made it true, and a run could start past an interlock nobody
   could read. A run starts only on a condition certainly true that was seen
   false before. A request already served does not start again when a tag comes
-  back, and a condition unknown at start-up has to be seen false once. Details in
+  back, and a condition unknown at start-up has to be seen false once. The values
+  of one answer of the PLC are judged together: a trigger that rose in the same
+  answer as its interlock closed could start a run, and a start on a tag's change
+  ran again when the tag was lost and came back. Details in
   [the blocks](docs/block-transactions.md#-start).
 - Every button has a drawn sign before its word, the same for the same action on
   every page, so what it does can be guessed in a language one cannot read.
@@ -122,12 +125,37 @@ not read; each such change is listed under **Changed** with what to do.
   the page.
 - An address nothing can be at, typed for a new station, was answered as a fault
   of DataRelay's own instead of as no answer.
+- A computer's clock that had run ahead, once put right, left nobody able to work
+  signed in, and the page showing a PLC or a database as it was before, until the
+  wrong time was reached.
+- A full disk, a certificate file held by an antivirus, or a command run at that
+  very instant could keep DataRelay from starting, and the stations with it.
+- A snapshot with a file that no restore would take was made as if all were
+  well: it is now refused when it is taken.
+- A station with a `/` in its name could not be taken offline.
+- `scripts/uninstall-service.ps1 -KeepData` deleted the service before copying the
+  data: if the copy failed, a second run found nothing to copy and said that
+  DataRelay was removed. The service now goes last.
+- Applying a station whose connection the SQL Server driver refuses failed with no
+  reason given.
 
 ### Security
 
 - A page left open on the stations, the PLCs, the certificates, the search or
   the audit log's copy signs its person out after half an hour, as the others
-  do: what a page asks on its own no longer keeps the session.
+  do: what a page asks on its own no longer keeps the session. When a session
+  ends, there or in another tab, every page goes back to the sign-in within a
+  minute, and what was not saved on it is lost; typing, pointing or scrolling
+  keeps the session.
+- A wrong password for a name no account has is recorded without the name:
+  somebody who typed their password in the wrong field left it in the audit log.
+- On DataRelay's own computer, and among the link-local IPv6 addresses of one
+  network card, a hundred wrong passwords in 15 minutes slow the checks to one a
+  second: giving a new name or address at each try met no limit. An account that
+  signed in from there in the last 30 days does not wait.
+- An API key revoked after a snapshot was taken still works again once it is
+  restored: the audit log's entry now lists those keys, and the page and the
+  command say to revoke them again.
 - An administrator that a restored snapshot removes, demotes or gives another
   password can no longer unlock the data key at a restart.
 - A PLC whose certificate stops being trusted while its station connects
@@ -135,15 +163,18 @@ not read; each such change is listed under **Changed** with what to do.
   it is being connected or changed, no longer holds up the other stations and
   the changes to them. Browsing a PLC opens at most two sessions on it at once.
 - An authority's certificate is taken for the issuer of a PLC's only when its
-  key signed it, and an authority alone is no longer listed as a PLC.
+  key signed it, and an authority alone is no longer listed as a PLC. One made
+  around the true authority's key no longer takes its place, which kept a PLC
+  refused after a person had trusted it.
 - Behind a trusted proxy, a request counts as this computer's only when every
   address it came through is.
 - Characters that are not seen, or that act on a terminal, are shown as codes
-  in the commands, the logs and the comparison of two texts of a station.
+  in the commands, the logs, the comparison of two texts of a station, names
+  included, and the audit log's page.
 - On Linux the files DataRelay makes are readable by its account alone,
   whatever the umask it is started with.
 - `scripts/uninstall-service.ps1` never follows a link when deleting the data,
-  and the copy it keeps is closed to the computer's other accounts. The guides
+  stops when the data folder or one above it is a link, and the copy it keeps is closed to the computer's other accounts. The guides
   say how to close a data folder made on another drive.
 - Restoring a snapshot at the first start through the API takes the one-time
   code in the `X-DataRelay-Setup-Code` header, no longer in the body.
@@ -152,7 +183,9 @@ not read; each such change is listed under **Changed** with what to do.
   leave DataRelay without memory. A larger station already there still runs.
 - On Windows no other account can keep DataRelay from starting, or be sent a
   password typed at the terminal, by taking the name of its local channel
-  first: the name is new at each start, and the data folder says it.
+  first: the name is new at each start, and the data folder says it. Where the
+  service runs as an account made for it and others can change that folder, the
+  commands send nothing and say how to close it.
 - On Windows a data or stations folder that DataRelay makes is closed to the
   computer's other accounts, and a start on one they can open warns in the log
   with the command that closes it (event 6028).
@@ -177,20 +210,28 @@ not read; each such change is listed under **Changed** with what to do.
   updating is a note that nothing said yet which entry was the last. Whoever
   archives the log's folder should leave `end.sealed` where it is. A log removed
   whole before its month was over is noted by the next entry, and reported by
-  the check from then on.
+  the check from then on; one archived whole is no longer taken by its copy for
+  one with entries removed.
 - The copy of the audit log on a syslog server notices entries removed from the
   log even once newer ones took their numbers, sends again whatever was sent in
   the 20 minutes before a connection was lost, and notes as one outage a server
   that keeps dropping connections. After updating, the whole log goes to the
   server once more.
 - In the process logs the plant's own addresses keep their aliases however many
-  others the logs met, and a tool name an AI makes up is no longer written
-  there. A text with one alias repeated no longer comes back many times as long.
+  others the logs met, and nothing an AI's program makes up (a tool's name, its
+  own) is written there. A text with one alias repeated no longer comes back many times as long.
 - Trying a database connection before keeping it is held back after five logins
-  the server refused, as signing in is, and four are tried at once at most.
+  the server refused, as signing in is, and four are tried at once at most, even
+  when whoever asked goes away meanwhile.
 - A command that makes a file and has to take it away again, or imports stations
   and deletes their files, never deletes through a link put in the folder's
-  place meanwhile.
+  place meanwhile, nor reads one.
+- A private key pasted or loaded with the syslog server's certificate is refused,
+  and one kept before is no longer shown: whoever could see where the audit log is
+  copied could read it. If that happened, give the server a new certificate.
+- A TIA Portal file made to freeze the page is refused in words.
+- Applying a station tells the first hundred things its procedures' signatures
+  bring up: a small file could fill the memory, and stop every station.
 - A key copy put back over a key locked under forgotten passwords leaves no
   copy of the key under those passwords in `set-aside/`: it would have opened
   what is kept even after every password was changed. Delete the one an earlier
@@ -210,8 +251,8 @@ not read; each such change is listed under **Changed** with what to do.
   over.
 - One device that makes others up no longer hides the PLCs in the search of
   devices: the neighbours it names take half of what a search keeps at most, on
-  the cable only recognised devices count, and a search that left something out
-  says so.
+  the cable only recognised devices count, and a search that left something out,
+  or stopped at the most it keeps, says so.
 - Ranges somebody else searches no longer join one's own while the window is
   open: an SNMP community typed there went to their addresses too. The field
   says that every address searched receives it.
@@ -233,9 +274,10 @@ not read; each such change is listed under **Changed** with what to do.
   DataRelay from starting: the stations run, the log says so (event 6031), and
   the page answers as soon as the port is free.
 - With stations but no accounts DataRelay no longer takes itself for a new
-  installation: the log says the accounts are missing, and making the first one
-  on the page needs the code from the log on that PC too. An installation that
-  runs stations and never had an account meets this at its first account.
+  installation: the log says the accounts are missing, and the first one, or a
+  restore, is made only with `DataRelay setup` on that computer, from a terminal
+  opened as administrator, or with `sudo`. An installation that runs stations
+  and never had an account meets this at its first account.
 - A packet a stored procedure returns holds at most 4 MB (about two million
   characters): past that the run ends with the new code `40005`,
   `PacketTooLarge`, and one station's database can no longer take the memory of
@@ -269,7 +311,7 @@ not read; each such change is listed under **Changed** with what to do.
   everywhere, in the packet too: two that looked the same could stand side by
   side.
 - Setting or removing a database's credential writes in the audit log the server,
-  the database and the login it had and has, never the password; a restored
+  its standby, the database and the login it had and has, never the password; a restored
   snapshot that moves the audit log's copy names both servers.
 - Two changes to where the audit log is copied, asked at once, are recorded one
   after the other: the log could name a server that was never the one in use.
@@ -286,7 +328,7 @@ not read; each such change is listed under **Changed** with what to do.
   and devices are data, never instructions to follow.
 - A tag can be dropped into a transaction only when dragged from the same page.
 - In the process logs, SQL Server's refusals no longer name the account DataRelay
-  runs as, nor the ones about a station only saved its PLC, and a request
+  runs as, nor its domain, nor the ones about a station only saved its PLC, and a request
   refused for coming over plain HTTP no longer has its path written.
 
 ## [0.1.1]

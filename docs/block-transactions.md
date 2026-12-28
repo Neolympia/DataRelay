@@ -106,12 +106,19 @@ happens. So:
 - `Trigger = 1` OR `Priority = true`: starts when the first of the two
   becomes true.
 
+The values the PLC sends in one answer are judged together, once: a `Trigger`
+that rises in the same answer in which `Interlock` closes starts nothing. Values
+in two answers are judged one after the other, so the program in the PLC should
+set what a run depends on before it raises the trigger.
+
 A comparison on a tag that cannot be read is neither true nor false, and so
 is a NOT around it: a run starts only on a condition that is certainly true,
 so `Trigger = 1` AND NOT `Interlock = true` starts nothing while
 `Interlock` cannot be read, while with an OR the side that is true is enough.
 When the tag is read again, a request already served does not start a second
-time, and one raised meanwhile starts then, if it still stands. A condition
+time, and one raised meanwhile starts then, if it still stands; a tag that comes
+back with the value it had has not changed. A value the PLC sends marked as bad
+counts as one that cannot be read. A condition
 that could not be known at start-up has to be seen false once before it
 starts anything.
 
