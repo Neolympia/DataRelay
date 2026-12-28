@@ -158,6 +158,24 @@ public sealed partial class LogAliasesTests : IDisposable
             hidden);
     }
 
+    // A computer's account is hidden with the domain a server writes before
+    // it, as one value that is told back whole; any other known value leaves
+    // what stands before a backslash as it is. Tried with SQL Server's refusal
+    // of a service's login, and with a path. Risk: the plant's domain left in
+    // the clear, or paths and instances hidden with the names they hold.
+    [Fact]
+    public void AComputersAccount_IsHiddenWithItsDomain()
+    {
+        LogAliases aliases = Begun("plant");
+        aliases.Know(["HOST$", "Line1"]);
+
+        string hidden = aliases.Hide(@"Login failed for user 'PLANT-DOM\HOST$'. See C:\Logs\Line1, HOST$");
+
+        string whole = aliases.AliasOf(@"PLANT-DOM\HOST$");
+        Assert.Equal($@"Login failed for user '{whole}'. See C:\Logs\{aliases.AliasOf("Line1")}, {aliases.AliasOf("HOST$")}", hidden);
+        Assert.Contains(@"(PLANT-DOM\HOST$)", aliases.Tell(whole).Text, StringComparison.Ordinal);
+    }
+
     // A value shorter than LogAliases.ShortestInText is left in free text but
     // hidden in a field of its own, and a template's own words are never
     // replaced, even by a station named like one of them; tried with a

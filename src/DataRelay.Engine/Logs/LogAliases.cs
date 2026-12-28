@@ -280,7 +280,15 @@ public sealed partial class LogAliases
         string hidden;
         try
         {
-            hidden = PatternOfKnown() is { } pattern ? pattern.Replace(text, match => AliasOf(match.Value)) : text;
+            hidden = PatternOfKnown() is { } pattern ? pattern.Replace(text, match =>
+            {
+                if (match.Groups["domain"].Success)
+                {
+                    met.Add(match.Value);
+                }
+
+                return AliasOf(match.Value);
+            }) : text;
             hidden = AnyDistinguishedName().Replace(hidden, match =>
             {
                 if (!match.Groups["common"].Success)
@@ -462,7 +470,7 @@ public sealed partial class LogAliases
                 // Addresses are left to AnyAddress and certificates' names to
                 // AnyDistinguishedName, which find every one: those met would
                 // otherwise grow this pattern without end.
-                string[] words = [.. _known.Values.Where(value => value.Length >= ShortestInText && !IsAddress(value) && !IsCertificateName(value)).OrderByDescending(value => value.Length).Select(Regex.Escape)];
+                string[] words = [.. _known.Values.Where(value => value.Length >= ShortestInText && !IsAddress(value) && !IsCertificateName(value)).OrderByDescending(value => value.Length).Select(InText)];
                 _pattern = words.Length == 0
                     ? null
                     : new Regex(
@@ -474,6 +482,13 @@ public sealed partial class LogAliases
             return _pattern;
         }
     }
+
+    // A computer's account, its name and "$", is written by a server behind
+    // the domain it is of, which DataRelay learns nowhere else and names the
+    // plant too: both are one value. A domain's short name has at most fifteen
+    // characters.
+    private static string InText(string value) =>
+        value.EndsWith('$') && !value.Contains('\\', StringComparison.Ordinal) ? @"(?<domain>[\p{L}\p{N}_.-]{1,15}\\)?" + Regex.Escape(value) : Regex.Escape(value);
 
     private static string[] ValuesIn(byte[]? content)
     {
