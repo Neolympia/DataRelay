@@ -40,6 +40,10 @@ namespace DataRelay.WebStudio.Access;
 // wrong before it shuts, and one at a time past that; the others wait for
 // their turn. Guesses sent all together are held to the same number as guesses
 // sent one by one.
+//
+// Over loopback and on a link-local network somebody can come from ever new
+// origins, so no count ever fills: there the checks themselves slow down
+// (SignInPace), except for a name at a place it is known at.
 public sealed class SignInThrottle
 {
     public const int AllowedForNameFromAddress = 3;
@@ -53,12 +57,15 @@ public sealed class SignInThrottle
     // out a lock in force.
     private const int MaxTracked = 10_000;
 
+    private const string LoopbackAs = "loopback as ";
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly TimeProvider _clock;
     private readonly SealedFolder _folder;
     private readonly Dictionary<string, Count> _counts;
     private readonly SignInPlaces _places;
+    private readonly SignInPace _pace;
 
     // How many passwords are being checked, on each count, and what completes
     // when one of them ends. Both under the lock on _counts.
@@ -74,6 +81,15 @@ public sealed class SignInThrottle
         _folder = folder;
         _counts = Load(folder);
         _places = new SignInPlaces(clock, folder);
+        _pace = new SignInPace(clock);
+    }
+
+    // The origin of a name typed on this computer's own page, where the
+    // address is everybody's.
+    public static string OverLoopback(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        return LoopbackAs + name.Trim();
     }
 
     // Waits for the turn to check a password, which Leave gives back once
@@ -83,9 +99,10 @@ public sealed class SignInThrottle
     {
         ArgumentNullException.ThrowIfNull(name);
 
+        string? shared = SharedOrigin(address);
         while (true)
         {
-            Task ended;
+            Task turn;
             lock (_counts)
             {
                 if (LockedFor(address, name) is { } wait)
@@ -94,7 +111,15 @@ public sealed class SignInThrottle
                 }
 
                 DateTimeOffset now = _clock.GetUtcNow();
-                if (HeldTo(address, name).All(door => HasRoom(door.Key, door.Allowed, now)))
+                if (!HeldTo(address, name).All(door => HasRoom(door.Key, door.Allowed, now)))
+                {
+                    turn = _ended.Task;
+                }
+                else if (shared is not null && !IsKnown(address, name) && _pace.Before(shared) is var pause && pause > TimeSpan.Zero)
+                {
+                    turn = Task.Delay(pause, ct);
+                }
+                else
                 {
                     // On every count, those it is not held to included: the
                     // place may become a known one before Leave.
@@ -103,13 +128,16 @@ public sealed class SignInThrottle
                         _checking[key] = _checking.GetValueOrDefault(key) + 1;
                     }
 
+                    if (shared is not null)
+                    {
+                        _pace.Enter(shared);
+                    }
+
                     return null;
                 }
-
-                ended = _ended.Task;
             }
 
-            await ended.WaitAsync(ct);
+            await turn.WaitAsync(ct);
         }
     }
 
@@ -126,6 +154,11 @@ public sealed class SignInThrottle
                 {
                     _checking.Remove(key);
                 }
+            }
+
+            if (SharedOrigin(address) is { } shared)
+            {
+                _pace.Leave(shared);
             }
 
             ended = _ended;
@@ -172,6 +205,11 @@ public sealed class SignInThrottle
                 }
 
                 _counts[key] = count.OneMore(allowed, now);
+            }
+
+            if (SharedOrigin(address) is { } shared)
+            {
+                _pace.Failed(shared);
             }
 
             Save();
@@ -276,8 +314,24 @@ public sealed class SignInThrottle
     // Those of them that hold whoever this is. Called under the lock.
     private IEnumerable<(string Key, int Allowed)> HeldTo(string? address, string name)
     {
-        bool known = ChannelConnection.IsOrigin(address) || _places.Knows(name.Trim(), Origin(address));
+        bool known = IsKnown(address, name);
         return Doors(address, name).Where(door => !known || door.Key != NameKey(name));
+    }
+
+    private bool IsKnown(string? address, string name) =>
+        ChannelConnection.IsOrigin(address) || _places.Knows(name.Trim(), Origin(address));
+
+    // What an origin has in common with the others the same person can come
+    // from: loopback, or a cable's link-local network, which the address names
+    // by its interface. Null where the address's own count is enough.
+    private static string? SharedOrigin(string? address)
+    {
+        if (address?.StartsWith(LoopbackAs, StringComparison.Ordinal) == true)
+        {
+            return "loopback";
+        }
+
+        return IPAddress.TryParse(address, out IPAddress? ip) && ip.IsIPv6LinkLocal ? $"link-local {ip.ScopeId}" : null;
     }
 
     private static string AddressKey(string? address) => $"address:{Origin(address)}";

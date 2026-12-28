@@ -12,9 +12,10 @@ namespace DataRelay.WebStudio.Access;
 //
 // Every wrong password goes into the audit log, and so does the lock it
 // brings on: with the account it was for, or with none when no account has
-// the name, since what somebody typed there may be their password. Attempts made while locked are neither checked nor recorded,
-// which is also what keeps somebody hammering at a name from filling the
-// disk with entries.
+// the name, since what somebody typed there may be their password. Attempts
+// made while locked are neither checked nor recorded, and where a new name or
+// address is a new count the checks slow down (SignInPace): somebody hammering
+// at the sign-in does not fill the disk with entries.
 public static class PasswordCheck
 {
     public static async Task<(UserAccount? User, IResult? Refusal)> VerifyAsync(
@@ -78,11 +79,9 @@ public static class PasswordCheck
     private static string? CountedOrigin(HttpContext context, string typed)
     {
         return ThisComputer.Asked(context) && !ThisComputer.OverChannel(context)
-            ? OverLoopback(typed)
+            ? SignInThrottle.OverLoopback(typed)
             : ThisComputer.Origin(context);
     }
-
-    private static string OverLoopback(string typed) => $"loopback as {typed.Trim()}";
 
     // Whoever has just set this name's password here has signed in from here
     // as much as if they had typed it once more.
@@ -100,7 +99,7 @@ public static class PasswordCheck
     public static void Forgive(SignInThrottle throttle, string name)
     {
         ArgumentNullException.ThrowIfNull(throttle);
-        throttle.Forgive(OverLoopback(name), name);
+        throttle.Forgive(SignInThrottle.OverLoopback(name), name);
     }
 
     // Anyone can type a name of any length, and the lock file keeps what it is

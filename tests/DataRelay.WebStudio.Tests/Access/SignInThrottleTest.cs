@@ -563,6 +563,78 @@ public sealed class SignInThrottleTest : IDisposable
         Assert.NotNull(full.LockedFor("10.8.8.8", "victim"));
     }
 
+    // Where a new name, or a new address, is a new count, a hundred wrong
+    // passwords in a quarter of an hour slow the next checks to one a second,
+    // whatever name or address they are for: over loopback, and on one cable's
+    // link-local network. Nobody is locked out: a name that signed in from
+    // there before does not wait, nor does anybody on another cable or
+    // elsewhere, and a quarter of an hour of quiet ends it. Risk: one user of
+    // the computer, or one device on the cable, giving a new name at each try,
+    // keeps the processors busy and fills the disk with entries of the log.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GuessesFromEverNewOrigins_AreSlowedDown(bool loopback)
+    {
+        CancellationToken ct = TestContext.Current.CancellationToken;
+        string Origin(int guess) => loopback ? SignInThrottle.OverLoopback($"guess{guess}") : $"fe80::{guess + 1:x}%7";
+        string known = loopback ? SignInThrottle.OverLoopback("mario") : "fe80::abcd%7";
+        _throttle.Succeeded(known, "mario");
+
+        for (int guess = 0; guess < SignInPace.FreeWrong; guess++)
+        {
+            Assert.True(await EntersAsync(Origin(guess), $"guess{guess}"));
+            _throttle.Failed(Origin(guess), $"guess{guess}");
+            _throttle.Leave(Origin(guess), $"guess{guess}");
+        }
+
+        Assert.False(await EntersAsync(Origin(200), "guess200"));
+        Assert.True(await EntersAsync(known, "mario"));
+        Assert.True(await EntersAsync("fe80::1%8", "luigi"));
+        Assert.True(await EntersAsync(Colleague.ToString(), "luigi"));
+
+        _clock.Advance(SignInPace.Between);
+        Assert.True(await EntersAsync(Origin(201), "guess201"));
+        Assert.False(await EntersAsync(Origin(202), "guess202"));
+
+        _clock.Advance(SignInPace.Remembered);
+        Assert.True(await EntersAsync(Origin(203), "guess203"));
+        Assert.True(await EntersAsync(Origin(204), "guess204"));
+
+        // The clock stands still, so a check made to wait would wait for good.
+        async Task<bool> EntersAsync(string address, string name)
+        {
+            using var givenUp = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            Task<TimeSpan?> entering = _throttle.EnterAsync(address, name, givenUp.Token);
+            if (entering.IsCompleted)
+            {
+                Assert.Null(await entering);
+                return true;
+            }
+
+            await givenUp.CancelAsync();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => entering);
+            return false;
+        }
+    }
+
+    // Guesses sent all together from ever new origins are held to the same
+    // number as one after the other: those being checked count as wrong until
+    // they end. Tried with one more than pass freely, none of them ended.
+    // Risk: somebody with many connections has as many checked at once as they
+    // like before the first one counts.
+    [Fact]
+    public async Task GuessesFromEverNewOriginsSentTogether_AreHeldToTheSameNumber()
+    {
+        using var over = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        Task<TimeSpan?>[] entering = [.. Enumerable.Range(0, SignInPace.FreeWrong + 1)
+            .Select(guess => _throttle.EnterAsync(SignInThrottle.OverLoopback($"guess{guess}"), $"guess{guess}", over.Token))];
+
+        Assert.All(entering[..^1], each => Assert.True(each.IsCompletedSuccessfully));
+        Assert.False(entering[^1].IsCompleted);
+        await over.CancelAsync();
+    }
+
     public void Dispose() => Directory.Delete(_directory, recursive: true);
 
     private void Fail(IPAddress address, string name, int times)

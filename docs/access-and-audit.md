@@ -142,7 +142,10 @@ and about four an hour for one name.
 The locks survive restarts, and passwords sent all at once are held to the
 same number as one after the other. On the computer DataRelay runs on, where
 every account arrives from the same loopback address, the address has no limit
-of its own, so one local user's mistakes do not lock the others out.
+of its own, so one local user's mistakes do not lock the others out. There, and
+among the link-local addresses (`fe80::`) of one network card, a hundred wrong
+passwords in 15 minutes slow the checks to one a second instead: signing in may
+then take a while, except where the account signed in from in the last 30 days.
 
 When DataRelay sits behind a reverse proxy (nginx, IIS…), the browser's real
 address arrives in the `X-Forwarded-For` header, which anyone can write:
