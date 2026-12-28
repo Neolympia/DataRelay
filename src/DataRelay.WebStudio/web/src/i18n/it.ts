@@ -1300,6 +1300,7 @@ const it: Messages = {
   "auditCopy.host": "L'host è vuoto o non è un nome host o un indirizzo valido.",
   "auditCopy.port": "La porta deve essere un numero da 1 a 65535.",
   "auditCopy.certificate": "Il testo non contiene un certificato in formato PEM, oppure il certificato non è leggibile.",
+  "auditCopy.privateKey": "Il testo contiene una chiave privata, che deve restare sul server syslog: carica solo il certificato.",
   "audit.copyLost":
     "La copia del log non raggiunge il server dal {when}: finché non lo raggiunge, la sola catena non può provare che il log non sia stato riscritto.",
   "audit.copyOff": "Il log non viene copiato su un altro computer, quindi la sola catena non può provare che non sia stato riscritto.",

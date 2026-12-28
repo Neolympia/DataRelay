@@ -49,6 +49,14 @@ public sealed record AuditCopyTarget(string Host, int Port, string? TrustedCerti
         return [.. certificates.Items.Select(each => each.GetCertHashString(HashAlgorithmName.SHA256))];
     }
 
+    // The certificates as DataRelay writes them, and nothing else the text
+    // holds: whoever may see where the log is copied to reads them.
+    public string? CertificatesAlone()
+    {
+        using Certificates certificates = Trusted();
+        return certificates.Items.Count == 0 ? null : string.Join('\n', certificates.Items.Select(each => each.ExportCertificatePem()));
+    }
+
     // Unreadable text counts as no certificate at all.
     internal Certificates Trusted()
     {

@@ -1305,6 +1305,7 @@ const es: Messages = {
   "auditCopy.host": "El host está vacío o no es un nombre de host o una dirección válidos.",
   "auditCopy.port": "El puerto debe ser un número de 1 a 65535.",
   "auditCopy.certificate": "El texto no contiene ningún certificado en formato PEM, o no se puede leer.",
+  "auditCopy.privateKey": "El texto contiene una clave privada, que debe quedarse en el servidor syslog: cargue solo el certificado.",
   "audit.copyLost":
     "La copia del registro no llega al servidor desde {when}: mientras tanto, la cadena por sí sola no puede probar que el registro no se reescribió.",
   "audit.copyOff": "El registro no se copia a otro equipo, así que su cadena por sí sola no puede probar que no se reescribió.",

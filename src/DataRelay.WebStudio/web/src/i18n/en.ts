@@ -1278,6 +1278,7 @@ const en = {
   "auditCopy.host": "The host is empty or is not a valid host name or address.",
   "auditCopy.port": "The port must be a number from 1 to 65535.",
   "auditCopy.certificate": "The text holds no certificate in PEM form, or one that cannot be read.",
+  "auditCopy.privateKey": "The text holds a private key, which must stay on the syslog server: load the certificate alone.",
   "audit.copyLost": "The copy of the log has not reached the server since {when}. Until it does, the chain alone cannot prove the log was not rewritten.",
   "audit.copyOff": "The log is not being copied to another computer, so its chain alone cannot prove it was not rewritten.",
   "audit.copyOn": "Sent to {destination} up to entry {sequence}.",

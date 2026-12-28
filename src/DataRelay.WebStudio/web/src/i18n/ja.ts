@@ -1277,6 +1277,7 @@ const ja: Messages = {
   "auditCopy.host": "ホストが空か、有効なホスト名またはアドレスではありません。",
   "auditCopy.port": "ポートは 1 から 65535 までの数値にしてください。",
   "auditCopy.certificate": "テキストに PEM 形式の証明書がないか、読み取れない証明書です。",
+  "auditCopy.privateKey": "テキストに秘密鍵が含まれています。秘密鍵は syslog サーバーの外に出してはいけません。証明書だけを読み込んでください。",
   "audit.copyLost": "{when} からログのコピーがサーバーに届いていません。届くまでは、チェーンだけではログが書き換えられていないことを証明できません。",
   "audit.copyOff": "ログは別のコンピューターにコピーされていないため、チェーンだけでは書き換えられていないことを証明できません。",
   "audit.copyOn": "{destination} にエントリ {sequence} まで送信済みです。",

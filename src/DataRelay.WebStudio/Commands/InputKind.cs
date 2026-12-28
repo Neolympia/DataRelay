@@ -1,5 +1,6 @@
 using System.Text;
 using DataRelay.WebStudio.AuditCopy;
+using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.KeyCopy;
 using DataRelay.WebStudio.Snapshot;
 
@@ -29,6 +30,6 @@ public sealed record InputKind(string Name, string Description, long Largest, Fu
     private static bool HoldsCertificatesAlone(byte[] content)
     {
         string text = Encoding.UTF8.GetString(content);
-        return text.Contains("-----BEGIN CERTIFICATE-----", StringComparison.Ordinal) && !text.Contains("PRIVATE KEY-----", StringComparison.Ordinal);
+        return text.Contains("-----BEGIN CERTIFICATE-----", StringComparison.Ordinal) && !PemText.HoldsPrivateKey(text);
     }
 }

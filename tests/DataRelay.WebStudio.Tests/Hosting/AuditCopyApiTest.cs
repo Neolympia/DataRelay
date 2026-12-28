@@ -1,4 +1,5 @@
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
 using DataRelay.Engine.Hosting;
 using DataRelay.WebStudio.Access;
@@ -85,6 +86,46 @@ public sealed class AuditCopyApiTest : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(code, await response.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
         Assert.Null(Host.Service<AuditCopySettings>().Current);
+    }
+
+    // A private key beside the certificate is refused with a code of its own,
+    // and nothing is kept; what else the text holds is left out, so the
+    // destination shown, and the one kept, have the certificates alone, and the
+    // same destination given again is no change. A target kept with a key from
+    // before is shown without it. Tried with a server's own file, a comment
+    // around the certificate, and a key already kept. Risk: the syslog server's
+    // key read by every auditor and every key that may see where the log is
+    // copied, who could then stand in for that server.
+    [Fact]
+    public async Task APrivateKeyBesideTheCertificate_IsRefused_AndNeverShown()
+    {
+        await using var server = new SyslogListener();
+        using var key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        string certificate = server.CertificatePem;
+        string together = $"{certificate}\n{key.ExportPkcs8PrivateKeyPem()}\n";
+        AuditCopySettings settings = Host.Service<AuditCopySettings>();
+
+        using HttpResponseMessage refused = await PutAsync(Admin, new { host = "localhost", port = server.Port, trustedCertificates = together });
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Contains("auditCopy.privateKey", await refused.Content.ReadAsStringAsync(Ct), StringComparison.Ordinal);
+        Assert.Null(settings.Current);
+
+        using HttpResponseMessage saved = await PutAsync(Admin, new { host = "localhost", port = server.Port, trustedCertificates = $"password: hunter2\n{certificate}\nend" });
+        Assert.Equal(certificate, settings.Current!.TrustedCertificates);
+        Task change = settings.NextChange;
+        using HttpResponseMessage again = await PutAsync(Admin, new { host = "localhost", port = server.Port, trustedCertificates = await ShownAsync() });
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.False(change.IsCompleted);
+
+        settings.Save(new AuditCopyTarget("localhost", server.Port, together));
+        Assert.Equal(certificate, await ShownAsync());
+
+        async Task<string?> ShownAsync()
+        {
+            using JsonDocument view = JsonDocument.Parse(await Admin.GetStringAsync("/api/audit-copy", Ct));
+            return view.RootElement.GetProperty("trustedCertificates").GetString();
+        }
     }
 
     // A host longer than the 253 characters DNS allows is refused: it would

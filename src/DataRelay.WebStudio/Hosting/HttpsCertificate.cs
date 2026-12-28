@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using DataRelay.Engine.Secrets;
+using DataRelay.WebStudio.Common;
 
 namespace DataRelay.WebStudio.Hosting;
 
@@ -126,7 +127,7 @@ public sealed class HttpsCertificate(X509Certificate2 certificate, bool provided
 
         // A certificate alone, with no key anywhere, is loaded as it is, so
         // the caller can say what is missing rather than pass on a parse error.
-        if (string.IsNullOrWhiteSpace(keyFile) && !File.ReadAllText(file).Contains("PRIVATE KEY-----", StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(keyFile) && !PemText.HoldsPrivateKey(File.ReadAllText(file)))
         {
             return X509CertificateLoader.LoadCertificateFromFile(file);
         }

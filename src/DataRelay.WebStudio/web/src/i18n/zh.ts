@@ -1212,6 +1212,7 @@ const zh: Messages = {
   "auditCopy.host": "主机为空，或不是有效的主机名或地址。",
   "auditCopy.port": "端口必须是 1 到 65535 之间的数字。",
   "auditCopy.certificate": "文本中没有 PEM 格式的证书，或证书无法读取。",
+  "auditCopy.privateKey": "文本中包含私钥，私钥必须留在 syslog 服务器上：请只加载证书。",
   "audit.copyLost": "自 {when} 起日志副本未能到达服务器：在恢复之前，仅凭哈希链无法证明日志没有被改写。",
   "audit.copyOff": "日志没有复制到另一台计算机，因此仅凭其哈希链无法证明它没有被改写。",
   "audit.copyOn": "已发送到 {destination}，截至第 {sequence} 条。",

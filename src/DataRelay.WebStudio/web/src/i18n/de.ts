@@ -1332,6 +1332,7 @@ const de: Messages = {
   "auditCopy.host": "Der Host ist leer oder kein gültiger Hostname bzw. keine gültige Adresse.",
   "auditCopy.port": "Der Port muss eine Zahl von 1 bis 65535 sein.",
   "auditCopy.certificate": "Der Text enthält kein Zertifikat im PEM-Format oder eines, das sich nicht lesen lässt.",
+  "auditCopy.privateKey": "Der Text enthält einen privaten Schlüssel, der auf dem Syslog-Server bleiben muss: Laden Sie nur das Zertifikat.",
   "audit.copyLost":
     "Die Kopie des Audit-Logs erreicht den Server seit {when} nicht. Solange das so ist, kann die Kette allein nicht beweisen, dass das Audit-Log nicht umgeschrieben wurde.",
   "audit.copyOff":

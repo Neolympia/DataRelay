@@ -9,6 +9,6 @@ public sealed record AuditCopyView(string? Host, int? Port, string? TrustedCerti
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(copier);
         AuditCopyTarget? target = settings.Current;
-        return new AuditCopyView(target?.Host, target?.Port, target?.TrustedCertificates, target?.Fingerprints() ?? [], copier.Status);
+        return new AuditCopyView(target?.Host, target?.Port, target?.CertificatesAlone(), target?.Fingerprints() ?? [], copier.Status);
     }
 }

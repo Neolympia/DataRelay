@@ -22,12 +22,20 @@ public sealed class AuditCopyChanges(AuditCopySettings settings, AuditCopier cop
             port ?? 0,
             string.IsNullOrWhiteSpace(trustedCertificates) ? null : trustedCertificates);
 
+        // A server's own file often holds its key beside its certificate.
+        // Refused rather than left out, so that who gave it knows it has left
+        // the server.
+        if (PemText.HoldsPrivateKey(trustedCertificates ?? string.Empty))
+        {
+            return Reply.No(new Refusal("auditCopy.privateKey", "The text holds a private key: give the certificate alone."), StatusCodes.Status400BadRequest);
+        }
+
         if (target.Problem() is { } problem)
         {
             return Reply.No(problem, StatusCodes.Status400BadRequest);
         }
 
-        await ChangeAsync(target, actor, ct);
+        await ChangeAsync(target with { TrustedCertificates = target.CertificatesAlone() }, actor, ct);
         return Reply.Ok(AuditCopyView.Of(settings, copier));
     }
 
