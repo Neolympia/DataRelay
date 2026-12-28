@@ -167,7 +167,8 @@ so a line damaged, edited or removed from the middle shows up in `GET
 is also kept apart, sealed, in `end.sealed` beside the months: with the newest
 lines cut off, the check says entries are missing, and the next entry leaves a
 gap in the chain instead of taking their numbers. If that file is gone, the
-log notes it. It does not protect against someone who can use the data key
+log notes it. If every month is gone while the last was not over, the next
+entry is preceded by a note that says so, and the check reports it. It does not protect against someone who can use the data key
 (the service's account, or an administrator of the computer) and recompute the
 hashes: only a copy kept on another machine, described below, catches that, or
 the whole folder put back as it was before. DataRelay never deletes anything:
@@ -203,7 +204,11 @@ exposed as the local file. Syslog over TLS has no acknowledgement, so the page
 says up to which entry was sent, and an entry is taken for arrived only once
 its connection has stayed open for 20 minutes more: after a lost connection,
 or a restart, the ones sent since go again, and after a loss the 500 before
-them too. A repeated entry is told apart by its sequence number. An outage is
+them too. An open connection is all DataRelay can go by: whoever controls the
+network between the two can keep one open and throw away what goes through it,
+unseen by DataRelay. The server sees it as a gap in the sequence numbers, so
+have it raise an alarm on gaps, and when no entry has come for longer than is
+usual for the plant. A repeated entry is told apart by its sequence number. An outage is
 over once a connection has held for a minute: a server that takes connections
 and drops them is one outage, noted once. If the newest entry sent is no
 longer in the log, because its newest lines or files are gone or an old backup

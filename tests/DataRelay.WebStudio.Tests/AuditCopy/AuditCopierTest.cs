@@ -350,6 +350,33 @@ public sealed class AuditCopierTest : IAsyncLifetime
         Assert.Single(await _log.FindAsync(new AuditQuery(Action: AuditAction.AuditCopyLogShorter), Ct));
     }
 
+    // A log whose months were all archived, the last one over, is no log cut
+    // short: the copy goes on from the next entry and notes nothing. Tried with
+    // three entries copied, their month moved away and a new copier started in
+    // a later one. Risk: an administrator who archives told of tampering in a
+    // log kept for good, and the alarm that matters no longer believed.
+    [Fact]
+    public async Task ALogArchivedWhole_IsNotTakenForOneCutShort()
+    {
+        var clock = new ManualClock();
+        UseALogAt(clock);
+        await using var server = new SyslogListener();
+        await RecordAsync(3);
+        _settings.Save(server.Target);
+        AuditCopier first = await StartCopierAsync();
+        await UntilCopiedAsync(server, 3);
+        await first.StopAsync(Ct);
+        File.Delete(Directory.GetFiles(AuditDirectory, "audit-*.sealed").Single());
+        clock.Advance(TimeSpan.FromDays(40));
+
+        AuditCopier second = await StartCopierAsync();
+        await UntilAsync(() => second.Status.State == AuditCopyState.Copying);
+        await RecordAsync(1);
+        await UntilAsync(() => server.Messages.Count == 4);
+
+        Assert.Empty(await _log.FindAsync(new AuditQuery(Action: AuditAction.AuditCopyLogShorter), Ct));
+    }
+
     // An entry sent and then taken out of the log is missed even when the ones
     // written after have gone past its number, or taken it: the log goes
     // again as it stands and notes it. Tried with the last of three entries

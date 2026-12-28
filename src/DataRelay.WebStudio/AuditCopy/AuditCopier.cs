@@ -177,7 +177,7 @@ public sealed partial class AuditCopier(
     {
         DateTimeOffset holdsAt = clock.GetUtcNow() + timing.InterruptedAfter;
         AuditTail tail = audit.NewTail();
-        var against = new CopiedLog(_mark.Newest);
+        var against = new CopiedLog(_mark.Newest, audit.IsArchivedWhole);
         while (!changed.IsCompleted)
         {
             await NoteHeldAsync(target, holdsAt, ct);
@@ -187,7 +187,7 @@ public sealed partial class AuditCopier(
             {
                 await NoteLogShorterAsync(target, against.Highest, ct);
                 tail = audit.NewTail();
-                against = new CopiedLog(null);
+                against = new CopiedLog(null, audit.IsArchivedWhole);
                 continue;
             }
 

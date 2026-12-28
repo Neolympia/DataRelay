@@ -52,6 +52,7 @@ export const auditActions = [
   "AuditCopyResumed",
   "AuditCopyLogShorter",
   "AuditEndUnknown",
+  "AuditEndMissing",
   "LogsTranslated",
   "DeviceSearchStarted",
 ] as const;
@@ -105,6 +106,7 @@ export const auditActionTexts: Record<AuditAction, Key> = {
   AuditCopyResumed: "audit.action.AuditCopyResumed",
   AuditCopyLogShorter: "audit.action.AuditCopyLogShorter",
   AuditEndUnknown: "audit.action.AuditEndUnknown",
+  AuditEndMissing: "audit.action.AuditEndMissing",
   LogsTranslated: "audit.action.LogsTranslated",
   DeviceSearchStarted: "audit.action.DeviceSearchStarted",
 };
@@ -120,6 +122,7 @@ export const failureActions: ReadonlySet<AuditAction> = new Set([
   "AuditCopyInterrupted",
   "AuditCopyLogShorter",
   "AuditEndUnknown",
+  "AuditEndMissing",
 ]);
 
 // An entry as the server hands it to the auditor (AuditFound): intact is

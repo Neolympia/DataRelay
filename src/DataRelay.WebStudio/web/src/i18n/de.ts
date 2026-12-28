@@ -1039,6 +1039,7 @@ const de: Messages = {
   "audit.action.AuditCopyResumed": "Audit-Log-Kopie fortgesetzt",
   "audit.action.AuditCopyLogShorter": "Audit-Log kürzer als seine Kopie",
   "audit.action.AuditEndUnknown": "Ende des Audit-Logs nicht bestätigt",
+  "audit.action.AuditEndMissing": "Audit-Log geleert vorgefunden",
   "snapshot.intro":
     "Ein Snapshot enthält den gesamten Datenordner im aktuellen Zustand: die Stationen, die Datenbank-Anmeldedaten, die Konten mit ihren Passwort-Hashes, das Ziel der Audit-Log-Kopie, ob das Vier-Augen-Prinzip aktiviert ist, das eigene HTTPS-Zertifikat von DataRelay sowie seine Zertifikate für die SPS mit den vertrauenswürdigen Zertifikaten. Er bleibt mit dem Datenschlüssel versiegelt und enthält ihn nie; er lässt sich daher nur dort öffnen, wo dieser Schlüssel vorhanden ist: auf diesem Computer oder auf einem, auf dem die Schlüsselkopie wiederhergestellt wurde. Das Audit-Log und die Versionen der Stationen enthält er nicht.",
   "snapshot.keyUnavailable":

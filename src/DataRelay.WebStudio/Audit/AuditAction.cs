@@ -120,6 +120,12 @@ public enum AuditAction
     // or a version that did not keep it wrote the log.
     AuditEndUnknown,
 
+    // Nothing was left of the log though its month was not over: whoever
+    // removed the months did not archive them. The entries lost end at the one
+    // before this, and the check reports this one as out of the chain for as
+    // long as the log starts with it.
+    AuditEndMissing,
+
     // Pasted process logs read back with the plant's names beside their
     // aliases, which undoes what the aliases are for. Detail lists the aliases
     // told back, each once; neither their values nor the text are recorded,

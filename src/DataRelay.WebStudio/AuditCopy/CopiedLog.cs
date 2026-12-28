@@ -5,9 +5,9 @@ namespace DataRelay.WebStudio.AuditCopy;
 // The log as one connection reads it, held against what the server was sent
 // before: the newest entry sent has to be there still, the same one and not
 // another under its number. A log that starts after it had its older months
-// archived. From there on every entry has to be the next: one missing went
+// archived, and one that holds nothing may have had them all. From there on every entry has to be the next: one missing went
 // while the file was being read.
-internal sealed class CopiedLog(AuditCopyProgress.Sent? newest)
+internal sealed class CopiedLog(AuditCopyProgress.Sent? newest, Func<bool> isArchivedWhole)
 {
     private AuditCopyProgress.Sent? _awaited = newest;
 
@@ -42,6 +42,6 @@ internal sealed class CopiedLog(AuditCopyProgress.Sent? newest)
         }
 
         _following |= lines.Count == 0;
-        return lines.Count > 0 || _awaited is null;
+        return lines.Count > 0 || _awaited is null || isArchivedWhole();
     }
 }

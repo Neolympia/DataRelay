@@ -1018,6 +1018,7 @@ const es: Messages = {
   "audit.action.AuditCopyResumed": "Copia del registro de auditoría reanudada",
   "audit.action.AuditCopyLogShorter": "Registro de auditoría más corto que su copia",
   "audit.action.AuditEndUnknown": "Final del registro de auditoría sin confirmar",
+  "audit.action.AuditEndMissing": "Registro de auditoría encontrado vacío",
   "snapshot.intro":
     "Un snapshot contiene toda la carpeta de datos en su estado actual: las estaciones, las credenciales de las bases de datos, las cuentas con los hashes de sus contraseñas, el destino de la copia del registro de auditoría, si los cuatro ojos están activados, el certificado HTTPS propio de DataRelay y sus certificados para los PLC junto con los que considera de confianza. Permanece sellado con la clave de datos y nunca la contiene, por lo que solo se abre donde esa clave está disponible: en este equipo, o en uno donde se haya restaurado la copia de la clave. No contiene el registro de auditoría ni las versiones de las estaciones.",
   "snapshot.keyUnavailable": "No se puede abrir la clave de datos, o este equipo no puede almacenarla, así que no se puede crear ni restaurar ningún snapshot.",

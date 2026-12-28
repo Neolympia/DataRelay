@@ -175,7 +175,9 @@ not read; each such change is listed under **Changed** with what to do.
 - The audit log's check now says when the newest entries were removed: the last
   one written is kept apart, sealed, beside the months. The first entry after
   updating is a note that nothing said yet which entry was the last. Whoever
-  archives the log's folder should leave `end.sealed` where it is.
+  archives the log's folder should leave `end.sealed` where it is. A log removed
+  whole before its month was over is noted by the next entry, and reported by
+  the check from then on.
 - The copy of the audit log on a syslog server notices entries removed from the
   log even once newer ones took their numbers, sends again whatever was sent in
   the 20 minutes before a connection was lost, and notes as one outage a server

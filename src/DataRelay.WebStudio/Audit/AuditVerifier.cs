@@ -59,9 +59,15 @@ internal static class AuditVerifier
                 }
 
                 // Months archived away are not a break: the log then simply
-                // starts later, and says so.
+                // starts later, and says so. Starting with the note that they
+                // were removed before their time, it is one.
                 if (previousHash is null)
                 {
+                    if (line.IsIntact && line.ToFound()?.Entry.Action == AuditAction.AuditEndMissing)
+                    {
+                        Report(at with { Kind = AuditProblemKind.OutOfChain });
+                    }
+
                     first = line.Sequence;
                     fromOrigin = line.Sequence == 1 && line.Previous == AuditFormat.Origin;
                 }

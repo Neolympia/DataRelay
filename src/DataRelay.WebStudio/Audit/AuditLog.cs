@@ -55,23 +55,25 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
         await _writing.WaitAsync(ct);
         try
         {
-            if (_tail is null)
+            Tail tail = _tail ?? await FindTailAsync();
+            if (tail is { Sequence: > 0, Certain: false })
             {
-                Tail found = await FindTailAsync();
-                if (found is { Sequence: > 0, Certain: false })
-                {
-                    WriteNext(found, new AuditRecord(
-                        AuditAction.AuditEndUnknown,
-                        new AuditActor(null, AuditActor.DataRelay, null),
-                        Detail: $"Nothing says which entry was the last; the log ends at entry {found.Sequence}."));
-                }
-                else
-                {
-                    _tail = found;
-                }
+                WriteNext(tail, new AuditRecord(
+                    AuditAction.AuditEndUnknown,
+                    new AuditActor(null, AuditActor.DataRelay, null),
+                    Detail: $"Nothing says which entry was the last; the log ends at entry {tail.Sequence}."));
+            }
+            else if (await IsEmptiedAsync(tail))
+            {
+                // The next entry would have none before it to leave a gap
+                // after, and look like the first one left by archiving.
+                WriteNext(tail, new AuditRecord(
+                    AuditAction.AuditEndMissing,
+                    new AuditActor(null, AuditActor.DataRelay, null),
+                    Detail: $"Nothing was left of the log, which had reached entry {tail.Sequence}."));
             }
 
-            return WriteNext(_tail!, record);
+            return WriteNext(_tail ?? tail, record);
         }
         // A key that will not open, or no keeper at all, seals nothing: the
         // change waits like one on a disk that cannot be written.
@@ -274,6 +276,15 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
         !File.Exists(Path.Combine(directory, end.File))
         && string.CompareOrdinal(end.File, Path.GetFileName(AuditFormat.FileFor(directory, clock.GetUtcNow()))) < 0;
 
+    // Every month moved away, the last one over: a log that holds nothing and
+    // yet has lost nothing.
+    public bool IsArchivedWhole() => AuditFormat.Files(directory).Count == 0 && AuditEnd.Read(directory, seal) is { } end && IsArchived(end);
+
+    // Looked at before each entry, and in the files rather than in what was
+    // written last: the months may be removed while DataRelay runs.
+    private async Task<bool> IsEmptiedAsync(Tail tail) =>
+        tail.Sequence > 0 && !IsArchived(EndOf(tail)) && (await LastWholeAsync(AuditFormat.Files(directory), unterminated: null)).Sequence == 0;
+
     private static AuditEnd EndOf(Tail tail) => new(tail.Sequence, tail.Hash, Path.GetFileName(tail.File!));
 
     // Where the next entry follows: after the last whole one, or after the
@@ -371,17 +382,18 @@ public sealed class AuditLog(string directory, DataSeal seal, TimeProvider clock
         try
         {
             stream.Write(Encoding.UTF8.GetBytes(text));
+            stream.Flush(flushToDisk: true);
         }
         catch (IOException)
         {
             // Linux writes what still fits on a full disk before refusing the
             // rest. The start of an entry that was refused is no entry, and
-            // left there the check would take it for tampering for good.
+            // left there the check would take it for tampering for good. Nor
+            // is one the disk took and then failed to keep: whole in the file,
+            // it would say for good that a change refused was made.
             stream.SetLength(end);
             throw;
         }
-
-        stream.Flush(flushToDisk: true);
     }
 
     // Unterminated is a file whose last line was torn, so the next entry

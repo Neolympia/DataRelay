@@ -1013,6 +1013,7 @@ const it: Messages = {
   "audit.action.AuditCopyResumed": "Copia del log di audit ripresa",
   "audit.action.AuditCopyLogShorter": "Log di audit più corto della sua copia",
   "audit.action.AuditEndUnknown": "Fine del log di audit non confermata",
+  "audit.action.AuditEndMissing": "Log di audit trovato svuotato",
   "snapshot.intro":
     "Uno snapshot contiene l'intera cartella dei dati nello stato attuale: le stazioni, le credenziali dei database, gli account con gli hash delle password, la destinazione della copia del log di audit, i quattro occhi attivi o no, il certificato HTTPS di DataRelay e i suoi certificati per i PLC, con quelli considerati attendibili. Resta sigillato con la chiave dei dati e non la contiene mai, quindi si apre solo dove c'è quella chiave: su questo computer, o su un computer in cui è stata ripristinata la copia della chiave. Non contiene il log di audit, né le versioni delle stazioni.",
   "snapshot.keyUnavailable":

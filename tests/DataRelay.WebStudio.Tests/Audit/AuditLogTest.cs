@@ -302,6 +302,55 @@ public sealed class AuditLogTest : IDisposable
         Assert.Equal(intact, (await _log.VerifyAsync(Ct)).Intact);
     }
 
+    // The whole log removed before its month was over is noted by the next
+    // entry, whether DataRelay was running or not, and the check reports it
+    // from then on: the entries that follow have none before them to leave a
+    // gap after. Tried with every month removed, and with the current one's
+    // lines blanked, and the end kept apart left in its place. Risk: whoever
+    // can write in the folder removing everything they did, and the check
+    // calling the log whole as soon as somebody signs in.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task TheWholeLogRemoved_IsNoted_AndStaysAProblem(bool restarted, bool blanked)
+    {
+        await RecordAsync(3);
+        File.Delete(September);
+        if (blanked)
+        {
+            File.WriteAllText(September, "\n\n\n");
+        }
+
+        using var reopened = new AuditLog(_directory, _seal, _clock);
+        AuditLog log = restarted ? reopened : _log;
+        await log.RecordAsync(Saved("line4"), Ct);
+        await log.RecordAsync(Saved("line4"), Ct);
+
+        IReadOnlyList<AuditEntry> entries = await log.FindAsync(new AuditQuery(), Ct);
+        Assert.Equal([AuditAction.StationSaved, AuditAction.StationSaved, AuditAction.AuditEndMissing], entries.Select(entry => entry.Action));
+        Assert.Equal(4, entries[^1].Sequence);
+        Assert.Equal(AuditProblemKind.OutOfChain, Assert.Single((await log.VerifyAsync(Ct)).Problems).Kind);
+    }
+
+    // Every month moved away once the last was over is archiving: the next
+    // entry goes on from the last one without a note, and nothing is a
+    // problem. Risk: an administrator who archives told of tampering for good.
+    [Fact]
+    public async Task EveryMonthArchived_IsNotedNowhere()
+    {
+        await RecordAsync(3);
+        File.Delete(September);
+        _clock.Advance(TimeSpan.FromDays(10));
+
+        Assert.True(_log.IsArchivedWhole());
+        AuditEntry next = await _log.RecordAsync(Saved("line4"), Ct);
+
+        Assert.Equal(4, next.Sequence);
+        Assert.True((await _log.VerifyAsync(Ct)).Intact);
+    }
+
     // What says which entry was the last, when it is gone or does not open,
     // is noted once in the log, before the next entry: from there on the
     // log's end can be told again. Risk: the newest entries removed together

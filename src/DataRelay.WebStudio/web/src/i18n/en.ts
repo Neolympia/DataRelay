@@ -1001,6 +1001,7 @@ const en = {
   "audit.action.AuditCopyResumed": "Audit log copy resumed",
   "audit.action.AuditCopyLogShorter": "Audit log shorter than its copy",
   "audit.action.AuditEndUnknown": "End of the audit log not confirmed",
+  "audit.action.AuditEndMissing": "Audit log found emptied",
   "snapshot.intro":
     "A snapshot holds the whole data folder as it stands: the stations, the database credentials, the accounts with their password hashes, where the audit log is copied to, whether four eyes are on, DataRelay's own HTTPS certificate, and its certificates for the PLCs with the ones it trusts. It stays sealed with the data key and never holds it, so it opens only where that key does: on this computer, or on one where the key copy was put back. It does not hold the audit log, nor the stations' versions.",
   "snapshot.keyUnavailable": "The data key cannot be opened, or this computer cannot store one, so no snapshot can be taken or restored.",
