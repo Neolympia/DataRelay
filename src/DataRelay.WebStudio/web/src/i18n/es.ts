@@ -970,6 +970,7 @@ const es: Messages = {
   "audit.field.destination": "Destino",
   "audit.field.trustedCertificates": "Certificados de confianza",
   "audit.field.otherSettings": "Otras opciones de la conexión",
+  "audit.field.standbyServer": "Servidor de reserva (failover partner)",
   "audit.via.dataRelay": "el propio DataRelay",
   "audit.via.startOverCode": "con el código para empezar de cero",
   "audit.via.terminal": "desde un terminal",

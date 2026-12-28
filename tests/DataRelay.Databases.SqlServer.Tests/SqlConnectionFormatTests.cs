@@ -137,17 +137,34 @@ public sealed class SqlConnectionFormatTests
 
     // A connection string with more than the parts says so, one with the
     // parts alone does not, whatever the spelling of its keywords, and one
-    // that does not read has none. Risk: a timeout or a failover partner lost
-    // without a word when the connection is filled in again by its fields.
+    // that does not read has none; a failover partner is told by its name.
+    // Risk: a timeout or a failover partner lost without a word when the
+    // connection is filled in again by its fields, or a server the login goes
+    // to that nobody is told of.
     [Theory]
-    [InlineData("Data Source=sql01;Initial Catalog=Plant;UID=dr;PWD=x", false)]
-    [InlineData("Server=sql01;Database=Plant;User Id=dr;Password=x;Connect Timeout=3", true)]
-    [InlineData("Server=sql01;Database=Plant;User Id=dr;Password=x;Failover Partner=sql02", true)]
-    public void AConnectionWithMoreThanItsParts_SaysSo(string value, bool more)
+    [InlineData("Data Source=sql01;Initial Catalog=Plant;UID=dr;PWD=x", false, null)]
+    [InlineData("Server=sql01;Database=Plant;User Id=dr;Password=x;Connect Timeout=3", true, null)]
+    [InlineData("Server=sql01;Database=Plant;User Id=dr;Password=x;Failover Partner=sql02", true, "sql02")]
+    public void AConnectionWithMoreThanItsParts_SaysSo(string value, bool more, string? standby)
     {
         IConnectionFormat format = new SqlConnectionFormat();
 
-        Assert.Equal(new ConnectionReading(new ConnectionParts("sql01", "Plant", "dr", false), more), format.Read(new Secret(value)));
+        Assert.Equal(new ConnectionReading(new ConnectionParts("sql01", "Plant", "dr", false), more, standby), format.Read(new Secret(value)));
         Assert.Null(format.Read(new Secret("not a connection string")));
     }
+
+    // Two connections hold the same options when nothing differs but the
+    // parts, the failover partner and the password, which are told apart from
+    // them, however the keywords are written; any other keyword makes them
+    // different, a login beside integrated security included. Risk: an option
+    // changed on a credential with no trace in the audit log, or a new
+    // password recorded as something else.
+    [Theory]
+    [InlineData("Server=sql01;User Id=dr;Password=x;Connect Timeout=3", "Data Source=sql02;Database=B;UID=b;PWD=y;TrustServerCertificate=true;Timeout=3;Failover Partner=sql03", true)]
+    [InlineData("Server=sql01;User Id=dr;Password=x;Connect Timeout=3", "Server=sql01;User Id=dr;Password=x;Connect Timeout=4", false)]
+    [InlineData("Server=sql01;User Id=dr;Password=x;Server SPN=a", "Server=sql01;User Id=dr;Password=x;Server SPN=b", false)]
+    [InlineData("Server=sql01;Integrated Security=true;User Id=a", "Server=sql01;Integrated Security=true;User Id=b", false)]
+    [InlineData("Server=sql01", "not a connection string", false)]
+    public void OptionsAreCompared_ApartFromThePartsAndThePassword(string one, string other, bool same) =>
+        Assert.Equal(same, new SqlConnectionFormat().SameOptions(new Secret(one), new Secret(other)));
 }

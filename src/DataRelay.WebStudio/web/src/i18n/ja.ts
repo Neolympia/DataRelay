@@ -948,6 +948,7 @@ const ja: Messages = {
   "audit.field.destination": "送信先",
   "audit.field.trustedCertificates": "信頼する証明書",
   "audit.field.otherSettings": "接続のその他のオプション",
+  "audit.field.standbyServer": "待機サーバー (フェールオーバー パートナー)",
   "audit.via.dataRelay": "DataRelay 自身",
   "audit.via.startOverCode": "最初からやり直し用のコードで",
   "audit.via.terminal": "端末から",

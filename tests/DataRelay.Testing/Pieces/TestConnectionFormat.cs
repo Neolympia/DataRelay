@@ -5,7 +5,8 @@ namespace DataRelay.Testing;
 
 // The test provider's connection: server, database, login and password,
 // apart by semicolons, unlike any real driver's string; a fifth part
-// "plain" asks for no encryption.
+// "plain" asks for no encryption, and two more, a standby server ("-" for
+// none) and options, are what the parts do not hold.
 public sealed class TestConnectionFormat : IConnectionFormat
 {
     public ConnectionFault FaultIn(Secret connection) =>
@@ -22,10 +23,15 @@ public sealed class TestConnectionFormat : IConnectionFormat
         return new Secret($"{parts.Server};{parts.Database};{parts.Login ?? "-"};{password?.Reveal() ?? "-"}");
     }
 
-    public ConnectionReading? Read(Secret connection) => Parts(connection) is [var server, var database, var login, _]
-        ? new ConnectionReading(new ConnectionParts(server, database, login == "-" ? null : login, TrustCertificate: false), HoldsMore: false)
+    public ConnectionReading? Read(Secret connection) => Parts(connection) is [var server, var database, var login, _, .. var more]
+        ? new ConnectionReading(
+            new ConnectionParts(server, database, login == "-" ? null : login, TrustCertificate: false),
+            HoldsMore: more.Length > 0,
+            more is [not "-", ..] ? more[0] : null)
         : null;
 
+    public bool SameOptions(Secret one, Secret other) => Parts(one)?.ElementAtOrDefault(5) == Parts(other)?.ElementAtOrDefault(5);
+
     private static string[]? Parts(Secret connection) =>
-        connection.Reveal().Split(';') is { Length: 4 } parts && parts.All(part => part.Length > 0) ? parts : null;
+        connection.Reveal().Split(';') is { Length: 4 or 6 } parts && parts.All(part => part.Length > 0) ? parts : null;
 }

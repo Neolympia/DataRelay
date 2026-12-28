@@ -269,12 +269,13 @@ function isAuditCopyField(field: string): field is AuditCopyField {
 
 // The fields a credential's change records (CredentialChanges), in the words
 // of the form that sets them.
-const credentialFields = ["server", "database", "login", "trustCertificate", "otherSettings"] as const;
+const credentialFields = ["server", "standbyServer", "database", "login", "trustCertificate", "otherSettings"] as const;
 
 type CredentialField = (typeof credentialFields)[number];
 
 const credentialFieldTexts: Record<CredentialField, Key> = {
   server: "databases.server",
+  standbyServer: "audit.field.standbyServer",
   database: "databases.database",
   login: "databases.login",
   trustCertificate: "databases.trust",

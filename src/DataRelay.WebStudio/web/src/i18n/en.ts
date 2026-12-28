@@ -953,6 +953,7 @@ const en = {
   "audit.field.destination": "Destination",
   "audit.field.trustedCertificates": "Trusted certificates",
   "audit.field.otherSettings": "Other options of the connection",
+  "audit.field.standbyServer": "Standby server (failover partner)",
   "audit.via.dataRelay": "DataRelay itself",
   "audit.via.startOverCode": "with the start-over code",
   "audit.via.terminal": "from a terminal",

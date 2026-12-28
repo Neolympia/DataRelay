@@ -20,4 +20,9 @@ public interface IConnectionFormat
 
     // The connection in its parts, null for a value that does not read.
     ConnectionReading? Read(Secret connection);
+
+    // Whether two connections hold the same options besides their parts, their
+    // standby server and their password. An option may hide a password under a
+    // name nobody expects, so they are only compared, never told.
+    bool SameOptions(Secret one, Secret other);
 }

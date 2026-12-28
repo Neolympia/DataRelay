@@ -991,6 +991,7 @@ const de: Messages = {
   "audit.field.destination": "Ziel",
   "audit.field.trustedCertificates": "Vertrauenswürdige Zertifikate",
   "audit.field.otherSettings": "Weitere Optionen der Verbindung",
+  "audit.field.standbyServer": "Ersatzserver (Failover-Partner)",
   "audit.via.dataRelay": "DataRelay selbst",
   "audit.via.startOverCode": "mit dem Code für den Neuanfang",
   "audit.via.terminal": "über ein Terminal",

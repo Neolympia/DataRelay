@@ -94,13 +94,40 @@ internal sealed class SqlConnectionFormat : IConnectionFormat
             return null;
         }
 
-        var parts = new ConnectionParts(
-            builder.DataSource,
-            builder.InitialCatalog.Length == 0 ? null : builder.InitialCatalog,
-            builder.IntegratedSecurity || builder.UserID.Length == 0 ? null : builder.UserID,
-            builder.TrustServerCertificate);
-        Secret again = Compose(parts, builder.Password.Length == 0 ? null : new Secret(builder.Password));
-        return new ConnectionReading(parts, HoldsMore: !builder.EquivalentTo(new SqlConnectionStringBuilder(again.Reveal())));
+        ConnectionParts parts = PartsOf(builder);
+        return new ConnectionReading(
+            parts,
+            HoldsMore: !builder.EquivalentTo(Again(builder, parts)),
+            builder.FailoverPartner.Length == 0 ? null : builder.FailoverPartner);
+    }
+
+    public bool SameOptions(Secret one, Secret other)
+    {
+        ArgumentNullException.ThrowIfNull(one);
+        ArgumentNullException.ThrowIfNull(other);
+        return Read(one) is { } first && Read(other) is { } second && Options(first).EquivalentTo(Options(second));
+    }
+
+    private static ConnectionParts PartsOf(SqlConnectionStringBuilder builder) => new(
+        builder.DataSource,
+        builder.InitialCatalog.Length == 0 ? null : builder.InitialCatalog,
+        builder.IntegratedSecurity || builder.UserID.Length == 0 ? null : builder.UserID,
+        builder.TrustServerCertificate);
+
+    // The connection filled in again from its parts and its password.
+    private SqlConnectionStringBuilder Again(SqlConnectionStringBuilder builder, ConnectionParts parts) =>
+        new(Compose(parts, builder.Password.Length == 0 ? null : new Secret(builder.Password)).Reveal());
+
+    private SqlConnectionStringBuilder Options(SqlConnectionStringBuilder builder)
+    {
+        var options = new SqlConnectionStringBuilder(builder.ConnectionString) { FailoverPartner = string.Empty };
+        SqlConnectionStringBuilder again = Again(builder, PartsOf(builder));
+        foreach (string keyword in again.Keys.Cast<string>().Where(again.ShouldSerialize))
+        {
+            options.Remove(keyword);
+        }
+
+        return options;
     }
 
     // The connection string's keywords, or null when SqlClient cannot read
