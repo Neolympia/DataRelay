@@ -103,9 +103,9 @@ public static class PasswordCheck
     }
 
     // Anyone can type a name of any length, and the lock file keeps what it is
-    // given. No account's name is longer than
-    // MaxLength, so past it the name is cut, and the mark makes it one
-    // character longer than any account's: it can never pass for a real one.
+    // given. No account's name is longer than MaxLength, so past it the name is
+    // cut, and the mark makes it one character longer than any account's: it
+    // can never pass for a real one.
     // It is folded first, as the accounts are looked up, or one name written
     // in several ways would have a lock for each.
     private static string AsTyped(string name)

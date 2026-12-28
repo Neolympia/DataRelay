@@ -278,8 +278,8 @@ public sealed class SnapshotFoldersTest : IDisposable
 
     // A part of the data folder that cannot be compared is said to be so, and
     // every other is told all the same, whatever the folder weighs in all:
-    // tried with one file larger than a whole snapshot may be. Risk: whoever restores hiding what changes behind
-    // stations made large on purpose.
+    // tried with one file larger than a whole snapshot may be. Risk: whoever
+    // restores hiding what changes behind stations made large on purpose.
     [Fact]
     public void APartThatCannotBeCompared_LeavesTheOthersTold()
     {

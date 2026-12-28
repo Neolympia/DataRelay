@@ -728,11 +728,10 @@ public sealed class DeviceSearchTests
     // SearchRun.MostExtra more, those where devices were seen on the cables
     // or named by others in a network too large to go through, and those
     // they name in turn: the count is kept across the rounds, and the search
-    // says it left some out. Tried with
-    // 600 devices on a cable at addresses not gone through, each naming a
-    // neighbour at another. Risk: a device naming neighbours without end
-    // keeping a search on a plant's network for as long as it likes, or
-    // keeping a PLC from being asked with nobody told.
+    // says it left some out. Tried with 600 devices on a cable at addresses
+    // not gone through, each naming a neighbour at another. Risk: a device
+    // naming neighbours without end keeping a search on a plant's network for
+    // as long as it likes, or keeping a PLC from being asked with nobody told.
     [Fact]
     public async Task WhatIsAskedBeyondTheAddressesGoneThrough_HasALimit()
     {

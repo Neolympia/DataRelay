@@ -47,9 +47,9 @@ public sealed class LogAliasesPropertyTest : IDisposable
 
     // Any values made known in one run are each told back by their alias
     // in the next, from the dictionary alone, with the alias named as told
-    // back, what would act unseen in the value written as its code. Risk: a station renamed or removed, or a value the dictionary
-    // does not keep as it was given, leaving the older lines of the log
-    // untellable.
+    // back, what would act unseen in the value written as its code. Risk: a
+    // station renamed or removed, or a value the dictionary does not keep as
+    // it was given, leaving the older lines of the log untellable.
     [Fact]
     public void AnyValueKnown_IsToldBackAfterARestart()
     {

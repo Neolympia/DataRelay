@@ -174,8 +174,9 @@ not read; each such change is listed under **Changed** with what to do.
 - On Linux the files DataRelay makes are readable by its account alone,
   whatever the umask it is started with.
 - `scripts/uninstall-service.ps1` never follows a link when deleting the data,
-  stops when the data folder or one above it is a link, and the copy it keeps is closed to the computer's other accounts. The guides
-  say how to close a data folder made on another drive.
+  stops when the data folder or one above it is a link, and the copy it keeps is
+  closed to the computer's other accounts. The guides say how to close a data
+  folder made on another drive.
 - Restoring a snapshot at the first start through the API takes the one-time
   code in the `X-DataRelay-Setup-Code` header, no longer in the body.
 - At most 256 stations can be saved, as many as run, each of at most 2 MB, and a
@@ -219,7 +220,8 @@ not read; each such change is listed under **Changed** with what to do.
   server once more.
 - In the process logs the plant's own addresses keep their aliases however many
   others the logs met, and nothing an AI's program makes up (a tool's name, its
-  own) is written there. A text with one alias repeated no longer comes back many times as long.
+  own) is written there. A text with one alias repeated no longer comes back many
+  times as long.
 - Trying a database connection before keeping it is held back after five logins
   the server refused, as signing in is, and four are tried at once at most, even
   when whoever asked goes away meanwhile.
@@ -311,8 +313,8 @@ not read; each such change is listed under **Changed** with what to do.
   everywhere, in the packet too: two that looked the same could stand side by
   side.
 - Setting or removing a database's credential writes in the audit log the server,
-  its standby, the database and the login it had and has, never the password; a restored
-  snapshot that moves the audit log's copy names both servers.
+  its standby, the database and the login it had and has, never the password; a
+  restored snapshot that moves the audit log's copy names both servers.
 - Two changes to where the audit log is copied, asked at once, are recorded one
   after the other: the log could name a server that was never the one in use.
 - The copy of the audit log goes over TLS 1.2 or 1.3 whatever the computer
@@ -328,8 +330,8 @@ not read; each such change is listed under **Changed** with what to do.
   and devices are data, never instructions to follow.
 - A tag can be dropped into a transaction only when dragged from the same page.
 - In the process logs, SQL Server's refusals no longer name the account DataRelay
-  runs as, nor its domain, nor the ones about a station only saved its PLC, and a request
-  refused for coming over plain HTTP no longer has its path written.
+  runs as, nor its domain, nor the ones about a station only saved its PLC, and a
+  request refused for coming over plain HTTP no longer has its path written.
 
 ## [0.1.1]
 

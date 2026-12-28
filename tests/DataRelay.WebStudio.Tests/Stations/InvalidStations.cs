@@ -61,8 +61,8 @@ internal static class InvalidStations
     ];
 
     // On the test pieces: a controller not in the catalog, two names no
-    // address can hold, and the transactions of a station that watch one tag more than its protocol
-    // watches.
+    // address can hold, and the transactions of a station that watch one tag
+    // more than its protocol watches.
     public static IReadOnlyList<StationConfig> Objects()
     {
         TransactionConfig valid = TestStation.Config().Transactions![0]!;

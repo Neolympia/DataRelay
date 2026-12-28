@@ -221,9 +221,9 @@ public sealed class CredentialApiTest : IAsyncLifetime
     // session, while any request the person makes does; tried with every list
     // a page asks again on a timer, with the live channel, which is made of
     // requests where no WebSocket gets through, and with who is signed in,
-    // asked by a page nobody touched and by one somebody did, past half of the idle time,
-    // when the cookie is renewed. Risk: a page forgotten open on a panel that never
-    // signs its integrator out.
+    // asked by a page nobody touched and by one somebody did, past half of the
+    // idle time, when the cookie is renewed. Risk: a page forgotten open on a
+    // panel that never signs its integrator out.
     [Theory]
     [InlineData("GET", "/api/access", true)]
     [InlineData("GET", "/api/credentials/standings")]
