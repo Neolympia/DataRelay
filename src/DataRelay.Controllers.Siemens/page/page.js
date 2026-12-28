@@ -91,7 +91,7 @@ function scanner(text) {
     }
     const word = matched(wordAt);
     if (word !== null) {
-      return { kind: "word", text: word };
+      return word.length > longestName ? fail() : { kind: "word", text: word };
     }
     const number = matched(numberAt);
     if (number !== null) {
@@ -100,7 +100,7 @@ function scanner(text) {
     if (text[at] === '"') {
       const close = text.indexOf('"', at + 1);
       const lineEnd = text.indexOf("\n", at);
-      if (close < 0 || (lineEnd >= 0 && lineEnd < close)) {
+      if (close < 0 || (lineEnd >= 0 && lineEnd < close) || close - at > longestName) {
         return fail();
       }
       const name = text.slice(at + 1, close);
@@ -192,6 +192,10 @@ const defaultTextLength = 254;
 // reader out of stack.
 const deepestNesting = 32;
 
+// Well past the names TIA Portal takes: each is written again in the address
+// of every row below it.
+const longestName = 256;
+
 // The text between brackets, the opening one already read.
 /**
  * @param {Scanner} scan
@@ -226,7 +230,8 @@ function boundsOf(text) {
     const [low, high] = pair.split("..").map(Number);
     return /** @type {[number, number]} */ ([low, high]);
   });
-  return bounds.every(([low, high]) => low <= high) ? bounds : null;
+  // Past the integers a number holds exactly, an array has no count to stop at.
+  return bounds.every(([low, high]) => Number.isSafeInteger(low) && Number.isSafeInteger(high) && low <= high) ? bounds : null;
 }
 
 /**
@@ -506,6 +511,7 @@ function rowsOf(source, blocks, options) {
   let readOnly = 0;
   let cut = false;
   let looked = 0;
+  let depth = 0;
 
   /**
    * @param {string} name
@@ -541,9 +547,13 @@ function rowsOf(source, blocks, options) {
    * @param {string[]} within
    */
   const visitMembers = (members, name, address, writable, within) => {
+    // Types that hold one another nest as deep as the file has types.
+    if (++depth > deepestNesting) {
+      throw new RangeError("Its types nest too deep.");
+    }
     for (const each of members) {
       if (cut) {
-        return;
+        break;
       }
       if (each.accessible) {
         visit(each.type, `${name}.${each.name}`, `${address}.${written(each.name)}`, writable && each.writable, within);
@@ -552,6 +562,7 @@ function rowsOf(source, blocks, options) {
         look();
       }
     }
+    depth--;
   };
 
   /**

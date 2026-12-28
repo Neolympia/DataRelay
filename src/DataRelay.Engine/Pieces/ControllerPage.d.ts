@@ -40,6 +40,8 @@ export type ImportedRows = {
 };
 
 // A file read whole: its parts, such as the PLC's blocks, each giving rows.
+// Going through them may still fail, on a file nested past what the script goes
+// into.
 export type ImportFile = {
   parts: string[];
   rows: (parts: readonly string[], options: ImportOptions) => ImportedRows;

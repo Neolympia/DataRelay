@@ -433,6 +433,31 @@ describe("what a TIA source leaves out", () => {
     expect(performance.now() - start).toBeLessThan(2000);
   });
 
+  // Rule: an array whose bounds are past the integers a number holds exactly is
+  // no array the page knows. Tried with a dimension of ten million
+  // elements over one whose bounds have four hundred digits, which count as
+  // infinite and hold no element to stop at. Risk: a file made by hand that
+  // freezes the page.
+  it("knows no array of bounds it cannot count", () => {
+    const nines = "9".repeat(400);
+    const found = rowsOf(`DATA_BLOCK "W" VAR A : Array[0..9999999, ${nines}..${nines}] of Struct X : Int; END_STRUCT; END_VAR BEGIN END_DATA_BLOCK`, "W");
+    expect(found.unknownTypes).toEqual(["Array"]);
+  });
+
+  // Rule: types that hold one another are gone into as deep as a file may nest
+  // in its text and no deeper: past it the walk fails with a word of its own,
+  // for the page to refuse the file. Tried with as many types as are gone into,
+  // and with twenty thousand. Risk: a file made by hand running the page out of
+  // stack, or half a block taken for all of it.
+  it("fails on types nested past any TIA's", () => {
+    const chain = (count: number) => {
+      const types = Array.from({ length: count }, (_, at) => `TYPE "T${at}" STRUCT N : ${at + 1 < count ? `"T${at + 1}"` : "Int"}; END_STRUCT; END_TYPE`);
+      return `${types.join("\n")}\nDATA_BLOCK "W" VAR A : "T0"; END_VAR BEGIN END_DATA_BLOCK`;
+    };
+    expect(rowsOf(chain(31), "W").rows).toHaveLength(1);
+    expect(() => rowsOf(chain(20_000), "W")).toThrow("nest too deep");
+  });
+
   // Rule: a type that holds itself, directly or through another, ends where
   // it comes back and is named as missing. Tried with A holding B holding A.
   // Risk: a file made by hand running the page out of stack.
@@ -451,14 +476,19 @@ describe("what a TIA source leaves out", () => {
 describe("a file that is not a TIA source", () => {
   // Rule: a file this reader does not understand gives no rows but the line
   // where it stopped, wherever that is: other text, a member broken in the
-  // middle, a block or a string never closed, nesting past any TIA's. Tried
-  // with one of each. Risk: half a data block taken for all of it.
+  // middle, a block or a string never closed, nesting or a name past any
+  // TIA's. Tried with one of each. Risk: half a data block taken for all of it,
+  // or a name of millions of letters written again for each element of an array
+  // until the page freezes.
   it("is refused with the line where reading stopped", () => {
     expect(readSource("hello world")).toEqual({ unreadableAt: 1 });
     expect(readSource('DATA_BLOCK "W"\nVAR\n  A Int;\nEND_VAR\nBEGIN\nEND_DATA_BLOCK')).toEqual({ unreadableAt: 3 });
     expect(readSource('DATA_BLOCK "W"\nVAR\n  A : Int;\nEND_VAR\nBEGIN\n')).toHaveProperty("unreadableAt");
     expect(readSource('DATA_BLOCK "W"\nVAR\n  A : Int;\n')).toHaveProperty("unreadableAt");
     expect(readSource(`DATA_BLOCK "W"\nVAR\n  A : String := 'open;\nEND_VAR\nBEGIN\nEND_DATA_BLOCK`)).toEqual({ unreadableAt: 3 });
+    for (const name of ["A".repeat(257), `"${"A".repeat(257)}"`]) {
+      expect(readSource(`DATA_BLOCK "W"\nVAR\n  ${name} : Int;\nEND_VAR\nBEGIN\nEND_DATA_BLOCK`)).toEqual({ unreadableAt: 3 });
+    }
     const nested = "Array[0..1] of ".repeat(40);
     expect(readSource(`DATA_BLOCK "W" VAR A : ${nested}Int; END_VAR BEGIN END_DATA_BLOCK`)).toEqual({ unreadableAt: 1 });
   });

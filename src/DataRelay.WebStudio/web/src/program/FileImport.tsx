@@ -83,10 +83,17 @@ function Importing<T extends Tag>({
   };
 
   // A walk may look at many members: once for each choice, not each render.
-  const found = useMemo(
-    () => (file === null ? null : file.rows(part === "" ? file.parts : [part], { writing, limit: maxTags, mostElements })),
-    [file, part, writing, mostElements],
-  );
+  // Its fault is refused as the reading's is: thrown here it would take the
+  // page down, and the unsaved program with it.
+  const walked = useMemo(() => {
+    try {
+      return file === null ? null : file.rows(part === "" ? file.parts : [part], { writing, limit: maxTags, mostElements });
+    } catch {
+      return "failed";
+    }
+  }, [file, part, writing, mostElements]);
+  const found = walked === "failed" ? null : walked;
+  const problem = walked === "failed" ? t("prog.import.failed") : refused;
   const appended =
     found === null
       ? null
@@ -126,9 +133,9 @@ function Importing<T extends Tag>({
       <Button type="button" look="add" sign="file" onClick={() => input.current?.click()}>
         {t("prog.import.import")}
       </Button>
-      {refused && (
+      {problem && (
         <div className="basis-full">
-          <Problem>{refused}</Problem>
+          <Problem>{problem}</Problem>
         </div>
       )}
       {said && (
