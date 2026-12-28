@@ -23,9 +23,10 @@ public sealed class VisibleTextTests
         Assert.Equal(shown, VisibleText.Of(text));
 
     // Text made of lines keeps their ends and its tabs, and nothing else that
-    // acts unseen. Risk: a station's text shown on one line, or an escape in
-    // it reaching the terminal.
+    // acts unseen: a carriage return that ends no line is written as its code.
+    // Risk: a station's text shown on one line, or an escape in it reaching
+    // the terminal, or a line written over by what follows it.
     [Fact]
     public void Lines_KeepTheirEndsAndTabs_AndNothingElse() =>
-        Assert.Equal("a\r\n\tb\\u001B[1A", VisibleText.Lines("a\r\n\tb\u001b[1A"));
+        Assert.Equal("a\r\n\tb\\u001B[1A\n\\rc\\r", VisibleText.Lines("a\r\n\tb\u001b[1A\n\rc\r"));
 }

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using DataRelay.WebStudio.Commands;
@@ -92,7 +91,7 @@ public sealed class NewPrivateFileTest : IDisposable
         await File.WriteAllTextAsync(Path.Combine(victims, "copy.drsnap"), "somebody's", Ct);
         if (linkBefore)
         {
-            Link(given, real);
+            FolderLink.Make(given, real);
         }
         else
         {
@@ -116,27 +115,13 @@ public sealed class NewPrivateFileTest : IDisposable
                 Directory.Move(given, given + ".moved");
             }
 
-            Link(given, victims);
+            FolderLink.Make(given, victims);
             throw new CommandException(ExitCode.Declined, "No.");
         }, Ct));
 
         Assert.Equal("somebody's", await File.ReadAllTextAsync(Path.Combine(victims, "copy.drsnap"), Ct));
         Assert.Empty(Directory.GetFiles(real));
         Assert.Equal(!linkBefore && !OperatingSystem.IsWindows(), refused.Message.Contains("Delete ", StringComparison.Ordinal));
-    }
-
-    // A junction on Windows, which any account may make.
-    private static void Link(string at, string to)
-    {
-        if (!OperatingSystem.IsWindows())
-        {
-            Directory.CreateSymbolicLink(at, to);
-            return;
-        }
-
-        using Process made = Process.Start(new ProcessStartInfo("cmd.exe", ["/c", "mklink", "/J", at, to]) { CreateNoWindow = true, RedirectStandardOutput = true })!;
-        made.WaitForExit();
-        Assert.Equal(0, made.ExitCode);
     }
 
     // A refusal from DataRelay before it made anything keeps its exit code,

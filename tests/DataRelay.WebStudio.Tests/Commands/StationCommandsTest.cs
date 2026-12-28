@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text;
+using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Common;
 using DataRelay.WebStudio.Tests.Hosting;
@@ -93,6 +94,34 @@ public sealed class StationCommandsTest : IDisposable
             Assert.Equal(content, await File.ReadAllBytesAsync(Path.Combine(_incoming, name), Ct));
             Assert.Contains(name, imported.Error, StringComparison.Ordinal);
         }
+    }
+
+    // Only the files that were in the folder when the command began are read
+    // and deleted: a link put in the folder's place while the password is
+    // asked leads to nothing, and what it points at stays as it was. Risk: an
+    // administrator importing from a folder another account controls, and the
+    // command taking in and deleting the files that account chose.
+    [Fact]
+    public async Task AFolderReplacedWhileThePasswordIsAsked_BringsNothingIn()
+    {
+        await using StudioHost host = await IntegratorAsync();
+        string given = Directory.CreateDirectory(Path.Combine(_incoming, "given")).FullName;
+        string victims = Directory.CreateDirectory(Path.Combine(_incoming, "victims")).FullName;
+        await File.WriteAllTextAsync(Path.Combine(given, "line1.json"), StationFile.Json("Line1"), Ct);
+        await File.WriteAllTextAsync(Path.Combine(victims, "line1.json"), StationFile.Json("Somebody's"), Ct);
+
+        Run imported = await RunAsync(host.Channel.Address, ["stations", "import", given, "--account", Integrator], _ =>
+        {
+            Directory.Delete(given, recursive: true);
+            FolderLink.Make(given, victims);
+            return new Secret(Password);
+        }, Ct);
+        Directory.Delete(given);
+
+        Assert.Equal(ExitCode.Refused, imported.Exit);
+        Assert.Contains("replaced meanwhile", imported.Error, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(victims, "line1.json")));
+        Assert.False(File.Exists(Path.Combine(host.Stations, "line1.sealed")));
     }
 
     // An original that cannot be deleted is said aloud, with a failing exit

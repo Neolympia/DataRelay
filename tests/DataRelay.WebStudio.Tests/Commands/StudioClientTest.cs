@@ -59,6 +59,20 @@ public sealed class StudioClientTest
         Assert.Equal((ExitCode.Declined, "Too many wrong answers. Try again in 30 s."), waiting);
     }
 
+    // What a refusal quotes of somebody else's cannot make up a line: each
+    // problem is one line, the line's ends inside it written as codes, and so
+    // is a refusal's message. Risk: a station's text writing, on the screen of
+    // the administrator who looks at it, a line DataRelay never said.
+    [Fact]
+    public async Task WhatARefusalQuotes_StaysOnItsLine()
+    {
+        (int, string) message = await FailureAsync(HttpStatusCode.Conflict, """{"message":"'a\u000aIt is applied.' is taken."}""");
+        (int, string) problems = await FailureAsync(HttpStatusCode.UnprocessableEntity, """{"errors":[{"path":"name","message":"'a\u000db'"},{"message":"'c\u001b[1A'"}]}""");
+
+        Assert.Equal(@"'a\nIt is applied.' is taken.", message.Item2);
+        Assert.Equal($@"name: 'a\rb'{Environment.NewLine}'c\u001B[1A'", problems.Item2);
+    }
+
     // A redirect is not followed: the answer of the route that redirected is
     // the answer, taken as a refusal, and the place it points to is never asked.
     // Tried against a server of its own on a channel of its own that redirects

@@ -13,21 +13,22 @@ public static class VisibleText
     // One value inside a line: a line's end in it is written as a code too.
     public static string Of(string text) => Shown(text, keepsLines: false);
 
-    // Text that is made of lines: their ends, and tabs, stay.
+    // Text that is made of lines: their ends, and tabs, stay. A carriage
+    // return alone ends none: a terminal writes over the line it follows.
     public static string Lines(string text) => Shown(text, keepsLines: true);
 
     private static string Shown(string text, bool keepsLines)
     {
         ArgumentNullException.ThrowIfNull(text);
-        if (!text.EnumerateRunes().Any(rune => IsHidden(rune, keepsLines)))
+        if (!Runes(text, keepsLines).Any(each => each.IsHidden))
         {
             return text;
         }
 
         var shown = new StringBuilder(text.Length + 16);
-        foreach (Rune rune in text.EnumerateRunes())
+        foreach ((Rune rune, bool isHidden) in Runes(text, keepsLines))
         {
-            if (!IsHidden(rune, keepsLines))
+            if (!isHidden)
             {
                 shown.Append(rune);
                 continue;
@@ -46,7 +47,17 @@ public static class VisibleText
         return shown.ToString();
     }
 
-    private static bool IsHidden(Rune rune, bool keepsLines) =>
-        Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator
-        && !(keepsLines && (rune.Value is '\n' or '\r' or '\t'));
+    private static IEnumerable<(Rune Rune, bool IsHidden)> Runes(string text, bool keepsLines)
+    {
+        int next = 0;
+        foreach (Rune rune in text.EnumerateRunes())
+        {
+            next += rune.Utf16SequenceLength;
+            bool isKept = keepsLines && (rune.Value is '\n' or '\t' || (rune.Value == '\r' && next < text.Length && text[next] == '\n'));
+            yield return (rune, ActsUnseen(rune) && !isKept);
+        }
+    }
+
+    private static bool ActsUnseen(Rune rune) =>
+        Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;
 }

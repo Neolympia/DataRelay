@@ -102,7 +102,7 @@ public static class StationsCommand
             await kit.Terminal.Out.WriteLineAsync(kit.OnScreen(text), cancel);
             if (side == "offline")
             {
-                await kit.Terminal.Error.WriteAsync(VisibleText.Lines(Problems(json.RootElement)), cancel);
+                await kit.Terminal.Error.WriteAsync(Problems(json.RootElement), cancel);
             }
         });
         return command;
@@ -200,12 +200,17 @@ public static class StationsCommand
         kit.Runs(command, async (parsed, cancel) =>
         {
             string place = parsed.GetValue(from)!;
-            string[] files;
+            (string Given, string Plain)[] files;
             try
             {
-                files = Directory.Exists(place) ? Directory.GetFiles(place, "*.json")
+                string[] given = Directory.Exists(place) ? Directory.GetFiles(place, "*.json")
                     : File.Exists(place) ? [place]
                     : throw new CommandException(ExitCode.Refused, $"{place} is neither a file nor a folder.");
+                Array.Sort(given, StringComparer.Ordinal);
+
+                // Before the password is asked: whoever controls the folder
+                // could put another in its place while the command waits.
+                files = [.. given.Select(file => (file, PlainPath.Of(file)))];
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
@@ -213,8 +218,6 @@ public static class StationsCommand
                 // another account than the one DataRelay runs as.
                 throw new CommandException(ExitCode.Refused, $"{place} cannot be read: {exception.Message}");
             }
-
-            Array.Sort(files, StringComparer.Ordinal);
 
             // A folder with nothing to bring in is most likely a wrong path,
             // which a success would hide.
@@ -225,9 +228,9 @@ public static class StationsCommand
 
             await using StudioClient client = await kit.SignedInAsync(parsed, cancel);
             int exit = ExitCode.Done;
-            foreach (string file in files)
+            foreach ((string given, string plain) in files)
             {
-                int done = await ImportAsync(kit, parsed, client, file, cancel);
+                int done = await ImportAsync(kit, parsed, client, given, plain, cancel);
                 exit = exit == ExitCode.Done ? done : exit;
             }
 
@@ -242,35 +245,35 @@ public static class StationsCommand
     // The exit code of one file: Done when it came in and its original is
     // gone. A name another station also has is saved, as the page saves it,
     // but fails the command: neither can be applied while both have it.
-    private static async Task<int> ImportAsync(CommandKit kit, ParseResult parsed, StudioClient client, string file, CancellationToken cancel)
+    private static async Task<int> ImportAsync(CommandKit kit, ParseResult parsed, StudioClient client, string given, string plain, CancellationToken cancel)
     {
         TextWriter report = kit.Terminal.Error;
+        string file = VisibleText.Of(given);
         JsonElement station;
-        string plain;
         try
         {
-            plain = PlainPath.Of(file);
+            PlainPath.Check(plain);
             using var reader = new StreamReader(plain, Strict, detectEncodingFromByteOrderMarks: false);
             using JsonDocument json = JsonDocument.Parse((await reader.ReadToEndAsync(cancel)).TrimStart(PipedLine.ByteOrderMark));
             station = json.RootElement.Clone();
         }
         catch (DecoderFallbackException exception)
         {
-            await report.WriteLineAsync($"{file}: not imported, it is not UTF-8 text: {exception.Message}", cancel);
+            await report.WriteLineAsync($"{file}: not imported, it is not UTF-8 text: {VisibleText.Of(exception.Message)}", cancel);
             return ExitCode.Refused;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            await report.WriteLineAsync($"{file}: not imported, it cannot be read: {exception.Message}", cancel);
+            await report.WriteLineAsync($"{file}: not imported, it cannot be read: {VisibleText.Of(exception.Message)}", cancel);
             return ExitCode.Refused;
         }
         catch (JsonException exception)
         {
-            await report.WriteLineAsync($"{file}: not imported, it is not JSON: {exception.Message}", cancel);
+            await report.WriteLineAsync($"{file}: not imported, it is not JSON: {VisibleText.Of(exception.Message)}", cancel);
             return ExitCode.Refused;
         }
 
-        string id = System.IO.Path.GetFileNameWithoutExtension(file);
+        string id = System.IO.Path.GetFileNameWithoutExtension(given);
         string answer;
         try
         {
@@ -278,7 +281,7 @@ public static class StationsCommand
         }
         catch (CommandException refused) when (refused.ExitCode == ExitCode.Declined)
         {
-            await report.WriteLineAsync($"{file}: not imported. {refused.Message}", cancel);
+            await report.WriteLineAsync($"{file}: not imported. {VisibleText.Lines(refused.Message)}", cancel);
             return ExitCode.Declined;
         }
 
@@ -294,7 +297,7 @@ public static class StationsCommand
         }
         else
         {
-            await kit.Terminal.Out.WriteAsync($"{file}: saved as {id}.{Environment.NewLine}{VisibleText.Lines(Problems(saved.RootElement))}", CancellationToken.None);
+            await kit.Terminal.Out.WriteAsync($"{file}: saved as {VisibleText.Of(id)}.{Environment.NewLine}{Problems(saved.RootElement)}", CancellationToken.None);
         }
 
         if (left is not null)
@@ -316,7 +319,7 @@ public static class StationsCommand
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            return exception.Message;
+            return VisibleText.Of(exception.Message);
         }
     }
 

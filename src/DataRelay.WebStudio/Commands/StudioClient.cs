@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using DataRelay.Engine.Logs;
 using DataRelay.Engine.Secrets;
 using DataRelay.WebStudio.Access;
 using DataRelay.WebStudio.Common;
@@ -216,7 +217,8 @@ public sealed partial class StudioClient : IAsyncDisposable
     }
 
     // A refusal's message, a problem's detail, or the problems a change to a
-    // station lists instead, each with the field it is about.
+    // station lists instead, each with the field it is about and on a line of
+    // its own: they quote what others wrote, which may hold a line's end.
     private static string? Said(string body)
     {
         try
@@ -230,7 +232,7 @@ public sealed partial class StudioClient : IAsyncDisposable
 
             if ((root.TryGetProperty("message", out JsonElement text) || root.TryGetProperty("detail", out text)) && text.ValueKind == JsonValueKind.String)
             {
-                return text.GetString();
+                return VisibleText.Of(text.GetString()!);
             }
 
             return root.TryGetProperty("errors", out JsonElement errors) && errors.ValueKind == JsonValueKind.Array && errors.GetArrayLength() > 0
@@ -253,12 +255,12 @@ public sealed partial class StudioClient : IAsyncDisposable
             || message.ValueKind != JsonValueKind.String
             || message.GetString() is not { } text)
         {
-            return problem.ToString();
+            return VisibleText.Of(problem.ToString());
         }
 
         return problem.TryGetProperty("path", out JsonElement path) && path.ValueKind == JsonValueKind.String && path.GetString() is { Length: > 0 } field && field != "$"
-            ? $"{field}: {text}"
-            : text;
+            ? VisibleText.Of($"{field}: {text}")
+            : VisibleText.Of(text);
     }
 
     // Who a command signs in as: an account's name and password, or a

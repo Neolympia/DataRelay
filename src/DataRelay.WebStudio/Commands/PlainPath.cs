@@ -13,15 +13,19 @@ internal static class PlainPath
         return Path.GetDirectoryName(full) is { } folder ? Path.Combine(FolderOf(folder), Path.GetFileName(full)) : full;
     }
 
-    // Deleted only where it was when Of gave the path: a folder that is a
+    // Only while it is where it was when Of gave the path: a folder that is a
     // link by now leads elsewhere.
-    public static void Delete(string plain)
+    public static void Check(string plain)
     {
         if (Of(plain) != plain)
         {
             throw new IOException("Its folder has been replaced meanwhile.");
         }
+    }
 
+    public static void Delete(string plain)
+    {
+        Check(plain);
         File.Delete(plain);
     }
 
