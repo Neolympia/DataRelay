@@ -28,44 +28,62 @@ public static class PrivateFolder
         Directory.CreateDirectory(path);
     }
 
+    // What lets somebody change a file, or what a folder holds.
+    [SupportedOSPlatform("windows")]
+    public const FileSystemRights Writing = FileSystemRights.WriteData | FileSystemRights.AppendData
+        | FileSystemRights.Delete | FileSystemRights.DeleteSubdirectoriesAndFiles
+        | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+
     // On Windows, who else can open the folder and the commands that close
     // it; null when nobody else can, or when Windows will not say.
     [SupportedOSPlatform("windows")]
     public static (string Who, string Commands)? OpenTo(string path)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        const FileSystemRights Reach = FileSystemRights.ReadData | FileSystemRights.WriteData | FileSystemRights.AppendData
-            | FileSystemRights.Delete | FileSystemRights.DeleteSubdirectoriesAndFiles
-            | FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
-        DirectorySecurity security;
+        using WindowsIdentity self = WindowsIdentity.GetCurrent();
         try
         {
-            security = new DirectoryInfo(path).GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner);
+            return Strangers(path, FileSystemRights.ReadData | Writing, self.User!);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
         {
             return null;
         }
+    }
 
-        IReadOnlyList<FileSystemAccessRule> rules = OwnAccess.RulesForStrangers(security, Reach);
-        string? owner = OwnAccess.StrangerOwning(security);
+    // On Windows, who can change the folder but the account DataRelay runs as,
+    // the one asking, the administrators and the system, and the commands that
+    // close it to them; null when nobody can. Throws when Windows will not say.
+    [SupportedOSPlatform("windows")]
+    public static (string Who, string Commands)? ChangeableBy(string path, SecurityIdentifier account)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(account);
+        return Strangers(path, Writing, account);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static (string Who, string Commands)? Strangers(string path, FileSystemRights reach, SecurityIdentifier account)
+    {
+        DirectorySecurity security = new DirectoryInfo(path).GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner);
+        IReadOnlyList<FileSystemAccessRule> rules = OwnAccess.RulesForStrangers(security, reach, account);
+        string? owner = OwnAccess.StrangerOwning(security, account);
         if (rules.Count == 0 && owner is null)
         {
             return null;
         }
 
         string who = string.Join(", ", new[] { OwnAccess.Names(rules), owner is null ? "" : $"{owner}, who owns it" }.Where(each => each.Length > 0));
-        return (who, CommandsToClose(path, rules, ownerToo: owner is not null));
+        return (who, CommandsToClose(path, rules, ownerToo: owner is not null, account));
     }
 
     // Accounts by their SID, whose names change with Windows' language. A
     // rule the folder does not inherit stays until it is taken away by name.
     [SupportedOSPlatform("windows")]
-    private static string CommandsToClose(string path, IReadOnlyList<FileSystemAccessRule> rules, bool ownerToo)
+    private static string CommandsToClose(string path, IReadOnlyList<FileSystemAccessRule> rules, bool ownerToo, SecurityIdentifier account)
     {
-        using WindowsIdentity self = WindowsIdentity.GetCurrent();
         string[] own = [.. rules.Where(rule => !rule.IsInherited).Select(rule => $" \"*{rule.IdentityReference.Value}\"").Distinct()];
-        string close = $"icacls \"{path}\" /inheritance:r /grant:r \"*{OwnAccess.Administrators.Value}:(OI)(CI)F\" \"*{OwnAccess.LocalSystem.Value}:(OI)(CI)F\" \"*{self.User!.Value}:(OI)(CI)M\""
+        string close = $"icacls \"{path}\" /inheritance:r /grant:r \"*{OwnAccess.Administrators.Value}:(OI)(CI)F\" \"*{OwnAccess.LocalSystem.Value}:(OI)(CI)F\" \"*{account.Value}:(OI)(CI)M\""
             + (own.Length == 0 ? "" : $" /remove:g{string.Concat(own)}");
         return ownerToo ? $"icacls \"{path}\" /setowner \"*{OwnAccess.Administrators.Value}\" && {close}" : close;
     }

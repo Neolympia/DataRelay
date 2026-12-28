@@ -170,7 +170,11 @@ icacls D:\DataRelay /inheritance:r /grant:r "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18
 ```
 
 A start on a folder other accounts can open goes on, and warns in the log
-(event 6028) with who they are and the command that closes it.
+(event 6028) with who they are and the command that closes it. If the service
+runs as an account made for it, rather than the virtual one, the terminal's
+commands send nothing while others can change that folder: they could have put a
+program of their own in DataRelay's place, to read the password. The refusal
+says how to close it.
 
 Without
 `DATARELAY_CONFIG`, `stations\` stays inside the data folder, wherever

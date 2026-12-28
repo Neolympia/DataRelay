@@ -1,6 +1,7 @@
 using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Runtime.Versioning;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using DataRelay.WebStudio.Common;
 
@@ -12,7 +13,9 @@ namespace DataRelay.WebStudio.Commands;
 // so only whoever may write there, DataRelay's own account or an
 // administrator, can have put it there. On Windows that place is a file, and
 // the pipe it names has to belong to the account the file says: a pipe made
-// under a name DataRelay used before does not.
+// under a name DataRelay used before does not. A data folder made by hand may
+// let others write there too, and one of them could name a pipe of their own:
+// an account anybody may have is believed only where nobody else can write.
 public static class ChannelConnector
 {
     // How long to wait for a free instance of the pipe while DataRelay
@@ -43,6 +46,10 @@ public static class ChannelConnector
     private static async Task<Stream> PipeAsync(ChannelAddress address, CancellationToken cancel)
     {
         ChannelPipe named = Named(address);
+        if (!IsBeyondOthers(named.Owner))
+        {
+            CheckPlace(address, named.Owner);
+        }
 
         // A pipe that does not exist would be waited for until the timeout.
         if (!Directory.EnumerateFiles(@"\\.\pipe\").Any(pipe => Path.GetFileName(pipe).Equals(named.Name, StringComparison.OrdinalIgnoreCase)))
@@ -63,6 +70,54 @@ public static class ChannelConnector
             throw;
         }
     }
+
+    // An account no other person at the computer can run a program as: the
+    // command's own, Windows' for services, and the one it makes for each
+    // service (S-1-5-80, NT SERVICE).
+    [SupportedOSPlatform("windows")]
+    private static bool IsBeyondOthers(SecurityIdentifier account)
+    {
+        using WindowsIdentity self = WindowsIdentity.GetCurrent();
+        return account == self.User
+            || account.IsWellKnown(WellKnownSidType.LocalSystemSid)
+            || account.IsWellKnown(WellKnownSidType.LocalServiceSid)
+            || account.IsWellKnown(WellKnownSidType.NetworkServiceSid)
+            || account.Value.StartsWith("S-1-5-80-", StringComparison.Ordinal);
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void CheckPlace(ChannelAddress address, SecurityIdentifier account)
+    {
+        string looked = address.Folder;
+        try
+        {
+            foreach (string folder in new[] { Path.GetDirectoryName(address.Folder)!, address.Folder })
+            {
+                looked = folder;
+                if (PrivateFolder.ChangeableBy(folder, account) is var (who, commands))
+                {
+                    throw Open(folder, who, $"Close it from a terminal opened as administrator, then try again: {commands}");
+                }
+            }
+
+            looked = address.Place;
+            FileSecurity file = new FileInfo(address.Place).GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner);
+            IReadOnlyList<FileSystemAccessRule> rules = OwnAccess.RulesForStrangers(file, PrivateFolder.Writing, account);
+            string? owner = OwnAccess.StrangerOwning(file, account);
+            if (rules.Count > 0 || owner is not null)
+            {
+                throw Open(address.Place, owner ?? OwnAccess.Names(rules), "Start DataRelay again, which writes it anew.");
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            throw Open(looked, "accounts this one cannot read", "Run the command from a terminal opened as administrator.");
+        }
+    }
+
+    private static CommandException Open(string place, string who, string what) => new(
+        ExitCode.Unreachable,
+        $"{place} can be changed by {who}, who could have put a program of their own in DataRelay's place: nothing was sent to it. {what}");
 
     [SupportedOSPlatform("windows")]
     private static async Task ConnectAsync(NamedPipeClientStream pipe, ChannelAddress address, CancellationToken cancel)

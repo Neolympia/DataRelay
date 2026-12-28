@@ -43,7 +43,7 @@ public sealed class PrivateFolderTest : IDisposable
     public void AFolderMade_IsClosed_EvenUnderOneOpenToAll()
     {
         Assert.SkipWhen(!OperatingSystem.IsWindows(), OnWindowsOnly);
-        OpenToUsers(_root);
+        UsersAccess.Give(_root);
         string folder = Path.Combine(_root, "plant", "data");
 
         PrivateFolder.Create(folder);
@@ -69,7 +69,7 @@ public sealed class PrivateFolderTest : IDisposable
         Assert.SkipWhen(!OperatingSystem.IsWindows(), OnWindowsOnly);
         string folder = Path.Combine(_root, "open data");
         Directory.CreateDirectory(folder);
-        OpenToUsers(inherited ? _root : folder);
+        UsersAccess.Give(inherited ? _root : folder);
 
         PrivateFolder.Create(folder);
         (string who, string commands) = Assert.NotNull(PrivateFolder.OpenTo(folder));
@@ -93,26 +93,12 @@ public sealed class PrivateFolderTest : IDisposable
         Assert.SkipWhen(!OperatingSystem.IsWindows(), OnWindowsOnly);
         var program = new InstalledProgram(_root);
         (_, string closed) = await program.RunAsync("Application started", input: null, "--no-web");
-        OpenToUsers(program.Data);
+        UsersAccess.Give(program.Data);
 
         (_, string open) = await program.RunAsync("Application started", input: null, "--no-web");
 
         Assert.DoesNotContain("Other accounts can open", closed, StringComparison.Ordinal);
         Assert.Contains($"Other accounts can open {program.Data}", open, StringComparison.Ordinal);
         Assert.Contains("Application started", open, StringComparison.Ordinal);
-    }
-
-    [SupportedOSPlatform("windows")]
-    private static void OpenToUsers(string folder)
-    {
-        var info = new DirectoryInfo(folder);
-        DirectorySecurity security = info.GetAccessControl();
-        security.AddAccessRule(new FileSystemAccessRule(
-            new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null),
-            FileSystemRights.Modify,
-            InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit,
-            PropagationFlags.None,
-            AccessControlType.Allow));
-        info.SetAccessControl(security);
     }
 }

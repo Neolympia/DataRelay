@@ -6,7 +6,8 @@ namespace DataRelay.WebStudio.Common;
 
 // Who may open what DataRelay keeps to itself on Windows: the account it runs
 // as, the computer's administrators and the system. Anybody else named in a
-// file's or a folder's access list is a stranger to it.
+// file's or a folder's access list is a stranger to it. The account is this
+// process's unless another is said, as by a command, which runs as a person.
 [SupportedOSPlatform("windows")]
 public static class OwnAccess
 {
@@ -30,31 +31,31 @@ public static class OwnAccess
 
     // The name of a stranger who owns it, and so may change who opens it;
     // null when nobody but its own accounts does.
-    public static string? StrangerOwning(FileSystemSecurity security)
+    public static string? StrangerOwning(FileSystemSecurity security, SecurityIdentifier? account = null)
     {
         ArgumentNullException.ThrowIfNull(security);
         return security.GetOwner(typeof(SecurityIdentifier)) is SecurityIdentifier owner
-            ? IsOurs(owner) ? null : WindowsAccount.Name(owner)
+            ? IsOurs(owner, account) ? null : WindowsAccount.Name(owner)
             : "nobody";
     }
 
     // The rules that give strangers any of these rights, inherited ones
     // included.
-    public static IReadOnlyList<FileSystemAccessRule> RulesForStrangers(FileSystemSecurity security, FileSystemRights reach)
+    public static IReadOnlyList<FileSystemAccessRule> RulesForStrangers(FileSystemSecurity security, FileSystemRights reach, SecurityIdentifier? account = null)
     {
         ArgumentNullException.ThrowIfNull(security);
         return [.. security.GetAccessRules(includeExplicit: true, includeInherited: true, typeof(SecurityIdentifier))
             .Cast<FileSystemAccessRule>()
             .Where(rule => rule.AccessControlType == AccessControlType.Allow && (rule.FileSystemRights & reach) != 0)
-            .Where(rule => rule.IdentityReference is SecurityIdentifier sid && !IsOurs(sid) && !ItsOwner.Contains(sid))];
+            .Where(rule => rule.IdentityReference is SecurityIdentifier sid && !IsOurs(sid, account) && !ItsOwner.Contains(sid))];
     }
 
     public static string Names(IEnumerable<FileSystemAccessRule> rules) =>
         string.Join(", ", rules.Select(rule => (SecurityIdentifier)rule.IdentityReference).Distinct().Select(WindowsAccount.Name));
 
-    private static bool IsOurs(SecurityIdentifier sid)
+    private static bool IsOurs(SecurityIdentifier sid, SecurityIdentifier? account)
     {
         using WindowsIdentity self = WindowsIdentity.GetCurrent();
-        return sid == self.User || sid == Administrators || sid == LocalSystem;
+        return sid == self.User || sid == account || sid == Administrators || sid == LocalSystem;
     }
 }
