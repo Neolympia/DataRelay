@@ -82,7 +82,7 @@ internal sealed partial class RegisteredNodes(
             {
                 ids = names;
                 answered = false;
-                Log.NotRegistered(logger, names.Count, ex.Message);
+                Log.NotRegistered(logger, names.Count, ServerText.Of(ex));
             }
 
             int byName = 0;

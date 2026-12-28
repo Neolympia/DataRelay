@@ -232,7 +232,7 @@ public sealed partial class OpcUaClient : IDisposable
         catch (Exception ex)
         {
             throw new TransactionException(
-                new TransactionError(ErrorCode.PlcConnectFailed, $"{opcUa.Endpoint}: {ex.Message}"), ex);
+                new TransactionError(ErrorCode.PlcConnectFailed, $"{opcUa.Endpoint}: {ServerText.Of(ex)}"), ex);
         }
     }
 
@@ -307,7 +307,7 @@ public sealed partial class OpcUaClient : IDisposable
         }
         catch (Exception ex)
         {
-            Log.CloseFailed(_logger, ex.Message);
+            Log.CloseFailed(_logger, ServerText.Of(ex));
         }
         finally
         {

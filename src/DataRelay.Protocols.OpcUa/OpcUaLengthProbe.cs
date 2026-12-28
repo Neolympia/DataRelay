@@ -49,7 +49,7 @@ internal sealed class OpcUaLengthProbe(BrowseCalls calls, OpcUaDialects dialects
         PlcType? type = dialect.PlcTypeOf(dataType, session.NamespaceUris);
         if (type is not { TakesLength: true } || !facts[1].WrappedValue.TryGetValue(out int rank) || rank != ValueRanks.Scalar)
         {
-            return new PlcLengthUnknown(PlcLengthFailure.NotAString, type?.Name ?? dataType.ToString(), 0);
+            return new PlcLengthUnknown(PlcLengthFailure.NotAString, type?.Name ?? ServerText.Of(dataType.ToString()), 0);
         }
 
         if (!facts[2].WrappedValue.TryGetValue(out byte access) || (access & AccessLevels.CurrentWrite) == 0)

@@ -94,7 +94,7 @@ internal sealed class BrowseCalls(OpcUaClient client)
         }
         catch (ServiceResultException ex)
         {
-            return new PlcUnreachable($"{OpcUaClient.Over(plc).Endpoint}: {ex.Message}");
+            return new PlcUnreachable($"{OpcUaClient.Over(plc).Endpoint}: {ServerText.Of(ex)}");
         }
     }
 }
