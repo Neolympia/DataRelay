@@ -164,8 +164,8 @@ public static class StationAnswers
         };
     }
 
-    // More than any protocol's address takes (4,096 characters for OPC UA's):
-    // the audit log keeps what was asked whole.
+    // As long as the longest address a protocol of the catalog takes: the audit
+    // log keeps what was asked whole.
     private const int LongestAddress = 4096;
 
     // No address named, or one no PLC could have, is a node the PLC does not
