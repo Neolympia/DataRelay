@@ -27,4 +27,17 @@ public sealed class PublishTests
         Assert.DoesNotContain("--self-contained", dockerfile, StringComparison.Ordinal);
         Assert.DoesNotContain(CarriesTheRuntime, name => dockerfile.Contains(name, StringComparison.Ordinal));
     }
+
+    // Rule: the published program leaves out the XML documentation of its own
+    // code and of the projects it references, which the build writes only to
+    // check the code. Risk: a folder a plant installs that carries files no
+    // one there can use, beside the ones that matter.
+    [Fact]
+    public void TheProgram_IsPublishedWithoutTheCodesDocumentation()
+    {
+        XDocument project = XDocument.Load(Path.Combine(Repository.Root(), "src", "DataRelay.WebStudio", "DataRelay.WebStudio.csproj"));
+
+        Assert.Equal("false", project.Descendants("PublishDocumentationFiles").Single().Value);
+        Assert.Equal("false", project.Descendants("PublishReferencesDocumentationFiles").Single().Value);
+    }
 }
