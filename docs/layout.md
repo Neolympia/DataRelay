@@ -70,6 +70,8 @@ words of the glossary in `AGENTS.md`.
 | `docs/linux-service.md`, `scripts/datarelay.service` | Installing DataRelay as a systemd service, tried on a real machine, and its unit |
 | `docs/container.md`, `Dockerfile`, `compose.yaml` | DataRelay in a Linux container, the data key handed over as a secret, and how well each way protects it |
 | `scripts/check.sh` | Every check, with compact output |
+| `scripts/install-service.ps1` | Installs the Windows service, or replaces the program of the one installed and keeps the old one beside it |
+| `scripts/package-windows.sh` | The zip for Windows: the program as published, with the scripts that install and remove it |
 | `scripts/uninstall-service.ps1` | Removes the Windows service and what it left: the data copied or deleted at once, the profile at the next start |
 | `scripts/coverage.sh` | The lines the tests run, module by module, with no threshold |
 | `scripts/repository.mjs` | What every guard reads the repository through: the tracked files, each read as text |

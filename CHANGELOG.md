@@ -11,6 +11,19 @@ not read; each such change is listed under **Changed** with what to do.
 
 ## [Unreleased]
 
+### Added
+
+- On Windows, `install-service.ps1` installs DataRelay as a service in one
+  command, or updates it: the service stops only while the program is
+  swapped, and the old program is kept beside the new one.
+
+### Fixed
+
+- On Windows, the program copied under `C:\Program Files` by hand, as the
+  guide said, could be changed by the account that copied it even when not
+  running as administrator. `install-service.ps1` leaves it to administrators
+  alone, on an installation already there too.
+
 ## [0.2.0]
 
 ### Added

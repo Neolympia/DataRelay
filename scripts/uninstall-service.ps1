@@ -97,6 +97,9 @@ if ($service) {
     $executable = if ($service.PathName -match '^"([^"]+)"') { $Matches[1] } else { ($service.PathName -split ' ')[0] }
     $ProgramFolder = Split-Path $executable
 }
+# The program an update replaced, kept beside it by install-service.ps1.
+$programFolders = @(if ($ProgramFolder) { $ProgramFolder; "$ProgramFolder.previous" }) |
+    Where-Object { Test-Path -LiteralPath (Join-Path $_ 'DataRelay.exe') }
 $dataFolders = $dataFolders.GetEnumerator() | Where-Object { Test-Path -LiteralPath $_.Value }
 
 # Whoever took over the service's account may have put a link where its data
@@ -119,7 +122,7 @@ if ($KeepData) {
 
 $plan = @("Service: $(if ($service) { $Name } else { "$Name (already deleted)" })")
 $plan += $dataFolders | ForEach-Object { "Data ($($_.Key)): $($_.Value)" + $(if ($KeepData) { ', copied first' } else { ', DELETED' }) }
-if ($ProgramFolder) { $plan += "Program: $ProgramFolder" }
+$plan += $programFolders | ForEach-Object { "Program: $_" }
 $plan += "Profile: $profilePath"
 Write-Host ($plan -join [Environment]::NewLine)
 if (-not $PSCmdlet.ShouldProcess($Name, 'Remove DataRelay and the items above')) {
@@ -192,9 +195,13 @@ foreach ($folder in $dataFolders) {
     Write-Host "Data deleted: $($folder.Value)"
 }
 
-if ($ProgramFolder -and (Test-Path -LiteralPath (Join-Path $ProgramFolder 'DataRelay.exe'))) {
-    Remove-Item -LiteralPath $ProgramFolder -Recurse -Force
-    Write-Host "Program deleted: $ProgramFolder"
+# This script is installed with the program, and PowerShell deletes no folder
+# it stands in.
+Set-Location -LiteralPath "$env:SystemDrive\"
+[Environment]::CurrentDirectory = "$env:SystemDrive\"
+foreach ($folder in $programFolders) {
+    Remove-Item -LiteralPath $folder -Recurse -Force
+    Write-Host "Program deleted: $folder"
 }
 
 $userProfile = Get-CimInstance Win32_UserProfile -Filter "SID='$sid'"
