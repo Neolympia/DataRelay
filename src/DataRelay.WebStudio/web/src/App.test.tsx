@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { read } from "./access";
@@ -115,8 +115,13 @@ describe("App", () => {
   ])("looks who is signed in at once when %s", async (_, happens) => {
     let user: ReturnType<typeof person> | null = person("Mario");
     serve({ "GET /api/access": () => json({ user, setupRequired: false }), "GET /api/anything": () => new Response("", { status: 401 }) });
+    const listens = vi.spyOn(window, "addEventListener");
     show(<App />);
     await screen.findByRole("button", { name: /Mario/ });
+    // The name is on the page a moment before the page listens: what happened in
+    // between would be lost, and found out only at the next minute.
+    await waitFor(() => expect(listens.mock.calls.map(([event]) => event)).toContain("focus"));
+    listens.mockRestore();
 
     user = null;
     act(happens);
