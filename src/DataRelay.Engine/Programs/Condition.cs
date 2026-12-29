@@ -11,18 +11,31 @@ public abstract record Condition
 {
     // Each tag once, however many times the condition names it: what a watch
     // on it listens to.
-    public IReadOnlyList<PlcTag> Tags() => [.. Leaves(this).DistinctBy(tag => tag.Address, StringComparer.Ordinal)];
+    public IReadOnlyList<PlcTag> Tags() =>
+        [.. Leaves(this).Select(TagOf).DistinctBy(tag => tag.Address, StringComparer.Ordinal)];
 
-    private static IEnumerable<PlcTag> Leaves(Condition condition)
+    private static PlcTag TagOf(Condition leaf) => leaf switch
+    {
+        Compare compare => compare.Tag,
+        Edge edge => edge.Tag,
+        _ => throw new InvalidOperationException("A condition ends in comparisons and events.")
+    };
+
+    // Each tag a comparison names, once.
+    public IReadOnlyList<PlcTag> ComparedTags() =>
+        [.. Leaves(this).OfType<Compare>().Select(compare => compare.Tag).DistinctBy(tag => tag.Address, StringComparer.Ordinal)];
+
+    public IReadOnlyList<Edge> Edges() => [.. Leaves(this).OfType<Edge>()];
+
+    // The comparisons and events, without what combines them.
+    private static IEnumerable<Condition> Leaves(Condition condition)
     {
         return condition switch
         {
             AllOf all => all.Parts.SelectMany(Leaves),
             AnyOf any => any.Parts.SelectMany(Leaves),
             NotOf not => Leaves(not.Inner),
-            Compare compare => [compare.Tag],
-            Edge edge => [edge.Tag],
-            _ => []
+            _ => [condition]
         };
     }
 }

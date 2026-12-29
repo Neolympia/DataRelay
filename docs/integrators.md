@@ -56,8 +56,9 @@ A run goes like this:
 1. The PLC writes its data, clears the previous answer and makes the start
    condition true (for example it raises the trigger).
 2. The engine sees the condition pass from false to true (not a condition
-   already true when it starts watching: see below) and clears, in its turn,
-   the answer tags END declares.
+   already true when it starts watching: see below), confirms it with a second
+   reading if it names more than one tag, and clears, in its turn, the answer
+   tags END declares.
 3. It runs the blocks in order. Each block has a timeout, the station's or
    one of its own; a timeout is an error like any other, with its own code.
    All of them together, with the two writes of the answer, cannot exceed
@@ -181,7 +182,8 @@ the time to see the start is set mostly on the PLC.
 - **Wait for `Done` or `Error` with a timeout, then retry.** An answer can
   fail to come: the link is down, DataRelay is stopped, the start was not
   seen. Make the timeout longer than the timeouts of all the blocks together
-  plus twice the station's write timeout, for the two writes of the answer:
+  plus twice the station's write timeout, for the two writes of the answer,
+  and, when the start condition names more than one tag, one second more:
   an answer names no request, so one that comes after the PLC has given up
   could be taken for the next request's. After the engine
   restarts, a condition already true does **not** start anything: the engine

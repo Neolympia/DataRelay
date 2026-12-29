@@ -28,6 +28,7 @@ namespace DataRelay.Engine.Programs.Running;
 internal sealed class ConditionWatch
 {
     private readonly Condition _condition;
+    private readonly IReadOnlyList<Edge> _edges;
     private readonly Dictionary<string, Watched> _watched;
 
     // Null until the condition has once been known.
@@ -38,11 +39,22 @@ internal sealed class ConditionWatch
         ArgumentNullException.ThrowIfNull(condition);
         _condition = condition;
         Tags = condition.Tags();
+        Compared = Tags.Count > 1 ? condition.ComparedTags() : [];
+        _edges = condition.Edges();
         _watched = Tags.ToDictionary(tag => tag.Address, tag => new Watched(tag.Type), StringComparer.Ordinal);
     }
 
     // Each tag once, however many times the condition names it.
     public IReadOnlyList<PlcTag> Tags { get; }
+
+    // The tags a start is confirmed on: those compared, when the condition
+    // names more than one tag; none otherwise, since one tag's value cannot
+    // disagree with itself and an event cannot be read again.
+    public IReadOnlyList<PlcTag> Compared { get; }
+
+    // What the last start observed has to be confirmed on; null when it is
+    // certain as it is.
+    public StartRequest? Request { get; private set; }
 
     // Throws, with the values taken in, when one of them is no value of its
     // tag's type: the run it starts stops with that error.
@@ -63,66 +75,45 @@ internal sealed class ConditionWatch
             throw refused;
         }
 
-        bool? now = Holds(_condition, isFirst ? [] : heard);
+        bool? now = Holds(isFirst ? [] : heard);
         bool starts = !isFirst && now == true && _lastKnown == false;
 
         // The event is over once its notification is: what holds from here
         // is the condition without it. Holding on to it instead would wait
         // for a notification that makes it false, which a server sending
         // only changes never delivers between two changes of one tag.
+        Request = starts && Compared.Count > 0
+            ? new StartRequest(_condition, Compared, _edges.Where(edge => Happened(edge, heard)).ToHashSet())
+            : null;
         Remember();
         return starts;
     }
 
-    private void Remember() => _lastKnown = Holds(_condition, []) ?? _lastKnown;
-
-    // Null when it cannot be known. An event holds only on a tag just heard.
-    private bool? Holds(Condition condition, IReadOnlyList<WatchedValue> justHeard)
+    // The start last seen was not confirmed: the condition was false, though
+    // never heard so. True when what was heard still makes it true, so the
+    // PLC may have closed and opened it again between two samples and will
+    // tell nothing more.
+    public bool Refuse()
     {
-        return condition switch
-        {
-            AllOf all => Combined(all.Parts, justHeard, decisive: false),
-            AnyOf any => Combined(any.Parts, justHeard, decisive: true),
-            NotOf not => !Holds(not.Inner, justHeard),
-            Compare compare => _watched[compare.Tag.Address].Value is { } current ? Compares(compare, current) : null,
-            Edge edge => justHeard.Any(value => string.Equals(value.Address, edge.Tag.Address, StringComparison.Ordinal)) && _watched[edge.Tag.Address].Happened(edge.Kind),
-            _ => false
-        };
+        bool looksTrue = _lastKnown == true;
+        _lastKnown = false;
+        return looksTrue;
     }
 
-    // One part that is decisive settles the whole, whatever the others are:
-    // a false one an AND, a true one an OR. Without it, one unknown part
-    // leaves the whole unknown.
-    private bool? Combined(IReadOnlyList<Condition> parts, IReadOnlyList<WatchedValue> justHeard, bool decisive)
-    {
-        bool? combined = !decisive;
-        foreach (Condition part in parts)
-        {
-            bool? held = Holds(part, justHeard);
-            if (held == decisive)
-            {
-                return decisive;
-            }
+    // Whether what was heard so far, events aside, makes the condition true.
+    public bool LooksTrue => Holds([]) == true;
 
-            combined = held is null ? null : combined;
-        }
+    // A start refused before was confirmed after all.
+    public void Confirm() => _lastKnown = LooksTrue;
 
-        return combined;
-    }
+    private void Remember() => _lastKnown = Holds([]) ?? _lastKnown;
 
-    private static bool Compares(Compare compare, object current)
-    {
-        return compare.Operator switch
-        {
-            ComparisonOperator.Equal => Equals(current, compare.Value),
-            ComparisonOperator.NotEqual => !Equals(current, compare.Value),
-            ComparisonOperator.Greater => PlcComparison.Compare(current, compare.Value) > 0,
-            ComparisonOperator.Less => PlcComparison.Compare(current, compare.Value) < 0,
-            ComparisonOperator.GreaterOrEqual => PlcComparison.Compare(current, compare.Value) >= 0,
-            ComparisonOperator.LessOrEqual => PlcComparison.Compare(current, compare.Value) <= 0,
-            _ => false
-        };
-    }
+    // An event holds only on a tag just heard.
+    private bool? Holds(IReadOnlyList<WatchedValue> justHeard) =>
+        ConditionLogic.Holds(_condition, tag => _watched[tag.Address].Value, edge => Happened(edge, justHeard));
+
+    private bool Happened(Edge edge, IReadOnlyList<WatchedValue> justHeard) =>
+        justHeard.Any(value => string.Equals(value.Address, edge.Tag.Address, StringComparison.Ordinal)) && _watched[edge.Tag.Address].Happened(edge.Kind);
 
     // One tag of the condition, and what the last value heard did to it.
     private sealed class Watched(PlcType type)

@@ -79,6 +79,14 @@ not read; each such change is listed under **Changed** with what to do.
   answer as its interlock closed could start a run, and a start on a tag's change
   ran again when the tag was lost and came back. Details in
   [the blocks](docs/block-transactions.md#-start).
+- A start on a condition that names more than one tag is confirmed by reading
+  those tags again just before the run. A PLC looks at each tag at a different
+  moment, so a trigger could be heard before the interlock closed just ahead of
+  it, in the same scan, and start a run. The program in the PLC has to set what
+  a run depends on before it raises the trigger, and keep the trigger raised
+  until the answer: one lowered at once may start nothing. Its timeout for the
+  answer needs one second more. Conditions on one tag work as before. Details in
+  [the blocks](docs/block-transactions.md#-start).
 - Every button has a drawn sign before its word, the same for the same action on
   every page, so what it does can be guessed in a language one cannot read.
 - On the audit log's page the entries stand under their day, and each row says

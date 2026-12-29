@@ -107,9 +107,26 @@ happens. So:
   becomes true.
 
 The values the PLC sends in one answer are judged together, once: a `Trigger`
-that rises in the same answer in which `Interlock` closes starts nothing. Values
-in two answers are judged one after the other, so the program in the PLC should
-set what a run depends on before it raises the trigger.
+that rises in the same answer in which `Interlock` closes starts nothing. But a
+PLC may look at each tag at a different moment, even in the middle of its scan,
+and report the trigger before the interlock that closed just ahead of it. So a
+start on a condition that names **more than one tag** is confirmed first: the
+tags its comparisons name are read again, and the run starts only if the
+condition still holds. A start not confirmed writes nothing to the PLC and
+leaves a run in progress alone; if nothing reported since says the condition
+turned false, it is read once a second until it is settled. What this asks of the program in the PLC:
+
+- set what a run depends on **before** raising the trigger, and lower the
+  trigger before undoing it. The order is enough, in the same scan too: whatever
+  was set before the trigger is seen by the reading that follows it. In the
+  opposite order the condition is really true for an instant, and may start a run;
+- keep the trigger raised until the answer. One compared by its value and
+  lowered again before the second reading starts nothing; an event counts as it
+  was seen.
+
+The second reading costs next to nothing when the first block is a READ of up to
+100 tags, which travels in the same request, and one more request to the PLC
+otherwise. A condition on a single tag needs none.
 
 A comparison on a tag that cannot be read is neither true nor false, and so
 is a NOT around it: a run starts only on a condition that is certainly true,
@@ -212,8 +229,8 @@ The mirror of READ: they carry data into the PLC, one tag or many,
 
 The answer to the PLC, all optional: **Done** (bit), **Error** (bit),
 **ErrorCode** (integer of at least 32 bits), **ErrorMessage** (string).
-These tags are cleared at the start of every run, before anything else, and
-at the end receive the outcome.
+These tags are cleared at the start of every run, before its blocks act on
+anything, and at the end receive the outcome.
 
 On top of that: **reset**, a list of tags to set back to a value at the end
 of the run, for example `Line.Trigger ← 0`: with several conditions it

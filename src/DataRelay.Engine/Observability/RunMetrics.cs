@@ -12,6 +12,7 @@ internal static class RunMetrics
     public const string MeterName = "DataRelay.Engine";
 
     // The names a phase is recorded under.
+    public const string Confirm = "confirm";
     public const string Clear = "clear";
     public const string Read = "read";
     public const string Execute = "execute";
@@ -21,7 +22,7 @@ internal static class RunMetrics
     private static readonly Meter Meter = new(MeterName);
 
     private static readonly Histogram<double> PhaseDuration = Meter.CreateHistogram<double>(
-        "datarelay.run.phase.duration", "s", "One phase of a run: clearing the last answer, a block, or the answer.");
+        "datarelay.run.phase.duration", "s", "One phase of a run: confirming its start, clearing the last answer, a block, or the answer.");
 
     private static readonly Histogram<double> RunDuration = Meter.CreateHistogram<double>(
         "datarelay.run.duration", "s", "A run from its start to its answer written.");

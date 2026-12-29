@@ -19,13 +19,14 @@ internal sealed partial class ProgramAnswer(TransactionProgram program, IPlcSess
     private string Name => program.Name;
 
     // The PLC program is meant to clear the last answer before starting a
-    // run; the engine does it too rather than rely on it.
-    public async Task ClearAsync(CancellationToken ct)
+    // run; the engine does it too rather than rely on it. Spent is what
+    // confirming the start took of the timeout.
+    public async Task ClearAsync(TimeSpan spent, CancellationToken ct)
     {
         if (program.End is { Answers: true } end)
         {
             List<PlcValueWrite> clear = Answer(end, null, string.Empty);
-            await Phase.MeasuredAsync(Name, RunMetrics.Clear, clear.Count, answerTimeout, ErrorCode.WriteTimeout, token => plc.WriteAsync(clear, token), ct);
+            await Phase.MeasuredAsync(Name, RunMetrics.Clear, clear.Count, answerTimeout > spent ? answerTimeout - spent : TimeSpan.Zero, ErrorCode.WriteTimeout, token => plc.WriteAsync(clear, token), ct);
         }
     }
 

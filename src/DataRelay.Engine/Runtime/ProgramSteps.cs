@@ -35,7 +35,9 @@ internal sealed class ProgramSteps
 
     private string Name => _program.Name;
 
-    public async Task RunAsync(CancellationToken ct)
+    // FirstRead holds the first block's values when they came with the start's
+    // confirmation; that block then asks the PLC for nothing.
+    public async Task RunAsync(IReadOnlyList<object?>? firstRead, CancellationToken ct)
     {
         var run = new ProgramRun(_shape, _program);
         foreach (ProgramStep step in _program.Steps)
@@ -45,7 +47,22 @@ internal sealed class ProgramSteps
                 return;
             }
 
+            if (firstRead is not null && step is ReadStep first)
+            {
+                Take(first, firstRead, run);
+                firstRead = null;
+                continue;
+            }
+
             await StepAsync(step, run, ct);
+        }
+    }
+
+    private static void Take(ReadStep read, IReadOnlyList<object?> values, ProgramRun run)
+    {
+        for (int i = 0; i < values.Count; i++)
+        {
+            run.Assign(read.Tags[i].As, values[i], $"'{read.Tags[i].As}'");
         }
     }
 
@@ -57,11 +74,7 @@ internal sealed class ProgramSteps
                 {
                     IReadOnlyList<PlcTag> tags = _reads[read];
                     IReadOnlyList<object?> values = await Phase.MeasuredAsync(Name, RunMetrics.Read, tags.Count, read.Timeout, ErrorCode.ReadTimeout, token => _plc.ReadAsync(tags, token), ct);
-                    for (int i = 0; i < values.Count; i++)
-                    {
-                        run.Assign(read.Tags[i].As, values[i], $"'{read.Tags[i].As}'");
-                    }
-
+                    Take(read, values, run);
                     break;
                 }
 

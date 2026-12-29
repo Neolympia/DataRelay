@@ -80,12 +80,16 @@ tags its start condition names and wakes only when one of them changes.
    turns from false to true. The values heard first only set the baseline:
    after a restart, a condition already true may be a request already
    served.
-2. **Clear.** `ProgramAnswer` clears the last answer on the PLC.
-3. **Blocks.** `ProgramSteps` goes through the blocks once, top to bottom:
+2. **Confirm.** On a condition of more than one tag, `StartConfirmation` reads
+   the tags compared again, since a PLC may have sampled each at a different
+   moment. A short first READ goes in the same request. Refused, the start writes
+   nothing and supersedes nothing.
+3. **Clear.** `ProgramAnswer` clears the last answer on the PLC.
+4. **Blocks.** `ProgramSteps` goes through the blocks once, top to bottom:
    reads from the PLC, values set, stored procedures, writes to the PLC. The
    values travel to and from a procedure as a packet (`PacketJson`). Each
    block has its own timeout.
-4. **Answer.** `ProgramAnswer` writes `Done`, or `Error` with `ErrorCode`
+5. **Answer.** `ProgramAnswer` writes `Done`, or `Error` with `ErrorCode`
    and `ErrorMessage`. An error the run meets becomes an answer, not just a
    log line, so the operator sees it on the PLC.
 

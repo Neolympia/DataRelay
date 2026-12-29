@@ -12,6 +12,14 @@ namespace DataRelay.Engine.Runtime;
 // watch per tag its start condition names and wakes only when one
 // changes. A run goes through the blocks top to bottom, once.
 //
+// A start seen on a condition of more than one tag is confirmed first, by
+// reading again the tags compared (see StartRequest). Until it is, nothing is
+// written to the PLC and no run in flight is superseded; refused, it leaves no
+// trace. With no run in flight a short first READ goes in the same request, so
+// that confirming costs no round trip; a long one stays apart, since the last
+// answer is cleared only once the start is confirmed and the PLC would go on
+// seeing it for all that time.
+//
 // A start that comes while a run is in flight is a newer request, and only
 // the newest gets an answer, since the answer carries no request id: an
 // answer to the older would be read as the answer to the newer. The older run stops at the first safe
@@ -25,10 +33,16 @@ namespace DataRelay.Engine.Runtime;
 // blocks' own timeouts.
 internal sealed partial class ProgramRunner : IAsyncDisposable
 {
+    // How long after a refused start the condition is read once more, when
+    // nothing heard since made it false: longer than a PLC takes to report a
+    // change, or a run could start twice for one request.
+    private static readonly TimeSpan SecondLook = TimeSpan.FromSeconds(1);
+
     private readonly TransactionProgram _program;
     private readonly ConditionWatch _watch;
     private readonly ProgramSteps _steps;
     private readonly ProgramAnswer _answer;
+    private readonly StartConfirmation _confirmation;
     private readonly IPlcSession _plc;
     private readonly RunnerContext _context;
     private readonly ILogger _logger;
@@ -36,6 +50,9 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
     private IAsyncDisposable? _watching;
 
     private Run? _current;
+
+    // The start being confirmed, not yet a run.
+    private Run? _asked;
     private bool _closing;
 
     // AnswerTimeout bounds the writes that belong to no block: clearing the
@@ -50,6 +67,7 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
         _watch = new ConditionWatch(program.Start);
         _steps = new ProgramSteps(program, plc, context);
         _answer = new ProgramAnswer(program, plc, context, answerTimeout);
+        _confirmation = new StartConfirmation(program, _watch.Compared, plc, answerTimeout);
         _plc = plc;
         _context = context;
         _logger = context.Logger;
@@ -66,23 +84,41 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
         _watching = await _plc.WatchAsync(_watch.Tags, _program.OverclockMs, OnValues, ct);
     }
 
-    // Completes once the run in flight at the time of the call has finished.
-    public Task DrainAsync()
+    // Completes once the start being confirmed at the time of the call is
+    // settled and the run then in flight has finished.
+    public async Task DrainAsync()
     {
+        Task asked;
         lock (_gate)
         {
-            return _current?.Task ?? Task.CompletedTask;
+            asked = _asked?.Task ?? Task.CompletedTask;
         }
+
+        await asked;
+        Task current;
+        lock (_gate)
+        {
+            current = _current?.Task ?? Task.CompletedTask;
+        }
+
+        await current;
     }
 
     public async ValueTask DisposeAsync()
     {
+        Run? asked;
         Run? current;
         lock (_gate)
         {
             _closing = true;
+            asked = Held(_asked);
             current = _current;
         }
+
+        // A start not confirmed yet is not a run: it is left to the PLC, as
+        // one that arrives from here on.
+        asked?.Cancel();
+        await (asked?.Task ?? Task.CompletedTask);
 
         if (current is { Task.IsCompleted: false })
         {
@@ -98,16 +134,18 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
 
     private void OnValues(IReadOnlyList<WatchedValue> heard, bool isFirst)
     {
-        Run? superseding = Decide(heard, isFirst);
+        (Run? asked, Run? superseded) = Decide(heard, isFirst);
 
         // Outside the lock: a cancellation runs the superseded run's own
         // continuations inline, which must not run holding it.
-        superseding?.Cancel();
+        asked?.Cancel();
+        superseded?.Cancel();
     }
 
-    // Starts a run when the values say so, and answers the run in flight it
-    // supersedes, held so that its source outlives the cancel.
-    private Run? Decide(IReadOnlyList<WatchedValue> heard, bool isFirst)
+    // Starts a run, or its confirmation, when the values say so, and answers
+    // the older start it replaces and the run in flight it supersedes, each
+    // held so that its source outlives the cancel.
+    private (Run? Asked, Run? Superseded) Decide(IReadOnlyList<WatchedValue> heard, bool isFirst)
     {
         lock (_gate)
         {
@@ -134,33 +172,136 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
             // trust was just taken away.
             if (!starts || _closing || _plc.SessionLost.IsCompleted)
             {
-                return null;
+                return (null, null);
             }
 
-            // The last run is kept to be awaited, but only one still going
-            // is being superseded; one that already answered is just the
-            // previous run.
-            Run? superseded = _current;
-            Run? superseding = null;
-            if (superseded is { Finished: false })
+            Run? older = Held(_asked);
+            if (evaluationError is null && _watch.Request is { } request)
             {
-                superseded.Hold();
-                superseding = superseded;
-                Log.Superseding(_logger, Name);
+                var asked = new Run();
+                _asked = asked;
+                CancellationToken token = asked.Token;
+                asked.Task = Task.Run(() => ConfirmAsync(asked, request, older?.Task ?? Task.CompletedTask, token));
+                return (older, null);
             }
 
-            var run = new Run();
-            _current = run;
-
-            // Never on the thread that delivered the value: a session may
-            // deliver every watched value of the station on that one.
-            CancellationToken token = run.Token;
-            run.Task = Task.Run(() => RunAfterAsync(run, superseded?.Task, evaluationError, token));
-            return superseding;
+            _asked = null;
+            return (older, Begin(evaluationError, null));
         }
     }
 
-    private async Task RunAfterAsync(Run run, Task? superseded, TransactionError? evaluationError, CancellationToken ct)
+    // Confirms a start and begins its run. A read that fails is an error of the
+    // run, so the operator finds out through the answer.
+    private async Task ConfirmAsync(Run asked, StartRequest request, Task older, CancellationToken ct)
+    {
+        try
+        {
+            // Two reads for one start condition never overlap.
+            await older;
+            for (bool first = true; ; first = false)
+            {
+                bool alone;
+                lock (_gate)
+                {
+                    alone = _current is not { Finished: false };
+                }
+
+                ConfirmedStart start = await _confirmation.ReadAsync(request, alone, ct);
+                (bool again, Run? superseded) = Settle(asked, start, first);
+                superseded?.Cancel();
+                if (!again)
+                {
+                    return;
+                }
+
+                await Task.Delay(SecondLook, ct);
+                lock (_gate)
+                {
+                    if (!_watch.LooksTrue)
+                    {
+                        return;
+                    }
+                }
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // A newer start took its place, or the runner is stopping.
+        }
+        finally
+        {
+            lock (_gate)
+            {
+                asked.Finished = true;
+            }
+
+            asked.Dispose();
+        }
+    }
+
+    // Begins the run of a start that holds, and says whether a refused one is
+    // worth reading again.
+    private (bool Again, Run? Superseded) Settle(Run asked, ConfirmedStart start, bool first)
+    {
+        lock (_gate)
+        {
+            if (_asked != asked || _closing || _plc.SessionLost.IsCompleted)
+            {
+                return (false, null);
+            }
+
+            if (start.Holds)
+            {
+                _asked = null;
+                _watch.Confirm();
+                return (false, Begin(start.Error, start));
+            }
+
+            if (first)
+            {
+                Log.StartRefused(_logger, Name);
+            }
+
+            return (_watch.Refuse() || !first, null);
+        }
+    }
+
+    // One still going, held for whoever is about to cancel it. Under the lock.
+    private static Run? Held(Run? run)
+    {
+        if (run is not { Finished: false })
+        {
+            return null;
+        }
+
+        run.Hold();
+        return run;
+    }
+
+    // Begins a run and answers the one in flight it supersedes. Under the lock.
+    private Run? Begin(TransactionError? error, ConfirmedStart? start)
+    {
+        // The last run is kept to be awaited, but only one still going
+        // is being superseded; one that already answered is just the
+        // previous run.
+        Run? previous = _current;
+        Run? superseded = Held(previous);
+        if (superseded is not null)
+        {
+            Log.Superseding(_logger, Name);
+        }
+
+        var run = new Run();
+        _current = run;
+
+        // Never on the thread that delivered the value: a session may
+        // deliver every watched value of the station on that one.
+        CancellationToken token = run.Token;
+        run.Task = Task.Run(() => RunAfterAsync(run, previous?.Task, error, start, token));
+        return superseded;
+    }
+
+    private async Task RunAfterAsync(Run run, Task? superseded, TransactionError? error, ConfirmedStart? start, CancellationToken ct)
     {
         try
         {
@@ -171,7 +312,7 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
 
             if (!ct.IsCancellationRequested)
             {
-                await RunAsync(evaluationError, ct);
+                await RunAsync(error, start, ct);
             }
         }
         finally
@@ -191,9 +332,11 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
         "Design",
         "CA1031:Do not catch general exception types",
         Justification = "A fail-safe run must reach its answer whatever went wrong; the failure is reported to the PLC, not swallowed.")]
-    private async Task RunAsync(TransactionError? error, CancellationToken ct)
+    private async Task RunAsync(TransactionError? error, ConfirmedStart? start, CancellationToken ct)
     {
-        long startedAt = Stopwatch.GetTimestamp();
+        // Confirming the start is part of how long the run took.
+        TimeSpan confirming = start?.Took ?? TimeSpan.Zero;
+        long startedAt = Stopwatch.GetTimestamp() - (long)(confirming.TotalSeconds * Stopwatch.Frequency);
         Log.RunStarted(_logger, Name);
         _context.Observer.RunStarted(Name);
 
@@ -203,8 +346,8 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
             {
                 try
                 {
-                    await _answer.ClearAsync(ct);
-                    await _steps.RunAsync(ct);
+                    await _answer.ClearAsync(start is { FirstRead: null } ? confirming : TimeSpan.Zero, ct);
+                    await _steps.RunAsync(start?.FirstRead, ct);
                 }
                 catch (TransactionException ex)
                 {
@@ -294,6 +437,9 @@ internal sealed partial class ProgramRunner : IAsyncDisposable
 
         [LoggerMessage(1105, LogLevel.Error, "Transaction {Transaction}: unexpected failure.")]
         public static partial void UnexpectedFailure(ILogger logger, Exception exception, string transaction);
+
+        [LoggerMessage(1108, LogLevel.Information, "Transaction {Transaction}: start not confirmed: read again, its condition was not true, so nothing ran.")]
+        public static partial void StartRefused(ILogger logger, string transaction);
 
         [LoggerMessage(1107, LogLevel.Information, "Transaction {Transaction}: stopping; letting the run in flight finish first.")]
         public static partial void Draining(ILogger logger, string transaction);
