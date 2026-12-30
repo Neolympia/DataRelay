@@ -33,8 +33,8 @@ public sealed record TransactionSnapshot(
     DateTimeOffset? LastRunAt,
     double? LastDurationMs,
 
-    // The very message the PLC was given, localised and truncated the same
-    // way, so the dashboard and the panel never disagree.
+    // The whole message of the last failed run, in the words the PLC is given:
+    // its tag may hold only the start, or the transaction may have none.
     string? LastErrorMessage,
 
     // How often its start condition is read, in milliseconds; null when the

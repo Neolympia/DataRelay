@@ -295,8 +295,9 @@ E20001 The stored procedure reported an error. Invalid object name 'dbo.Batch'.
 ```
 
 The order is deliberate: when the tag is shorter than the message, the cut
-starts from the end, so the detail is lost (it stays in the logs) and what
-the person at the panel needs survives. The sentences are in
+starts from the end, so the detail is lost and what the person at the panel
+needs survives. The studio shows the whole message, also for a transaction
+with no `errorMessage` tag. The sentences are in
 `src/DataRelay.Engine/Diagnostics/DiagnosticText.resx`. The PLC receives no
 translations: a PLC tag is an awkward place for other scripts, and one
 language on every panel makes a support call about "E20002" the same

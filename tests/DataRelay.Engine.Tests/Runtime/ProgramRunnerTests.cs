@@ -872,12 +872,46 @@ public sealed class ProgramRunnerTests : IDisposable
         Assert.Equal((ErrorCode.HandshakeWriteFailed, "The PLC is down."), (reported.Code, reported.Detail));
     }
 
-    // A run that ended tells the station's observer how: a failed one with
-    // the very message written to the PLC, one superseded by a newer start as
+    // A failed run tells the station's observer the whole reason, whether the
+    // PLC's tag holds only its start or the transaction has no tag for it.
+    // Tried with a detail longer than the tag, then without the tag, then
+    // without an end. Risk: a station shown as failed with nothing, or half a
+    // sentence, to say why, and the rest only in the log.
+    [Theory]
+    [InlineData("tag")]
+    [InlineData("noTag")]
+    [InlineData("noEnd")]
+    public async Task AFailedRun_TellsTheObserverTheWholeReason_WhateverThePlcIsGiven(string answer)
+    {
+        var observer = new RecordingObserver();
+        string detail = new('x', 200);
+        _executor.Failure = new TransactionError(ErrorCode.ProcedureFailed, detail);
+        _plc.Set(InputAddress, 1);
+        TransactionConfig config = Standard();
+        EndConfig? end = answer switch
+        {
+            "tag" => config.End,
+            "noTag" => config.End! with { ErrorMessage = null },
+            _ => null
+        };
+        await using ProgramRunner runner = await ArmAsync(config with { End = end }, observer);
+
+        _plc.Raise(TriggerAddress, (short)1);
+        await runner.DrainAsync();
+
+        Assert.Equal(["started", $"failed: E20001 The stored procedure reported an error. {detail}"], observer.Reports);
+        if (answer == "tag")
+        {
+            Assert.EndsWith("...", (string)_plc.LastWritten(ErrorMessageAddress)!, StringComparison.Ordinal);
+        }
+    }
+
+    // A run that ended tells the station's observer how: a failed one as
+    // failed, one superseded by a newer start as
     // superseded, never as a success or a failure, and the newer one as it
     // ended. Tried with a failing procedure, then with a run started again
-    // while its procedure runs. Risk: a dashboard that shows another message
-    // than the PLC got, or a superseded run counted as a success.
+    // while its procedure runs. Risk: a superseded run counted as a success
+    // or as a failure.
     [Fact]
     public async Task ARunsEnd_ReachesTheObserverAsItEnded()
     {
@@ -889,7 +923,6 @@ public sealed class ProgramRunnerTests : IDisposable
 
         _plc.Raise(TriggerAddress, (short)1);
         await runner.DrainAsync();
-        string message = (string)_plc.LastWritten(ErrorMessageAddress)!;
         _executor.Failure = null;
         _plc.Raise(TriggerAddress, (short)0);
         _plc.Raise(TriggerAddress, (short)1);
@@ -899,7 +932,7 @@ public sealed class ProgramRunnerTests : IDisposable
         _plc.Raise(TriggerAddress, (short)1);
         await runner.DrainAsync();
 
-        Assert.Equal(["started", $"failed: {message}", "started", "superseded", "started", "succeeded"], observer.Reports);
+        Assert.Equal(["started", "failed: E20001 The stored procedure reported an error. Deadlock victim", "started", "superseded", "started", "succeeded"], observer.Reports);
     }
 
     // Whatever the database's client throws that nobody foresaw, a

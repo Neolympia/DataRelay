@@ -1,5 +1,5 @@
-import { screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { show } from "./testing";
 import type { TransactionCard } from "./transactions";
 import { TransactionRow } from "./TransactionRow";
@@ -25,17 +25,22 @@ function card(key: string, changes: Partial<TransactionCard>): TransactionCard {
 
 const live = { procedureName: "", runs: 4, failures: 1, lastRunAt: null, lastDurationMs: null, lastErrorMessage: null, overclockMs: null };
 
-function rows(cards: TransactionCard[]) {
+function rows(cards: TransactionCard[], onOpen = () => {}) {
   show(
     <table>
       <tbody>
         {cards.map((each) => (
-          <TransactionRow key={each.key} card={each} onOpen={() => {}} onCompare={() => {}} />
+          <TransactionRow key={each.key} card={each} onOpen={onOpen} onCompare={() => {}} />
         ))}
       </tbody>
     </table>,
   );
 }
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 describe("TransactionRow", () => {
   // Each transaction's row is opened by a button named after the transaction alone,
@@ -52,6 +57,30 @@ describe("TransactionRow", () => {
     expect(within(load).getByText("2 errors in the file")).toBeTruthy();
     expect(within(screen.getByRole("row", { name: /^Unload/ })).getByText("Changes not applied")).toBeTruthy();
     expect(within(screen.getByRole("row", { name: /^Idle/ })).getByText("Not running")).toBeTruthy();
+  });
+
+  // Rule: why the last run failed is told in the row, and where it does not fit the
+  // whole of it is one press away, which opens the text and not the transaction. Tried
+  // with a text taller than its place, since nothing has a height here. Risk: a cause
+  // that stops half way, its end only in the log.
+  it("opens a cause that does not fit without opening the transaction", async () => {
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        observe() {}
+        disconnect() {}
+      },
+    );
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(100);
+    const onOpen = vi.fn();
+    rows([card("Load", { live: { ...live, name: "Load", lastOutcome: "Failed", lastErrorMessage: "E20001 Deadlock victim" } })], onOpen);
+
+    const load = screen.getByRole("row", { name: /Load/ });
+    expect(within(load).getByText("E20001 Deadlock victim")).toBeTruthy();
+    fireEvent.click(within(load).getByRole("button", { name: "Show all" }));
+
+    expect(await within(load).findByRole("button", { name: "Show less", expanded: true })).toBeTruthy();
+    expect(onOpen).not.toHaveBeenCalled();
   });
 
   // Rule: a start whose one condition is turned round is counted, and only a

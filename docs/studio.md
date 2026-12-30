@@ -12,8 +12,8 @@ and errors, and a warning when there are changes saved but not applied or
 problems in the file. One click, a tap or Enter opens a station, and it can
 open in a new tab as any link; inside, the
 transactions are the rows of a table, each opened with one click, with its
-counters, the outcome of its last run and the exact error message that
-reached the PLC. At the
+counters, the outcome of its last run and, when it failed, the whole error
+message, whatever the PLC's tag holds of it. At the
 end there is always the dashed tile **Add station**, for whoever may change
 the configuration. It searches this computer's networks, and the ranges of
 addresses given, for PLCs, over [SNMP](pieces/snmp.md) and

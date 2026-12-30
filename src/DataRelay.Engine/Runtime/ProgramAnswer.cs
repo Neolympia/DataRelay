@@ -71,7 +71,7 @@ internal sealed partial class ProgramAnswer(TransactionProgram program, IPlcSess
             else
             {
                 Log.RunFailed(_logger, Name, (int)error.Code, error.Detail);
-                context.Observer.RunFailed(Name, duration, message);
+                context.Observer.RunFailed(Name, duration, DiagnosticFormatter.Format(error));
             }
 
             return null;

@@ -97,6 +97,27 @@ public sealed class DiagnosticFormatterTests
         Assert.EndsWith("...", message, StringComparison.Ordinal);
     }
 
+    // The message for the studio is on one line, keeps every character as it
+    // came, and is whole up to 3000 characters, more than a database raises for
+    // one error; past that it is cut and says so. Risk: a cause in another
+    // script read as question marks, a line break splitting the terminal's
+    // list, or a detail of any length sent to every open page at each change.
+    // Tried with a detail of two lines, one of 2048 characters and one of a
+    // million.
+    [Fact]
+    public void Format_ForTheStudio_IsWholeOnOneLineAndBounded()
+    {
+        string longest = new('x', 2048);
+
+        Assert.Equal("E20001 The stored procedure reported an error. Però 中 again", Whole("Però 中\r\nagain"));
+        Assert.EndsWith(" " + longest, Whole(longest), StringComparison.Ordinal);
+        string cut = Whole(new string('x', 1_000_000));
+        Assert.Equal(3000, cut.Length);
+        Assert.EndsWith("x...", cut, StringComparison.Ordinal);
+    }
+
+    private static string Whole(string detail) => DiagnosticFormatter.Format(new TransactionError(ErrorCode.ProcedureFailed, detail));
+
     private static string Format(ErrorCode code, string detail)
     {
         return DiagnosticFormatter.Format(new TransactionError(code, detail), TestTypes.Prose.LastCharacter, 254);

@@ -44,10 +44,10 @@ public sealed class EngineStateTests
     }
 
     // A failed run is counted as a run and as a failure, and its message and
-    // duration are kept as reported, so the dashboard shows the operator what
-    // the PLC was told rather than a second wording.
+    // duration are kept as reported, so the dashboard shows the operator why
+    // the run failed in the engine's own words rather than a second wording.
     [Fact]
-    public void Snapshot_AfterAFailedRun_CarriesTheSameMessageThePlcGot()
+    public void Snapshot_AfterAFailedRun_CarriesItsMessage()
     {
         var state = new EngineState([_station]);
         IStationObserver observer = state.ForStation(_station);

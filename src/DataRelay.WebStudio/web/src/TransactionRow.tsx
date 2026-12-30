@@ -1,3 +1,4 @@
+import { Cause } from "./Cause";
 import { GivenName } from "./GivenName";
 import type { ReactNode } from "react";
 import { clock, duration } from "./format";
@@ -73,7 +74,11 @@ export function TransactionRow({ card, onOpen, onCompare }: Props) {
           )}
           {card.defined && <span className="text-text-muted">{t("tx.blocks", { count: card.steps })}</span>}
         </p>
-        {live?.lastErrorMessage && <p className="mt-1 line-clamp-2 text-label text-hot [overflow-wrap:anywhere]">{live.lastErrorMessage}</p>}
+        {live?.lastErrorMessage && (
+          <div className="mt-1">
+            <Cause text={live.lastErrorMessage} on="row" />
+          </div>
+        )}
       </td>
       <td className={`${ledgerCell} whitespace-nowrap`}>
         {live ? <OutcomeBadge outcome={live.lastOutcome} /> : <span className="font-mono text-label uppercase text-text-dim">{t("tx.notRunning")}</span>}

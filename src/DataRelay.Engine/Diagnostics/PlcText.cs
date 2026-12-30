@@ -51,7 +51,7 @@ internal static class PlcText
     }
 
     // A cut string says so: an operator reading a sentence that stops mid-word
-    // needs to know the rest is in the log and not on the panel.
+    // needs to know the rest is in the studio and in the log.
     private static string Truncate(string text, int maxLength)
     {
         if (text.Length <= maxLength)

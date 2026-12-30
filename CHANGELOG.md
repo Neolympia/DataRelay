@@ -31,6 +31,9 @@ not read; each such change is listed under **Changed** with what to do.
   guide said, could be changed by the account that copied it even when not
   running as administrator. `install-service.ps1` leaves it to administrators
   alone, on an installation already there too.
+- The studio showed why a run failed only as far as the PLC's `ErrorMessage`
+  tag held it, and nothing at all for a transaction without that tag. It now
+  shows the whole message, on the page and with `DataRelay state`.
 - A computer's clock put back lengthened the wait after five database logins
   refused to one account.
 

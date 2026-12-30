@@ -57,7 +57,7 @@ export function StationHeader({ tile, note, actions, apart, intro, onBack, child
       below={
         cause !== null || warnings.length > 0 ? (
           <>
-            {cause !== null && <Cause text={cause} />}
+            {cause !== null && <Cause text={cause} on="head" />}
             {warnings.map((warning) => (
               // A warning, not a failure: the hollow square, and no colour of its own.
               <p key={warning.code} className={`flex gap-2 text-label ${lit ? "" : "text-text"}`}>
