@@ -7,7 +7,8 @@ namespace DataRelay.WebStudio.Credentials;
 // account has had refused, since the answer tells a guessed password from a
 // wrong one. A try that works clears nothing: a guesser with a login of their
 // own would use it to carry on. Counted in memory: a restart is an
-// administrator's act.
+// administrator's act. Waits are timed apart from the computer's clock, which
+// put back would lengthen them.
 public sealed class TypedTries(TimeProvider time)
 {
     public const int MostUnderWay = 4;
@@ -22,7 +23,7 @@ public sealed class TypedTries(TimeProvider time)
     {
         lock (_lock)
         {
-            DateTimeOffset now = time.GetUtcNow();
+            TimeSpan now = Now;
             if (_refused.TryGetValue(account, out Count count) && count.LockedUntil > now)
             {
                 int seconds = Refusal.WaitSeconds(count.LockedUntil - now);
@@ -53,17 +54,19 @@ public sealed class TypedTries(TimeProvider time)
                 return;
             }
 
-            DateTimeOffset now = time.GetUtcNow();
+            TimeSpan now = Now;
             foreach (string forgotten in _refused.Where(each => each.Value.ForgottenAt <= now).Select(each => each.Key).ToArray())
             {
                 _refused.Remove(forgotten);
             }
 
             int wrong = _refused.GetValueOrDefault(account).Wrong + 1;
-            DateTimeOffset until = now + (WrongPasswordWait.After(wrong, RefusedLogins) ?? TimeSpan.Zero);
+            TimeSpan until = now + (WrongPasswordWait.After(wrong, RefusedLogins) ?? TimeSpan.Zero);
             _refused[account] = new Count(wrong, until, until + (WrongPasswordWait.Longest * 2));
         }
     }
 
-    private readonly record struct Count(int Wrong, DateTimeOffset LockedUntil, DateTimeOffset ForgottenAt);
+    private TimeSpan Now => time.GetElapsedTime(0);
+
+    private readonly record struct Count(int Wrong, TimeSpan LockedUntil, TimeSpan ForgottenAt);
 }

@@ -23,6 +23,8 @@ not read; each such change is listed under **Changed** with what to do.
   guide said, could be changed by the account that copied it even when not
   running as administrator. `install-service.ps1` leaves it to administrators
   alone, on an installation already there too.
+- A computer's clock put back lengthened the wait after five database logins
+  refused to one account.
 
 ## [0.2.0]
 

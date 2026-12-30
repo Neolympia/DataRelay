@@ -113,9 +113,11 @@ public sealed class DatabaseStandingsTest : IDisposable
 
     // The fifth login refused to one account, among the connections it types,
     // makes it wait, longer with each one after, and a login that works in
-    // between clears nothing; another account still tries. Risk: whoever may
+    // between clears nothing; another account still tries, and the wait lasts
+    // as long wherever the computer's clock is set meanwhile. Risk: whoever may
     // set a credential finding a SQL Server password by trying one after
-    // another from DataRelay's computer.
+    // another from DataRelay's computer, or a clock put back keeping an account
+    // out for hours.
     [Fact]
     public async Task LoginsRefusedToOneAccount_MakeItWait_AndNoOtherOne()
     {
@@ -131,6 +133,7 @@ public sealed class DatabaseStandingsTest : IDisposable
         }
 
         Reply shut = await TryAsync("right", "Ivo");
+        _clock.Set(TimeSpan.FromHours(-1));
         _clock.Advance(TimeSpan.FromMinutes(1));
         Reply after = await TryAsync("wrong", "ivo");
         _clock.Advance(TimeSpan.FromMinutes(1));
