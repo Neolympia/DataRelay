@@ -38,6 +38,9 @@ LABEL org.opencontainers.image.source="https://github.com/Neolympia/DataRelay" \
 
 COPY --from=build /out/app /app
 COPY --from=build --chown=1654:1654 /out/var/lib/ /var/lib/
+# The base image keeps each package's copyright file but not the licences those
+# files name by their path, whose texts have to go with every copy.
+COPY --from=build /usr/share/common-licenses/ /usr/share/common-licenses/
 WORKDIR /app
 USER 1654
 
