@@ -97,7 +97,7 @@ ExecStart=/usr/bin/docker run --rm --name datarelay --hostname datarelay \
   -v ${CREDENTIALS_DIRECTORY}:/run/secrets:ro \
   --read-only --cap-drop ALL --security-opt no-new-privileges:true \
   -e DATARELAY_KEY_PAGES_ON_NETWORK=true -p 5443:5443 \
-  datarelay
+  ghcr.io/neolympia/datarelay:0.2.0
 ExecStop=/usr/bin/docker stop -t 80 datarelay
 TimeoutStopSec=90
 Restart=on-failure
@@ -330,10 +330,10 @@ to carry it. A second image does that. `Dockerfile.raw`:
 ```dockerfile
 FROM debian:trixie-slim AS raw
 RUN apt-get update && apt-get install -y --no-install-recommends libcap2-bin
-COPY --from=datarelay /app/DataRelay /app/DataRelay
+COPY --from=ghcr.io/neolympia/datarelay:0.2.0 /app/DataRelay /app/DataRelay
 RUN setcap cap_net_raw=ep /app/DataRelay
 
-FROM datarelay
+FROM ghcr.io/neolympia/datarelay:0.2.0
 COPY --from=raw /app/DataRelay /app/DataRelay
 ```
 

@@ -17,6 +17,14 @@ not read; each such change is listed under **Changed** with what to do.
   command, or updates it: the service stops only while the program is
   swapped, and the old program is kept beside the new one.
 
+### Changed
+
+- `docker compose build` names the image `ghcr.io/neolympia/datarelay` with
+  the version as its tag, no longer `datarelay`. A systemd unit or a
+  `Dockerfile.raw` made from [the container guide](docs/container.md) still
+  names the old one, and would go on running the version before: change the name
+  there when updating.
+
 ### Fixed
 
 - On Windows, the program copied under `C:\Program Files` by hand, as the

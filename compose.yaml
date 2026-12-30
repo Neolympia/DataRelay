@@ -6,8 +6,11 @@
 # anything without the other. docs/container.md says whose file it has to be.
 services:
   datarelay:
+    # The exact version and no "latest": before 1.0.0 an update may ask for
+    # something to be done, so it never arrives by itself.
+    image: ghcr.io/neolympia/datarelay:0.2.0
+    # The same image made here from the source, with "docker compose build".
     build: .
-    image: datarelay
     # DataRelay's own HTTPS certificate names the host it runs on, and a new one
     # is made when that name changes: without this line, every new container
     # (an update of the image, say) would bring another browser warning.

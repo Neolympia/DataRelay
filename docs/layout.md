@@ -81,4 +81,5 @@ words of the glossary in `AGENTS.md`.
 | `scripts/leftover-guards.mjs` | Every `DATARELAY_*` variable named anywhere is read by code, every text of `en.ts` is shown by the page or sent by the server, and no key is composed in a template |
 | `scripts/suppression-guards.mjs` | Every warning switched off in the code names one rule and its reason; its tests are in `tests/scripts/` |
 | `scripts/workflow-guards.mjs` | No GitHub expression stands inside a workflow's script, where its value would run as code; its tests are in `tests/scripts/` |
+| `scripts/version-guards.mjs` | The container image is named with the version of `Directory.Build.props`, in `compose.yaml`, the `Dockerfile` and the documents; its tests are in `tests/scripts/` |
 | `scripts/piece-guards.mjs` | The contracts, the engine, the studio, its page and the guides for integrators, the blocks and MCP name no piece, by the words of each piece's project; its exceptions carry their reasons |

@@ -28,6 +28,14 @@ RUN install -d -m 700 /out/var/lib/datarelay
 # over, and a non-root account (app, 1654) by default. "extra" carries ICU,
 # which the page's six languages and SqlClient need.
 FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled-extra
+
+# What the image is, for whoever finds it in a registry: the source ties it to
+# its repository there. All three are said here, since the base image may carry
+# its own.
+LABEL org.opencontainers.image.source="https://github.com/Neolympia/DataRelay" \
+      org.opencontainers.image.version="0.2.0" \
+      org.opencontainers.image.licenses="Apache-2.0"
+
 COPY --from=build /out/app /app
 COPY --from=build --chown=1654:1654 /out/var/lib/ /var/lib/
 WORKDIR /app

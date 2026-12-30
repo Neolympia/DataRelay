@@ -276,6 +276,7 @@ guards() {
     step pieces ':[0-9]+: ' node scripts/piece-guards.mjs
     step suppressions ':[0-9]+: ' node scripts/suppression-guards.mjs
     step workflows ':[0-9]+: ' node scripts/workflow-guards.mjs
+    step versions ':[0-9]+: ' node scripts/version-guards.mjs
 }
 
 # Everything after the .NET build. The browsers take longer than all the rest
@@ -313,7 +314,7 @@ has all web && order+=(web-lint web-format web-unused web-vulnerable web-tests)
 has all dotnet browser && order+=(build)
 has all dotnet && order+=(tests format vulnerable)
 has all browser && order+=(browser-install browser)
-has all guards && order+=(guard-tests comments tests-commented documents leftovers pieces suppressions workflows)
+has all guards && order+=(guard-tests comments tests-commented documents leftovers pieces suppressions workflows versions)
 
 # The page first, alone: its checks and the browser need it, and the .NET
 # build lists what is in wwwroot for the studio to serve in Development,
