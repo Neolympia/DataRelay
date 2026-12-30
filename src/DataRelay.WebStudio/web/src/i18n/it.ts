@@ -680,7 +680,7 @@ const it: Messages = {
   "users.keysForServicesOnly": "Solo gli account di servizio hanno chiavi API; le persone accedono con nome e password.",
   "users.servicesHaveNoPassword": "Un account di servizio ha chiavi API, non una password.",
   "users.keyNotFound": "Questa chiave API non esiste.",
-  "users.keyLabelTooLong": "Lo scopo di una chiave API è di al massimo 64 caratteri su una riga.",
+  "users.keyLabelTooLong": "Lo scopo di una chiave API ha al massimo 64 caratteri, su una riga.",
   "account.currentPassword": "Password attuale",
   "account.newPassword": "Nuova password",
   "account.change": "Cambia password",
@@ -746,7 +746,7 @@ const it: Messages = {
   "config.station.endpointMissing": "Manca l'URL dell'endpoint.",
   "config.station.endpointNotAbsolute": "'{text}' non è un URL assoluto.",
   "config.station.endpointScheme": "'{scheme}' non è un trasporto supportato; l'indirizzo deve iniziare con {expected}://.",
-  "config.station.endpointHost": "Dopo {expected}:// l'indirizzo deve indicare l'host del PLC, di al massimo {max} caratteri, senza un nome utente davanti.",
+  "config.station.endpointHost": "Dopo {expected}:// l'indirizzo deve indicare l'host del PLC, lungo al massimo {max} caratteri, senza un nome utente davanti.",
   "config.station.endpointZone":
     "La zona in '{host}' indica un'interfaccia di rete, che l'indirizzo di un PLC non può contenere; indica un indirizzo globale o locale univoco.",
   "config.station.setTooMany": "DataRelay esegue al massimo {max} stazioni; questa cartella contiene {count} file.",
@@ -925,7 +925,7 @@ const it: Messages = {
   "audit.problem.Unreadable": "non è una voce valida: troncata da un crash o modificata fino a renderla illeggibile.",
   "audit.problem.Altered": "il testo della voce non corrisponde più al suo hash: è stato modificato dopo la scrittura.",
   "audit.problem.OutOfChain": "una voce integra che non segue la precedente: qui sono state rimosse o inserite delle voci.",
-  "audit.problem.EndMissing": "il registro si ferma qui, prima dell'ultima voce scritta da DataRelay: le più recenti sono state rimosse.",
+  "audit.problem.EndMissing": "il log si ferma qui, prima dell'ultima voce scritta da DataRelay: le più recenti sono state rimosse.",
   "audit.notFromOrigin":
     "Qui il log inizia dalla voce {first}: i mesi precedenti sono stati spostati altrove, e la loro catena si verifica dove sono conservati.",
   "audit.from": "Dal",
