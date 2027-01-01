@@ -48,7 +48,7 @@ words of the glossary in `AGENTS.md`.
 | `  Mcp/` | The MCP server at `/mcp`, opened only by a service key: each tool does the work of one route under the same capability (`MirrorsAttribute`), and `McpParityTest` fails on a route with neither a tool nor a reason; no module but `Hosting` knows it |
 | `  web/` | The React + Vite + Tailwind page; `src/i18n` six languages, `en.ts` the reference and the only one the page carries, the others fetched when chosen; `src/program` the transaction editor (CodeMirror, loaded only when needed); `e2e` the browser tests (Playwright) against the real studio on a fresh installation |
 | `tests/` | A test project for the engine, its hosting, each piece and the studio, named after it (`DataRelay.Engine.Tests` for `DataRelay.Engine` and so on), and `DataRelay.Testing`, what they share: the pieces named Test, a logger that records, the repository's root; the integration tests (`DataRelay.Engine.SmokeTests`) talk to an S7-1500's OPC UA server and a real SQL Server; `DataRelay.Architecture.Tests` defends the borders between projects and modules |
-| `docs/getting-started.md` | From a clone to DataRelay running, then installing it |
+| `docs/getting-started.md` | Which program to install and its guide, checking a download, a first station, building from the source |
 | `docs/running.md` | What DataRelay keeps and where, its variables, the local channel, the network and HTTPS, stopping |
 | `docs/access-and-audit.md` | Accounts, sign-in locks, proxies, the audit trail and its copy on a syslog server |
 | `docs/studio.md` | The stations page, the live state, changing stations while running and the station API |

@@ -19,6 +19,10 @@ The reason: MIT and Apache ask for the notice to go with every copy, and a
 licence that is not permissive must stop before a release. No configuration
 file of the page enters the binary (`Content Remove="web/**"`).
 
+The container image also carries what its base image is made of: each
+package's copyright file is in `/usr/share/doc`, and the full texts of the
+licences they name are in `/usr/share/common-licenses`.
+
 SqlClient's native network library on Windows
 (`Microsoft.Data.SqlClient.SNI`), which is not open source, is left out of
 the program: SqlClient uses its own .NET network layer on Windows, as on

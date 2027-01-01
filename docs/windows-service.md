@@ -9,79 +9,55 @@ it is running and when it has stopped. Since a service has no console, its
 log goes to the Windows event log: at startup the whole report, then the
 warnings and errors. Started from a console, it logs to the console.
 
-## 1. Install the program
+## 1. Install it
 
-DataRelay needs the ASP.NET Core Runtime 11 (x64) on the machine. Publish it
-on the build computer and copy the folder. The publish builds the page too,
-so it needs Node.js, and is compiled ahead of time for the system it runs on:
-on another, add `-r win-x64`.
+1. Install the
+   [ASP.NET Core Runtime 11](https://dotnet.microsoft.com/download/dotnet/11.0)
+   (x64). The program does not bring it along, so that it can be updated
+   without waiting for a release of DataRelay.
+2. Download `DataRelay-X.Y.Z-win-x64.zip` from the
+   [latest release](https://github.com/Neolympia/DataRelay/releases/latest),
+   [check it](getting-started.md#checking-a-download) and extract it.
+3. In the extracted folder:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\install-service.ps1
+   ```
+
+   `-ExecutionPolicy Bypass` is for this one command: Windows otherwise
+   refuses a script that comes from the Internet.
+
+The script says what it will do and asks before it starts. It changes nothing
+when the runtime is missing. Then it:
+
+- puts the program in `C:\Program Files\DataRelay`, which only
+  administrators can change: the service cannot replace its own program, and
+  neither can anyone who takes it over;
+- registers the source `DataRelay` in the Application event log, without
+  which the service would log nothing;
+- creates the service under `NT SERVICE\DataRelay`, a virtual account:
+  Windows creates it for this service alone, with no password to manage and no
+  rights beyond those it is given;
+- has it start about two minutes after the other automatic services, when the
+  machine has finished starting;
+- has it start again 10 seconds after a crash, twice, then every minute, also
+  when DataRelay stops on its own with an error code: a restore at the first
+  start needs this, since DataRelay then stops with exit code 3 so that the
+  next start puts the restore in place;
+- starts it, and shows what it logged.
+
+To install a program [built from the source](getting-started.md#building-from-the-source),
+publish it, which also builds the page and so needs Node.js, and name its
+folder:
 
 ```powershell
-dotnet publish src/DataRelay.WebStudio -c Release -o publish
-Copy-Item -Recurse publish 'C:\Program Files\DataRelay'
+dotnet publish src/DataRelay.WebStudio -c Release -r win-x64 -o publish
+powershell -ExecutionPolicy Bypass -File scripts\install-service.ps1 -Program publish
 ```
 
-Under `C:\Program Files` only administrators can change the program, so the
-service cannot replace it, and neither can anyone who takes it over.
-
-## 2. Register the event log source
+## 2. Create the first account
 
 ```powershell
-[System.Diagnostics.EventLog]::CreateEventSource('DataRelay', 'Application')
-```
-
-Only an administrator can create a source. Without it the service runs but
-logs nothing: Windows records instead, once per start, that the source
-`DataRelay` was not found.
-
-## 3. Create the service
-
-```powershell
-New-Service -Name DataRelay -DisplayName 'DataRelay' -BinaryPathName '"C:\Program Files\DataRelay\DataRelay.exe"' -StartupType Automatic
-sc.exe config DataRelay obj= 'NT SERVICE\DataRelay' start= delayed-auto
-sc.exe failure DataRelay reset= 86400 actions= restart/10000/restart/10000/restart/60000
-sc.exe failureflag DataRelay 1
-```
-
-- `NT SERVICE\DataRelay` is a virtual account: Windows creates it for this
-  service alone, with no password to manage and no rights beyond those it is
-  given.
-- `delayed-auto` starts it about two minutes after the other automatic
-  services, when the machine has finished starting.
-- `failure` restarts it 10 seconds after a crash, twice, then every minute.
-- `failureflag` applies those restarts when DataRelay stops on its own with
-  an error code too, not only after a crash. A restore at the first start
-  needs this: DataRelay then stops with exit code 3 so that the next start
-  puts the restore in place. Without it the service stays stopped until
-  someone starts it.
-- For the engine without the web studio, for a site whose IT allows no
-  listening port, end the program path with `--no-web`:
-  `'"C:\Program Files\DataRelay\DataRelay.exe" --no-web'`.
-
-## 4. Settings
-
-The [variables](running.md#variables) are given to the service in the
-`Environment` value of its registry key, one `NAME=value` per line:
-
-```powershell
-New-ItemProperty -Path HKLM:\SYSTEM\CurrentControlSet\Services\DataRelay -Name Environment -PropertyType MultiString -Force -Value @(
-    'DATARELAY_LISTEN=5443'
-)
-```
-
-They are read when the service starts: restart it after a change.
-
-If another program on the machine already uses port 5100, add
-`DATARELAY_PORT=5110` (any free port number) and open the studio at that port.
-
-**Every local user can read this key.** Put no password in it: connect to SQL
-Server with Windows authentication (below), which needs none, or set the
-connection string under **Databases**, on the Stations page (below).
-
-## 5. Start it and create the first account
-
-```powershell
-Start-Service DataRelay
 Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'DataRelay' } -MaxEvents 10 | Format-List TimeCreated, Message
 ```
 
@@ -136,12 +112,44 @@ A setting DataRelay cannot use (a wrong `DATARELAY_PORT` or
 `DATARELAY_LISTEN`, an unreadable certificate) stops it before the engine
 starts. The reason is in the event log as an error, event 6008, "DataRelay did
 not start: …", and DataRelay stops with exit code 2. In the System log Windows
-records that the service ended with an error (event 7023) and, with
-`failureflag`, when it will start it again (event 7031). Event 7023 names the
+records that the service ended with an error (event 7023) and when it will
+start it again (event 7031). Event 7023 names the
 exit code with Windows' own text for that number, which does not apply here:
 2 reads "The system cannot find the file specified", and 3, after a restore
 at the first start, "The system cannot find the path specified". The reason
 is the one in event 6008.
+
+## 3. Settings
+
+The [variables](running.md#variables) are given to the service in the
+`Environment` value of its registry key, one `NAME=value` per line:
+
+```powershell
+New-ItemProperty -Path HKLM:\SYSTEM\CurrentControlSet\Services\DataRelay -Name Environment -PropertyType MultiString -Force -Value @(
+    'DATARELAY_LISTEN=5443'
+)
+```
+
+They are read when the service starts: `Restart-Service DataRelay` after a change.
+
+If another program on the machine already uses port 5100, add
+`DATARELAY_PORT=5110` (any free port number) and open the studio at that port.
+
+**Every local user can read this key.** Put no password in it: connect to SQL
+Server with Windows authentication (below), which needs none, or set the
+connection string under **Databases**, on the Stations page (below).
+
+For the engine without the web studio, for a site whose IT allows no listening
+port, end the service's program path with `--no-web` and restart it; an update
+keeps it:
+
+```powershell
+Get-CimInstance Win32_Service -Filter "Name='DataRelay'" |
+  Invoke-CimMethod -MethodName Change -Arguments @{ PathName = '"C:\Program Files\DataRelay\DataRelay.exe" --no-web' }
+Restart-Service DataRelay
+```
+
+`ReturnValue` is 0 when Windows took the change.
 
 ## Where the data is
 
@@ -510,8 +518,9 @@ keep trusting DataRelay and no new certificate is made.
    another key and will not open this folder. Keep the file and its password
    for step 5.
 2. Stop the service, so that nothing is written during the copy, and copy the
-   data folder, with the folder `DATARELAY_CONFIG` points at if it is set. Leave the old service stopped, or remove it:
-   started again, it would face the PLCs with the same identity and write an
+   data folder, with the folder `DATARELAY_CONFIG` points at if it is set.
+   Leave the old service stopped, or remove it: if it started again, it would
+   face the PLCs with the same identity and write an
    audit log of its own.
 
    ```powershell
@@ -526,9 +535,10 @@ keep trusting DataRelay and no new certificate is made.
    folder the same way on the new computer, and delete both copies at the end.
 
 3. Bring the copied folder and the key copy to the new computer. Install
-   DataRelay there as in sections 1 to 4, with the same `DATARELAY_*` values as
-   before. Start the service once and stop it: Windows creates the service
-   account's profile only at its first start.
+   DataRelay there as in [section 1](#1-install-it), and give the service the
+   same `DATARELAY_*` values as before ([Settings](#3-settings)). The script
+   has started it once, and with that Windows has created the profile of the
+   service's account, where the data goes.
 4. Put the copied folder in place of the new one. `/MIR` makes the folder
    identical to the copy, deleting what the first start made there. robocopy
    does not copy permissions unless asked to, so the files take those of the
@@ -563,9 +573,9 @@ not in the snapshot: they start again on the new computer.
 1. On the old computer, open **Backup** and take a snapshot and a key copy if
    the page says either is due. A key copy made before a start over holds
    another key and will not open the snapshot.
-2. Install DataRelay on the new computer as in sections 1 to 4, with
-   `failureflag` set and the same `DATARELAY_*` values as before, and start
-   it.
+2. Install DataRelay on the new computer as in [section 1](#1-install-it),
+   give the service the same `DATARELAY_*` values as before
+   ([Settings](#3-settings)), and restart it.
 3. Open <http://localhost:5100> and choose **Restore a snapshot**. From
    another computer, the page asks for the one-time code from the log, as it
    does for the first account. Choose or drop the snapshot and the key copy,
@@ -701,21 +711,25 @@ planned restart, Windows Update's included, stop the service first.
 
 ## Updating and removing
 
-```powershell
-Stop-Service DataRelay
-Copy-Item -Recurse -Force publish\* 'C:\Program Files\DataRelay'
-Start-Service DataRelay
-```
+Read the [changelog](../CHANGELOG.md) first: before 1.0.0 an update may ask for
+something to be done. Then download and extract the new release, and run its
+`install-service.ps1` the same way. The service keeps its settings, its
+account and its data, and stops only while the program is swapped. The program
+it ran before stays in `C:\Program Files\DataRelay.previous` until the next
+update.
 
 To remove it, with everything it left on the machine:
 
 ```powershell
-scripts\uninstall-service.ps1 -KeepData D:\DataRelay-backup   # or -DeleteData
+powershell -ExecutionPolicy Bypass -File 'C:\Program Files\DataRelay\uninstall-service.ps1' -KeepData D:\DataRelay-backup   # or -DeleteData
 ```
+
+A program built from the source has no such script beside it: run
+`scripts\uninstall-service.ps1` of the repository the same way.
 
 The script lists what it will remove and asks before it starts. It stops,
 without touching anything, when a data folder or one above it is a link: see
-where it leads, and remove it. It stops and
+where the link leads, then remove the link. It stops and
 deletes the service, its event log source, the program folder and the data
 folders: the default one and any the service's settings moved elsewhere.
 Without `-KeepData` or `-DeleteData` it removes nothing, since the data holds

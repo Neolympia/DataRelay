@@ -13,6 +13,13 @@ not read; each such change is listed under **Changed** with what to do.
 
 ### Added
 
+- DataRelay no longer has to be built to be installed: each release carries a
+  program for Windows (x64), in a zip, and a container image for Linux (x64),
+  `ghcr.io/neolympia/datarelay`, with the `compose.yaml` that starts it. Both
+  were installed or started, and their page opened, before they came out. The
+  release's notes give the SHA-256 of each, and GitHub signs a statement of
+  where it was made; the program is not signed with Authenticode. See
+  [getting started](docs/getting-started.md).
 - On Windows, `install-service.ps1` installs DataRelay as a service in one
   command, or updates it: the service stops only while the program is
   swapped, and the old program is kept beside the new one.

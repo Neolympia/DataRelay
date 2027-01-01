@@ -55,7 +55,7 @@ It is not the tool for:
 | Driven from | A web studio in six languages, a terminal, an HTTP API, an MCP server for AI assistants |
 | Security | Encrypted at rest, OPC UA signed and encrypted, HTTPS, seven roles, a sealed and chained audit log |
 | Licence | Apache 2.0, commercial use included |
-| Status | Its first releases, as source to build; integration tests against an S7-1500's OPC UA server and a real SQL Server |
+| Status | Its first releases: a program for Windows, a container image, the source; integration tests against an S7-1500's OPC UA server and a real SQL Server |
 
 ## Words
 
@@ -124,18 +124,34 @@ It is not the tool for:
 
 ## Get started
 
-DataRelay is built from its source: with the .NET SDK 11.0.101 or later and
-Node.js 26,
+**On Windows**, with the
+[ASP.NET Core Runtime 11](https://dotnet.microsoft.com/download/dotnet/11.0)
+(x64) on the computer, download `DataRelay-X.Y.Z-win-x64.zip` from the
+[latest release](https://github.com/Neolympia/DataRelay/releases/latest)
+and extract it. Then open a PowerShell as administrator and, in the extracted
+folder:
 
-```bash
-npm ci --prefix src/DataRelay.WebStudio/web
-npm run build --prefix src/DataRelay.WebStudio/web
-dotnet run --project src/DataRelay.WebStudio      # then http://localhost:5100
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install-service.ps1
 ```
 
-On Linux it wants a key handed over first:
-[Getting started](docs/getting-started.md#build-and-run) says how, and goes on
-to a first station and to installing DataRelay as a service or in a container.
+DataRelay then runs as a service, and its studio is at <http://localhost:5100>.
+
+**In a container**, on a Linux x64 computer with Docker, in a new folder:
+
+```bash
+curl -fLO https://github.com/Neolympia/DataRelay/releases/latest/download/compose.yaml
+(umask 077 && head -c 32 /dev/urandom > datarelay-key-protector)
+sudo chown 1654 datarelay-key-protector
+docker compose pull
+docker compose up -d
+docker compose logs datarelay      # the code for the first account
+```
+
+The studio is then at `https://<host>:5443`.
+
+[Getting started](docs/getting-started.md) goes on from there: how to check
+what you downloaded, a first station, and building DataRelay from its source.
 
 ## For AI assistants
 
@@ -278,7 +294,7 @@ Yes, under the Apache License 2.0, closed derivative works included.
 
 | For | Read |
 | --- | --- |
-| Building and installing | [Getting started](docs/getting-started.md), [running DataRelay](docs/running.md), the [Windows service](docs/windows-service.md), the [Linux service](docs/linux-service.md), the [container](docs/container.md) |
+| Installing and building | [Getting started](docs/getting-started.md), [running DataRelay](docs/running.md), the [Windows service](docs/windows-service.md), the [Linux service](docs/linux-service.md), the [container](docs/container.md) |
 | Programming the PLC and the procedures | The [integrators' guide](docs/integrators.md), [block transactions](docs/block-transactions.md), a page per piece in [`docs/pieces/`](docs/pieces/) |
 | Using the studio | [The studio](docs/studio.md), [accounts, access and the audit trail](docs/access-and-audit.md), [DataRelay from a terminal](docs/command-line.md), [connecting an AI through MCP](docs/mcp.md) |
 | Contributing | [Contributing](CONTRIBUTING.md), the [code of conduct](CODE_OF_CONDUCT.md), [where to ask](SUPPORT.md), [reporting a vulnerability](SECURITY.md), [how it works](docs/architecture.md), [where things are](docs/layout.md), the [roadmap](ROADMAP.md) |
@@ -289,8 +305,9 @@ Yes, under the Apache License 2.0, closed derivative works included.
 DataRelay is at its first releases. The pieces available are the
 Siemens controller (S7-1500), OPC UA, SQL Server, and the SNMP and PROFINET
 probes; the integration tests run against an S7-1500's OPC UA server
-and a real SQL Server. A release carries the source, the list of what it is
-built from and a signed statement of its origin, no program ready to install.
+and a real SQL Server. A release carries a program for Windows, a container
+image, the source, the list of what they are built from and a signed
+statement of their origin. The program is not signed with Authenticode yet.
 Until 1.0.0 a minor version may change the station file and the contracts with
 the PLC and the procedures: see the [changelog](CHANGELOG.md).
 

@@ -2,10 +2,10 @@ name: Release
 
 # A release is made by pushing a tag vX.Y.Z on a commit of main, once
 # CHANGELOG.md has a section "## [X.Y.Z]": that section becomes the notes.
-# It carries the program for Windows, the container image, the source, the
-# list of what it is built from (SBOM, CycloneDX) and a signed statement of
-# where each was made (provenance), so whoever installs DataRelay can check
-# them.
+# It carries the program for Windows, the container image and the compose.yaml
+# that starts it, the source, the list of what it is built from (SBOM,
+# CycloneDX) and a signed statement of where each was made (provenance), so
+# whoever installs DataRelay can check them.
 #
 # Started by hand it does the same on any commit, but publishes nothing: what
 # would have come out is among the run's artifacts.
@@ -105,6 +105,8 @@ jobs:
         run: |
           mkdir dist
           git archive --format=tar.gz --prefix="DataRelay-$VERSION/" -o "dist/DataRelay-$VERSION.tar.gz" "$GITHUB_SHA"
+          # Beside it, what starts the image: whoever only runs it needs no more.
+          cp compose.yaml dist/
 
       # The packages the program is built from, test projects and build-only
       # tools left out, through every project the studio references.

@@ -11,7 +11,8 @@ container instead, see [container.md](container.md).
 
 ## 1. Install the program
 
-DataRelay needs the ASP.NET Core Runtime 11 on the machine. Publish it on the
+DataRelay needs the ASP.NET Core Runtime 11 on the machine. Releases carry no
+program for a Linux machine, only the container image. Publish it on the
 build computer, with the unit in the same folder. The publish builds the page
 too, so it needs Node.js, and is compiled ahead of time for the system it runs
 on: on another, add `-r linux-x64` (or `-r linux-arm64`).

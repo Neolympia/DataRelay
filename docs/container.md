@@ -2,8 +2,8 @@
 
 How to run DataRelay in a Linux container with Docker, and how safe each way
 of handing it the key that protects its data key keeps that key. The commands run on the host,
-with Docker and Docker Compose, or [rootless Podman](#rootless-podman); [`compose.yaml`](../compose.yaml) is an
-example to adapt.
+with Docker and Docker Compose, or [rootless Podman](#rootless-podman), in a
+folder that holds [`compose.yaml`](../compose.yaml), an example to adapt.
 
 The image holds the program alone. It runs as a non-root account (1654), with
 no shell and no package manager. Everything DataRelay keeps lives in one
@@ -12,7 +12,25 @@ and certificates, all encrypted with DataRelay's own data key. The key that
 protects the data key arrives from outside, as it does under systemd. The studio is reached only over HTTPS, on port 5443. DataRelay is an
 OPC UA client and opens no OPC UA port.
 
-## 1. Build the image
+## 1. Get the image
+
+On a Linux x64 computer, in a new folder to keep:
+
+```bash
+curl -fLO https://github.com/Neolympia/DataRelay/releases/latest/download/compose.yaml
+docker compose pull
+```
+
+Docker Compose names the data volume after that folder: started from another
+one, DataRelay would find an empty volume and start as a new installation.
+
+`compose.yaml` names the image of its own release, by its exact version: no
+`latest` is published, so an update never arrives by itself.
+[Checking a download](getting-started.md#checking-a-download) says how to tell
+that both are what the release made.
+
+For a computer that is not x64, or to run what you changed, build the image from
+a clone of the repository: it takes the same name.
 
 ```bash
 docker compose build
@@ -77,8 +95,8 @@ sudo useradd --system --uid 1654 --no-create-home --shell /usr/sbin/nologin data
 The unit runs `docker run` as that account, so the credential file systemd
 puts in `$CREDENTIALS_DIRECTORY` belongs to it and the container's account
 can read it. The Docker daemon, in the host's namespace, sees that folder.
-`/etc/systemd/system/datarelay-container.service`, after building the image
-(`docker compose build`):
+`/etc/systemd/system/datarelay-container.service`, with the image
+already there ([section 1](#1-get-the-image)):
 
 ```ini
 [Unit]
@@ -338,7 +356,7 @@ COPY --from=raw /app/DataRelay /app/DataRelay
 ```
 
 ```bash
-docker compose -f compose.yaml build
+docker compose -f compose.yaml pull
 docker build -t datarelay-raw - < Dockerfile.raw
 ```
 
@@ -356,7 +374,9 @@ services:
       - NET_RAW
 ```
 
-Build both images again at each update. Without `cap_add` the second image
+At each update, write the new version in both `compose.yaml` and
+`Dockerfile.raw` and run these two commands again, then
+`docker compose up -d`. Without `cap_add` the second image
 does not start ("operation not permitted"); `no-new-privileges` stays on.
 
 **What it costs.** Whoever takes the container over can read every frame that
@@ -374,8 +394,14 @@ Linux host with a PLC on its cable, and rootless Podman.
 
 ## Updating and removing
 
+Read the [changelog](../CHANGELOG.md) first: before 1.0.0 an update may ask for
+something to be done. Then, in the same folder, write the new version in
+`compose.yaml`, or download the new release's file over it if you had changed
+nothing. With the second image of the section above, go on as it says;
+otherwise:
+
 ```bash
-docker compose build
+docker compose pull
 docker compose up -d
 ```
 

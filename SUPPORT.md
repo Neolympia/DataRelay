@@ -9,7 +9,7 @@
 
 Before asking, these may already answer:
 
-- [README](README.md): what DataRelay is, how to build and run it;
+- [README](README.md): what DataRelay is, how to install it;
 - [`docs/integrators.md`](docs/integrators.md): for whoever programs the PLCs
   and the stored procedures, with every error code;
 - [`docs/command-line.md`](docs/command-line.md): DataRelay from a terminal;

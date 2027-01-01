@@ -8,7 +8,7 @@ need.
 ## Compliance
 
 - The rest of the EU Cyber Resilience Act: a declared period of security
-  updates, and programs ready to install, signed.
+  updates, and the program for Windows signed with Authenticode.
 - A table of the requirements of IEC 62443-4-2 against what DataRelay does.
 - The audit log anchored: its latest hash signed from time to time with a
   key DataRelay itself cannot use, so that rewriting the chain needs more

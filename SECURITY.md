@@ -43,4 +43,6 @@ How DataRelay protects what it keeps, and who may do what, is described in
 [`docs/access-and-audit.md`](docs/access-and-audit.md); with which
 algorithms, against whom and with what limits, in
 [`docs/cryptography.md`](docs/cryptography.md). Each release carries
-an SBOM and a signed provenance statement for its files.
+an SBOM and a signed provenance statement for its files and its container
+image; [`docs/getting-started.md`](docs/getting-started.md#checking-a-download)
+says how to check them.
