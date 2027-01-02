@@ -31,10 +31,27 @@ internal static class CommandRun
         return RunAsync(address, args, _ => given.TryDequeue(out string? answer) ? new Secret(answer) : null, Ct);
     }
 
+    // A command that goes on until Ctrl+C, stopped as soon as it has written
+    // the text: signing in takes as long as the computer needs, so a time to
+    // stop after could come before anything is written. The limit only ends a
+    // run that never writes it.
+    public static async Task<Run> RunUntilWrittenAsync(StudioHost host, string text, string[] args, string password, bool screen = false)
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        stop.CancelAfter(TimeSpan.FromMinutes(1));
+        using var output = new StoppingWriter(text, stop);
+        return await RunAsync(host.Channel.Address, args, _ => new Secret(password), "", screen, output, stop.Token);
+    }
+
     // screen: what is written shows on a terminal's screen, not in a file or a pipe.
     public static async Task<Run> RunAsync(ChannelAddress address, string[] args, Func<string, Secret?> answer, CancellationToken cancel, string input = "", bool screen = false)
     {
         using var output = new StringWriter();
+        return await RunAsync(address, args, answer, input, screen, output, cancel);
+    }
+
+    private static async Task<Run> RunAsync(ChannelAddress address, string[] args, Func<string, Secret?> answer, string input, bool screen, StringWriter output, CancellationToken cancel)
+    {
         using var error = new StringWriter();
         int asked = 0;
         Secret? Ask(string question)
@@ -52,4 +69,16 @@ internal static class CommandRun
     }
 
     public sealed record Run(int Exit, string Out, string Error, int Asked);
+
+    private sealed class StoppingWriter(string text, CancellationTokenSource stop) : StringWriter
+    {
+        public override void Write(string? value)
+        {
+            base.Write(value);
+            if (ToString().Contains(text, StringComparison.Ordinal))
+            {
+                stop.Cancel();
+            }
+        }
+    }
 }

@@ -157,25 +157,16 @@ public sealed class ClientCommandsTest
     {
         await using StudioHost host = await StudioHost.StartAsync();
         await host.AdminAsync();
-        async Task<Run> WatchedAsync(bool screen, params string[] options)
-        {
-            using var stop = new CancellationTokenSource();
-            Secret? StopOnPassword(string _)
-            {
-                stop.CancelAfter(TimeSpan.FromSeconds(1));
-                return new Secret(StudioHost.AdminPassword);
-            }
+        string[] watch = ["state", "--watch", "--account", StudioHost.AdminName];
 
-            return await RunAsync(host.Channel.Address, ["state", "--watch", "--account", StudioHost.AdminName, .. options], StopOnPassword, stop.Token, screen: screen);
-        }
-
-        Run inAFile = await WatchedAsync(screen: false);
-        Run jsonOnAScreen = await WatchedAsync(screen: true, "--json");
-        Run onAScreen = await WatchedAsync(screen: true);
+        Run inAFile = await RunUntilWrittenAsync(host, "No station runs.", watch, StudioHost.AdminPassword);
+        Run jsonOnAScreen = await RunUntilWrittenAsync(host, "\"stations\"", [.. watch, "--json"], StudioHost.AdminPassword, screen: true);
+        Run onAScreen = await RunUntilWrittenAsync(host, "No station runs.", watch, StudioHost.AdminPassword, screen: true);
 
         Assert.DoesNotContain("\e[2J", inAFile.Out, StringComparison.Ordinal);
         Assert.DoesNotContain("\e[2J", jsonOnAScreen.Out, StringComparison.Ordinal);
         Assert.StartsWith("\e[2J\e[H", onAScreen.Out, StringComparison.Ordinal);
+        Assert.Contains("\"stations\"", jsonOnAScreen.Out, StringComparison.Ordinal);
         Assert.Contains("No station runs.", inAFile.Out, StringComparison.Ordinal);
     }
 
@@ -270,14 +261,8 @@ public sealed class ClientCommandsTest
     {
         await using StudioHost host = await StudioHost.StartAsync();
         await host.AdminAsync();
-        using var stop = new CancellationTokenSource();
-        Secret? StopOnPassword(string _)
-        {
-            stop.CancelAfter(TimeSpan.FromSeconds(2));
-            return new Secret(StudioHost.AdminPassword);
-        }
 
-        Run watched = await RunAsync(host.Channel.Address, ["state", "--watch", "--json", "--account", StudioHost.AdminName], StopOnPassword, stop.Token);
+        Run watched = await RunUntilWrittenAsync(host, "\"stations\"", ["state", "--watch", "--json", "--account", StudioHost.AdminName], StudioHost.AdminPassword);
         Run interrupted = await RunAsync(host.Channel.Address, ["state", "--account", StudioHost.AdminName], _ => new Secret(StudioHost.AdminPassword), new CancellationToken(canceled: true));
 
         Assert.Equal(ExitCode.Done, watched.Exit);
