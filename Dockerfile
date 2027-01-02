@@ -33,7 +33,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:11.0-resolute-chiseled-extra
 # its repository there. All three are said here, since the base image may carry
 # its own.
 LABEL org.opencontainers.image.source="https://github.com/Neolympia/DataRelay" \
-      org.opencontainers.image.version="0.2.0" \
+      org.opencontainers.image.version="0.2.1" \
       org.opencontainers.image.licenses="Apache-2.0"
 
 COPY --from=build /out/app /app

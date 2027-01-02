@@ -11,6 +11,8 @@ not read; each such change is listed under **Changed** with what to do.
 
 ## [Unreleased]
 
+## [0.2.1]
+
 ### Added
 
 - DataRelay no longer has to be built to be installed: each release carries a
@@ -389,7 +391,8 @@ The first public release: the engine, the web studio, the terminal commands
 and the MCP server the [README](README.md) describes, running as a Windows
 service, under systemd or in a container.
 
-[Unreleased]: https://github.com/Neolympia/DataRelay/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Neolympia/DataRelay/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/Neolympia/DataRelay/releases/tag/v0.2.1
 [0.2.0]: https://github.com/Neolympia/DataRelay/releases/tag/v0.2.0
 [0.1.1]: https://github.com/Neolympia/DataRelay/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Neolympia/DataRelay/releases/tag/v0.1.0

@@ -8,7 +8,7 @@ and how to build it from its source.
 | On | What to take | The guide |
 | --- | --- | --- |
 | Windows (x64) | `DataRelay-X.Y.Z-win-x64.zip` from the [latest release](https://github.com/Neolympia/DataRelay/releases/latest); one script installs it as a service, and updates it | [windows-service.md](windows-service.md) |
-| Linux (x64), in a container | The image `ghcr.io/neolympia/datarelay:0.2.0`, started with the release's `compose.yaml` | [container.md](container.md) |
+| Linux (x64), in a container | The image `ghcr.io/neolympia/datarelay:0.2.1`, started with the release's `compose.yaml` | [container.md](container.md) |
 | Linux, as a systemd service | No program is released for it: it is [built from the source](#building-from-the-source) | [linux-service.md](linux-service.md) |
 
 Each guide says where the data and the log go, how safe the key that protects
@@ -32,7 +32,7 @@ on Linux:
 
 ```bash
 sha256sum compose.yaml
-docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/neolympia/datarelay:0.2.0
+docker image inspect --format '{{index .RepoDigests 0}}' ghcr.io/neolympia/datarelay:0.2.1
 ```
 
 **Was it made from this repository?** GitHub signs a statement of origin for
@@ -41,7 +41,7 @@ each file and for the image when its release workflow makes them. The
 
 ```bash
 gh attestation verify DataRelay-X.Y.Z-win-x64.zip --repo Neolympia/DataRelay
-gh attestation verify oci://ghcr.io/neolympia/datarelay:0.2.0 --repo Neolympia/DataRelay
+gh attestation verify oci://ghcr.io/neolympia/datarelay:0.2.1 --repo Neolympia/DataRelay
 ```
 
 It fails for a file changed after the release, or made anywhere else, even
